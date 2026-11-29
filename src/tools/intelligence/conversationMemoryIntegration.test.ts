@@ -38,7 +38,7 @@ describe("VF-02.7 conversation integration boundaries (targeted regressions)", (
   it("exposes only query-relevant persistent context with explicit consent", () => {
     const { store, shortTerm } = setup();
     const result = buildConversationMemoryContext("Mobile Freedom workflow", store, shortTerm, "scope-a", true);
-    expect(result.persistentMemories.map(m => m.value)).toEqual(["Mobile Freedom uses a website-first development workflow"]);
+    expect(result.persistentMemories.map((m: { value: string }) => m.value)).toEqual(["Mobile Freedom uses a website-first development workflow"]);
   });
 
   it("hides persistent context when memory is paused", () => {
