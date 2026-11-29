@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { retrieveRelevantMemories } from "./memoryRetrieval";
-import type { PersistentMemoryRecord } from "./persistentMemoryStorage";
+import { retrieveRelevantMemories, retrieveMemoriesWithPauseControl } from "./memoryRetrieval";
+import { PersistentMemoryStore, type MemoryStorageAdapter, type PersistentMemoryRecord } from "./persistentMemoryStorage";
 
 const record = (id: string, category: PersistentMemoryRecord["category"], value: string, createdAt = 1): PersistentMemoryRecord => ({
   id, category, value, durable: true, createdAt, updatedAt: createdAt, schemaVersion: 1,
@@ -135,5 +135,30 @@ describe("VF-02.6 Memory Retrieval & Relevance — MR test-first matrix", () => 
     const a = retrieveRelevantMemories("Mobile Freedom workflow", memories);
     const b = retrieveRelevantMemories("  mobile   freedom   WORKFLOW  ", memories);
     expect(b).toEqual(a);
+  });
+});
+
+describe("VF-02.7 pause-aware persistent retrieval integration", () => {
+  class Adapter implements MemoryStorageAdapter {
+    values = new Map<string, string>();
+    getItem(key: string) { return this.values.get(key) ?? null; }
+    setItem(key: string, value: string) { this.values.set(key, value); }
+  }
+  it("retrieves relevant stored records only while memory is enabled", () => {
+    const adapter = new Adapter();
+    const store = new PersistentMemoryStore(adapter, { idFactory: () => "id-1", clock: () => 1 });
+    store.save({ category: "project", value: "Mobile Freedom workflow", durable: true }, true);
+    expect(retrieveMemoriesWithPauseControl("Mobile Freedom workflow", store).map(m => m.id)).toEqual(["id-1"]);
+    store.setPaused(true);
+    expect(retrieveMemoriesWithPauseControl("Mobile Freedom workflow", store)).toEqual([]);
+    store.setPaused(false);
+    expect(retrieveMemoriesWithPauseControl("Mobile Freedom workflow", store).map(m => m.id)).toEqual(["id-1"]);
+  });
+  it("fails closed when pause state cannot be read", () => {
+    const adapter = new Adapter();
+    const store = new PersistentMemoryStore(adapter, { idFactory: () => "id-1", clock: () => 1 });
+    store.save({ category: "project", value: "Mobile Freedom workflow", durable: true }, true);
+    adapter.getItem = () => { throw new Error("storage unavailable"); };
+    expect(retrieveMemoriesWithPauseControl("Mobile Freedom workflow", store)).toEqual([]);
   });
 });
