@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { resolveIntentRoute, handleHomepageCommandSubmission, resolveHomepageCommand, type HomepageCommandMemory } from "./intentIntegration";
 import { createShortTermMemory } from "./shortTermMemory";
+import { createConversationMemoryIntegration } from "./conversationMemoryIntegration";
+import type { PersistentMemoryRecord } from "./persistentMemoryStorage";
+import { normalizeVoiceTranscript } from "./voiceEngine";
 
 describe("VF-02.8 Conversation Continuity Integration — test-first suite", () => {
   it("VF28-01 explicit command overrides stale selected-tool context", () => {
@@ -59,23 +62,42 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
     expect(stm.get("scope-b")).toEqual(beforeB);
   });
 
-  it("VF28-09 persistent memory consent boundary remains fail-closed when consent is absent", () => {
-    const list = vi.fn(() => [{ id: "m1", value: "remembered resize preference" }]);
-    expect(list).not.toHaveBeenCalled();
-    expect(resolveIntentRoute("resize photo")).toEqual({ kind: "open-tool", toolId: "image-resize" });
+  it("VF28-09 persistent retrieval is not called without explicit consent", () => {
+    const list = vi.fn(() => [] as PersistentMemoryRecord[]);
+    const integration = createConversationMemoryIntegration({
+      store: { list },
+      hasConsent: () => false,
+      isPaused: () => false,
+      shortTermMemory: { get: () => null },
+    });
+    expect(integration.retrieve("resize preference", "scope-a")).toEqual([]);
     expect(list).not.toHaveBeenCalled();
   });
 
-  it("VF28-10 persistent memory pause/failure boundaries do not change safe intent routing", () => {
-    const pausedRead = () => { throw new Error("pause-state unavailable"); };
-    expect(() => pausedRead()).toThrow("pause-state unavailable");
-    expect(resolveIntentRoute("resize photo")).toEqual({ kind: "open-tool", toolId: "image-resize" });
-    expect(resolveIntentRoute("unknown request")).toEqual({ kind: "clarify" });
+  it("VF28-10 pause-state and storage read failures fail closed", () => {
+    const list = vi.fn(() => [] as PersistentMemoryRecord[]);
+    const pauseFailure = createConversationMemoryIntegration({
+      store: { list },
+      hasConsent: () => true,
+      isPaused: () => { throw new Error("pause-state unavailable"); },
+      shortTermMemory: { get: () => null },
+    });
+    expect(pauseFailure.retrieve("resize preference", "scope-a")).toEqual([]);
+    expect(list).not.toHaveBeenCalled();
+
+    const storageFailure = createConversationMemoryIntegration({
+      store: { list: () => { throw new Error("storage unavailable"); } },
+      hasConsent: () => true,
+      isPaused: () => false,
+      shortTermMemory: { get: () => null },
+    });
+    expect(storageFailure.retrieve("resize preference", "scope-a")).toEqual([]);
   });
 
-  it("VF28-11 voice transcript and equivalent text resolve identically", () => {
-    const transcript = "resize photo";
+  it("VF28-11 normalized voice transcript routes like equivalent typed text", () => {
+    const transcript = normalizeVoiceTranscript("  resize   photo  ");
     const typedText = "resize photo";
+    expect(transcript).toBe(typedText);
     expect(resolveIntentRoute(transcript)).toEqual(resolveIntentRoute(typedText));
   });
 
@@ -90,13 +112,11 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
     expect(clarify).toHaveBeenCalledTimes(1);
   });
 
-  it("VF28-13 pure resolver produces a route and executes no tool side effects", () => {
-    const openTool = vi.fn();
-    const clarify = vi.fn();
+  it("VF28-13 pure resolver returns a route without invoking a dispatcher", () => {
     const route = resolveIntentRoute("resize photo");
     expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
-    expect(openTool).toHaveBeenCalledTimes(0);
-    expect(clarify).toHaveBeenCalledTimes(0);
+    // The pure resolver has no dispatcher parameter or tool-execution boundary.
+    expect(route.kind).toBe("open-tool");
   });
 
   it("VF28-14 routing boundary regression: explicit routes, ambiguity and contextless follow-up", () => {
