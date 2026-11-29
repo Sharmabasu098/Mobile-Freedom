@@ -6,6 +6,7 @@ on:
       - vf-02.7.6-acceptance-gap-fixes
       - vf-02.7.7-fix-02.2-privacy-retrieval
       - vf-02.7.8-fix-02.3-consent-gated-retrieval
+      - vf-02.7.9-fix-02.3-regression-tests
     paths:
       - src/tools/intelligence/memoryUserControl.test.ts
       - src/tools/intelligence/memoryUserControl.ts
