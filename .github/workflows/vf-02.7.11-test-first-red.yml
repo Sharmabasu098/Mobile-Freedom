@@ -6,6 +6,7 @@ on:
       - vf-02.7.11-clean-main-memory-integration
     paths:
       - src/tools/intelligence/conversationMemoryIntegration.test.ts
+      - src/tools/intelligence/conversationMemoryIntegration.ts
       - .github/workflows/vf-02.7.11-test-first-red.yml
   workflow_dispatch:
 
