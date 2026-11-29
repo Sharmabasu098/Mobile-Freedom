@@ -29,7 +29,7 @@ export function buildConversationMemoryContext(
     const queryTerms = normalize(query).split(/\s+/).filter((term) => term.length > 1);
     if (queryTerms.length === 0) return { persistentMemories: [], shortTerm };
     const records = store.list();
-    const relevant = records.filter((record => {
+    const relevant = records.filter((record) => {
       const text = normalize(record.value);
       return queryTerms.every((term) => text.includes(term));
     });
