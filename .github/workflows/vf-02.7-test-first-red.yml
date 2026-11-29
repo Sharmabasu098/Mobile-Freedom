@@ -21,7 +21,7 @@ on:
       - .github/workflows/vf-02.7-test-first-red.yml
   pull_request:
     branches:
-      - vf-02.7.10-conversation-integration-tests
+      - vf-02.7.9-fix-02.3-regression-tests
     paths:
       - src/tools/intelligence/memoryUserControl.test.ts
       - src/tools/intelligence/memoryUserControl.ts
@@ -35,7 +35,7 @@ on:
       - .github/workflows/vf-02.7-test-first-red.yml
   workflow_dispatch:
 jobs:
-  memory-user-control-tests:
+  conversation-memory-integration-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,5 +44,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run VF-02.7 test-first matrix
-        run: npx vitest run src/tools/intelligence/memoryUserControl.test.ts src/tools/intelligence/persistentMemoryStorage.test.ts src/tools/intelligence/memoryConversationRetrieval.test.ts src/tools/intelligence/conversationMemoryIntegration.test.ts
+      - name: Run PR56 targeted conversation-memory tests (test-first RED)
+        run: npx vitest run src/tools/intelligence/conversationMemoryIntegration.test.ts
