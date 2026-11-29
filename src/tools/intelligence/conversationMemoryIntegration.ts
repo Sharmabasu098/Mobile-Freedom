@@ -31,7 +31,7 @@ export function buildConversationMemoryContext(
     const records = store.list();
     const relevant = records.filter((record => {
       const text = normalize(record.value);
-      return queryTerms.some((term) => text.includes(term));
+      return queryTerms.every((term) => text.includes(term));
     });
     return { persistentMemories: relevant, shortTerm };
   } catch {
