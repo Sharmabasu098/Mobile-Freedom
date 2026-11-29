@@ -19,6 +19,20 @@ on:
       - src/tools/intelligence/conversationMemoryIntegration.test.ts
       - src/tools/intelligence/conversationMemoryIntegration.ts
       - .github/workflows/vf-02.7-test-first-red.yml
+  pull_request:
+    branches:
+      - vf-02.7.10-conversation-integration-tests
+    paths:
+      - src/tools/intelligence/memoryUserControl.test.ts
+      - src/tools/intelligence/memoryUserControl.ts
+      - src/tools/intelligence/persistentMemoryStorage.ts
+      - src/tools/intelligence/memoryExtraction.ts
+      - src/tools/intelligence/memoryRetrieval.ts
+      - src/tools/intelligence/memoryConversationRetrieval.test.ts
+      - src/tools/intelligence/memoryConversationRetrieval.ts
+      - src/tools/intelligence/conversationMemoryIntegration.test.ts
+      - src/tools/intelligence/conversationMemoryIntegration.ts
+      - .github/workflows/vf-02.7-test-first-red.yml
   workflow_dispatch:
 jobs:
   memory-user-control-tests:
