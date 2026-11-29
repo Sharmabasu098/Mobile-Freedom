@@ -7,6 +7,7 @@ on:
       - vf-02.7.7-fix-02.2-privacy-retrieval
       - vf-02.7.8-fix-02.3-consent-gated-retrieval
       - vf-02.7.9-fix-02.3-regression-tests
+      - vf-02.7.10-conversation-integration-tests
     paths:
       - src/tools/intelligence/memoryUserControl.test.ts
       - src/tools/intelligence/memoryUserControl.ts
@@ -15,10 +16,26 @@ on:
       - src/tools/intelligence/memoryRetrieval.ts
       - src/tools/intelligence/memoryConversationRetrieval.test.ts
       - src/tools/intelligence/memoryConversationRetrieval.ts
+      - src/tools/intelligence/conversationMemoryIntegration.test.ts
+      - src/tools/intelligence/conversationMemoryIntegration.ts
+      - .github/workflows/vf-02.7-test-first-red.yml
+  pull_request:
+    branches:
+      - vf-02.7.9-fix-02.3-regression-tests
+    paths:
+      - src/tools/intelligence/memoryUserControl.test.ts
+      - src/tools/intelligence/memoryUserControl.ts
+      - src/tools/intelligence/persistentMemoryStorage.ts
+      - src/tools/intelligence/memoryExtraction.ts
+      - src/tools/intelligence/memoryRetrieval.ts
+      - src/tools/intelligence/memoryConversationRetrieval.test.ts
+      - src/tools/intelligence/memoryConversationRetrieval.ts
+      - src/tools/intelligence/conversationMemoryIntegration.test.ts
+      - src/tools/intelligence/conversationMemoryIntegration.ts
       - .github/workflows/vf-02.7-test-first-red.yml
   workflow_dispatch:
 jobs:
-  memory-user-control-tests:
+  conversation-memory-integration-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,5 +44,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run VF-02.7 test-first matrix
-        run: npx vitest run src/tools/intelligence/memoryUserControl.test.ts src/tools/intelligence/persistentMemoryStorage.test.ts src/tools/intelligence/memoryConversationRetrieval.test.ts
+      - name: Run PR56 targeted conversation-memory tests (test-first RED)
+        run: npx vitest run src/tools/intelligence/conversationMemoryIntegration.test.ts
