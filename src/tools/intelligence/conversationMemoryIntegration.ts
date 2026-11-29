@@ -1,6 +1,6 @@
 import type { PersistentMemoryRecord, PersistentMemoryStore } from "./persistentMemoryStorage";
 import type { ShortTermMemoryState } from "./shortTermMemory";
-import { resolveHomepageCommand, type HomepageCommandMemory, type HomepageCommandHandler, type IntentRoute } from "./intentIntegration";
+import { handleHomepageCommandSubmission, type HomepageCommandMemory, type HomepageCommandHandler, type IntentRoute } from "./intentIntegration";
 
 export type ConversationMemoryContext = {
   persistentMemories: PersistentMemoryRecord[];
@@ -47,5 +47,5 @@ export function handleHomepageCommandSubmission(
   scopeId: string,
   handler: HomepageCommandHandler,
 ): IntentRoute {
-  return resolveHomepageCommand(input, shortTermMemory, scopeId, handler);
+  return handleHomepageCommandSubmission(input, shortTermMemory, scopeId, handler);
 }
