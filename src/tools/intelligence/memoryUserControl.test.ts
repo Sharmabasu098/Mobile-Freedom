@@ -3,12 +3,12 @@ import { MemoryUserControl } from "./memoryUserControl";
 import { PersistentMemoryStore, type MemoryStorageAdapter } from "./persistentMemoryStorage";
 import type { MemoryCandidate } from "./memoryExtraction";
 class Adapter implements MemoryStorageAdapter {
-  value: string | null = null;
+  values = new Map<string, string>();
   failWrites = false;
-  getItem() { return this.value; }
-  setItem(_key: string, value: string) {
+  getItem(key: string) { return this.values.get(key) ?? null; }
+  setItem(key: string, value: string) {
     if (this.failWrites) throw new Error("storage unavailable");
-    this.value = value;
+    this.values.set(key, value);
   }
 }
 const candidate = (value: string, category: MemoryCandidate["category"] = "preference"): MemoryCandidate =>
@@ -37,7 +37,7 @@ describe("VF-02.7 Memory Safety & User Control — test-first", () => {
   it("MSU-T14 delete-all with explicit confirmation empties store", () => { const { control } = setup(); control.save(candidate("Prefer concise answers"), true); expect(control.deleteAll(true)).toBe(true); expect(control.review()).toHaveLength(0); });
   it("MSU-T15 retention boundary is inclusive and documented", () => { const { control } = setup(); control.save(candidate("Prefer concise answers"), true); expect(control.review({ now: 1100 })).toHaveLength(1); });
   it("MSU-T16 expired memory is excluded after retention window", () => { const { control } = setup(); control.save(candidate("Prefer concise answers"), true); expect(control.review({ now: 1101 })).toHaveLength(0); });
-  it("MSU-T17 malformed storage fails closed", () => { const { adapter, control } = setup(); adapter.value = "{broken"; expect(() => control.review()).toThrow(/malformed/i); expect(() => control.save(candidate("Prefer concise answers"), true)).toThrow(); });
+  it("MSU-T17 malformed storage fails closed", () => { const { adapter, control } = setup(); adapter.values.set("mobile-freedom:persistent-memory", "{broken"); expect(() => control.review()).toThrow(/malformed/i); expect(() => control.save(candidate("Prefer concise answers"), true)).toThrow(); });
   it("MSU-T18 storage write failure is surfaced", () => { const { adapter, control } = setup(); adapter.failWrites = true; expect(() => control.save(candidate("Prefer concise answers"), true)).toThrow(/storage unavailable/i); });
   it("MSU-T19 paused state blocks memory review/retrieval", () => { const { control } = setup(); control.save(candidate("Prefer concise answers"), true); control.pause(); expect(control.review()).toHaveLength(0); });
   it("MSU-T20 deleted memories cannot reappear", () => { const { control } = setup(); control.save(candidate("Prefer concise answers"), true); control.delete("id-1"); expect(control.review()).toHaveLength(0); });
