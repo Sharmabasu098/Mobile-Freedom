@@ -1,7 +1,6 @@
 import { retrieveMemoriesWithPauseControl } from "./memoryRetrieval";
 import type { PersistentMemoryRecord, PersistentMemoryStore } from "./persistentMemoryStorage";
 import type { ShortTermMemoryState } from "./shortTermMemory";
-import type { ReturnType } from "./shortTermMemory";
 
 export type ConversationMemoryContext = {
   persistentMemories: PersistentMemoryRecord[];
