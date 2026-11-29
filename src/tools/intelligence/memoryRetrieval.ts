@@ -1,4 +1,4 @@
-import type { PersistentMemoryRecord } from "./persistentMemoryStorage";
+import { PersistentMemoryStore, type PersistentMemoryRecord } from "./persistentMemoryStorage";
 
 const stopWords = new Set([
   "a", "an", "the", "is", "are", "was", "were", "be", "been", "being", "and", "or", "but",
@@ -76,4 +76,20 @@ export function retrieveRelevantMemories(
     results.push(candidate);
   }
   return results;
+}
+
+/**
+ * Persistent retrieval boundary for user-controlled memory.
+ * Pause state or storage read errors fail closed and return no memories.
+ */
+export function retrieveMemoriesWithPauseControl(
+  query: string,
+  store: PersistentMemoryStore,
+): PersistentMemoryRecord[] {
+  try {
+    if (store.getPaused()) return [];
+    return retrieveRelevantMemories(query, store.list());
+  } catch {
+    return [];
+  }
 }
