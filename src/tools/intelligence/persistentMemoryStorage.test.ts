@@ -46,6 +46,19 @@ describe("VF-02.5 Persistent Memory Storage regression", () => {
     expect(store.delete("missing")).toBe(false);
   });
 
+  it("rejects sensitive candidates through direct save and update APIs", () => {
+    const adapter = new MemoryAdapter();
+    let nextId = 0;
+    const store = new PersistentMemoryStore(adapter, { idFactory: () => "id-" + ++nextId, clock: () => 10 });
+    const blocked = ["OTP 778899", "CVV 123", "PIN 4567", "Aadhaar number 1234", "PAN number ABCDE1234F", "IFSC ABCD0123456"];
+    for (const value of blocked) {
+      expect(() => store.save({ category: "instruction", value, durable: true }, true)).toThrow(/sensitive/i);
+    }
+    const safe = store.save({ category: "project", value: "Mobile Freedom milestone planning", durable: true }, true);
+    expect(() => store.update(safe.id, { category: "project", value: "CVV 123", durable: true })).toThrow(/sensitive/i);
+    expect(store.list()).toEqual([safe]);
+  });
+
   it("rejects sensitive memory candidates and malformed persisted data", () => {
     const adapter = new MemoryAdapter();
     const store = new PersistentMemoryStore(adapter);
