@@ -75,14 +75,15 @@ describe("VF-02.7.11 Conversation Memory Integration — targeted RED suite", ()
     expect(stmGet).toHaveBeenCalledWith("scope-a");
   });
 
-  it("VF711-08 retrieval is scope-bound and cannot leak between scopes", () => {
-    const { integration } = setup({ consent: () => true });
-    expect(integration.retrieve("Mobile Freedom toolkit", "scope-a")).toEqual(
-      integration.retrieve("Mobile Freedom toolkit", "scope-a"),
-    );
-    expect(integration.retrieve("Mobile Freedom toolkit", "scope-b")).toEqual(
-      integration.retrieve("Mobile Freedom toolkit", "scope-b"),
-    );
+  it("VF711-08 short-term context is scope-bound and cannot leak between scopes", () => {
+    const stmGet = vi.fn((scopeId: string) => scopeId === "scope-a"
+      ? { activeTask: "resize photo", selectedTool: "image-resize" }
+      : null);
+    const { integration } = setup({ stmGet });
+    expect(integration.getShortTermState("scope-a")).toMatchObject({ activeTask: "resize photo", selectedTool: "image-resize" });
+    expect(integration.getShortTermState("scope-b")).toBeNull();
+    expect(stmGet).toHaveBeenCalledWith("scope-a");
+    expect(stmGet).toHaveBeenCalledWith("scope-b");
   });
 
   it("VF711-09 homepage tool command remains available without persistent-memory consent", () => {
