@@ -1,6 +1,5 @@
 import type { PersistentMemoryRecord } from "./persistentMemoryStorage";
 import { resolveHomepageCommand as resolveHomepageCommandWithSTM, type IntentRoute, type HomepageCommandMemory } from "./intentIntegration";
-
 export type ConversationMemoryIntegrationOptions = {
   store: { list(): PersistentMemoryRecord[] };
   hasConsent: () => boolean;
@@ -11,7 +10,7 @@ export type ConversationMemoryIntegrationOptions = {
   };
 };
 function normalize(value: string): string {
-  return value.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim().replace(/\\s+/g, " ");
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 const stopWords = new Set([
   "a", "an", "the", "and", "or", "to", "for", "of", "in", "on", "with", "about",
@@ -22,8 +21,7 @@ function tokens(value: string): string[] {
 }
 function isRelevant(query: string, value: string): boolean {
   const queryTokens = new Set(tokens(query));
-  const memoryTokens = tokens(value);
-  return memoryTokens.some((token) => queryTokens.has(token));
+  return tokens(value).some((token) => queryTokens.has(token));
 }
 export function createConversationMemoryIntegration(options: ConversationMemoryIntegrationOptions) {
   return {
@@ -46,7 +44,6 @@ export function createConversationMemoryIntegration(options: ConversationMemoryI
       try { return options.shortTermMemory.get(scopeId) ?? null; } catch { return null; }
     },
     resolveHomepageCommand(input: string, scopeId: string): IntentRoute {
-      // Provide the update boundary only when STM supports it; command routing itself must remain available.
       const memory: HomepageCommandMemory = {
         get: (id) => options.shortTermMemory.get(id) as ReturnType<HomepageCommandMemory["get"]>,
         update: (id, patch) => options.shortTermMemory.update?.(id, patch),
