@@ -4,6 +4,7 @@ on:
     branches:
       - vf-02.7-memory-safety-user-control
       - vf-02.7.6-acceptance-gap-fixes
+      - vf-02.7.7-fix-02.2-privacy-retrieval
     paths:
       - src/tools/intelligence/memoryUserControl.test.ts
       - src/tools/intelligence/memoryUserControl.ts
