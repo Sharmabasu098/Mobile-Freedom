@@ -5,11 +5,14 @@ on:
       - vf-02.7-memory-safety-user-control
       - vf-02.7.6-acceptance-gap-fixes
       - vf-02.7.7-fix-02.2-privacy-retrieval
+      - vf-02.7.8-fix-02.3-consent-gated-retrieval
     paths:
       - src/tools/intelligence/memoryUserControl.test.ts
       - src/tools/intelligence/memoryUserControl.ts
       - src/tools/intelligence/persistentMemoryStorage.ts
       - src/tools/intelligence/memoryExtraction.ts
+      - src/tools/intelligence/memoryConversationRetrieval.test.ts
+      - src/tools/intelligence/memoryConversationRetrieval.ts
       - .github/workflows/vf-02.7-test-first-red.yml
   workflow_dispatch:
 jobs:
@@ -23,4 +26,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run VF-02.7 test-first matrix
-        run: npx vitest run src/tools/intelligence/memoryUserControl.test.ts src/tools/intelligence/persistentMemoryStorage.test.ts
+        run: npx vitest run src/tools/intelligence/memoryUserControl.test.ts src/tools/intelligence/persistentMemoryStorage.test.ts src/tools/intelligence/memoryConversationRetrieval.test.ts
