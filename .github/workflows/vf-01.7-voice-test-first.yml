@@ -4,11 +4,13 @@ on:
     branches:
       - vf-01.7-voice-input-output-test-first
       - vf-01.7-controller-fix
+      - vf-01.7-mic-ui-integration
     paths:
       - src/tools/intelligence/voiceBrowserAdapter.test.ts
       - src/tools/intelligence/voiceBrowserAdapter.ts
       - src/tools/intelligence/voiceHomepageController.test.ts
       - src/tools/intelligence/voiceHomepageController.ts
+      - src/tools/intelligence/voiceHomepageUi.test.ts
       - .github/workflows/vf-01.7-voice-test-first.yml
 permissions:
   contents: read
@@ -24,6 +26,6 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run VF17 acceptance tests
-        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts
+        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts src/tools/intelligence/voiceHomepageUi.test.ts
       - name: Verify TypeScript and production build
         run: npm run build
