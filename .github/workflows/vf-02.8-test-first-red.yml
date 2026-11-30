@@ -1,0 +1,29 @@
+name: VF-02.8 Test-First RED Evidence
+
+on:
+  push:
+    branches:
+      - vf-02.8-conversation-continuity-test-first
+    paths:
+      - src/tools/intelligence/conversationContinuityIntegration.test.ts
+      - src/main.ts
+      - .github/workflows/vf-02.8-test-first-red.yml
+
+permissions:
+  contents: read
+
+jobs:
+  targeted-red:
+    name: VF28 Targeted RED Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run VF28-01 through VF28-18 with individual test output
+        run: npx vitest run --reporter=verbose src/tools/intelligence/conversationContinuityIntegration.test.ts
+      - name: Run TypeScript and production build
+        run: npm run build
