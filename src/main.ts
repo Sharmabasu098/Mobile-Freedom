@@ -472,42 +472,42 @@ const voiceController = createVoiceHomepageController({
   input: element<HTMLInputElement>("command-input"),
   form: element<HTMLFormElement>("command-form"),
   createInput: (callbacks) => createVoiceInputController(callbacks),
-  getLocale: () => language === "hi" ? "hi-IN" : "en-IN",
+  getLocale: () => String(language) === "hi" ? "hi-IN" : "en-IN",
   onStatus: (status) => {
     if (status === "voice-ended") {
       voiceActive = false;
       voiceButton.setAttribute("aria-pressed", "false");
-      voiceButton.setAttribute("aria-label", language === "hi" ? "माइक शुरू करें" : "Start microphone");
+      voiceButton.setAttribute("aria-label", String(language) === "hi" ? "माइक शुरू करें" : "Start microphone");
       voiceButton.textContent = "🎤";
-      voiceStatus.textContent = language === "hi" ? "आवाज़ सुनना समाप्त हुआ।" : "Voice capture ended.";
+      voiceStatus.textContent = String(language) === "hi" ? "आवाज़ सुनना समाप्त हुआ।" : "Voice capture ended.";
     } else if (status === "voice-error") {
       voiceActive = false;
       voiceButton.setAttribute("aria-pressed", "false");
-      voiceButton.setAttribute("aria-label", language === "hi" ? "माइक शुरू करें" : "Start microphone");
+      voiceButton.setAttribute("aria-label", String(language) === "hi" ? "माइक शुरू करें" : "Start microphone");
       voiceButton.textContent = "🎤";
-      voiceStatus.textContent = language === "hi" ? "माइक्रोफ़ोन उपलब्ध नहीं या अनुमति नहीं मिली।" : "Microphone unavailable or permission denied.";
+      voiceStatus.textContent = String(language) === "hi" ? "माइक्रोफ़ोन उपलब्ध नहीं या अनुमति नहीं मिली।" : "Microphone unavailable or permission denied.";
     } else if (status === "voice-unavailable") {
-      voiceStatus.textContent = language === "hi" ? "इस ब्राउज़र में Voice Input उपलब्ध नहीं है।" : "Voice input is unavailable in this browser.";
+      voiceStatus.textContent = String(language) === "hi" ? "इस ब्राउज़र में Voice Input उपलब्ध नहीं है।" : "Voice input is unavailable in this browser.";
     }
   },
 });
-voiceButton.setAttribute("aria-label", language === "hi" ? "माइक शुरू करें" : "Start microphone");
+voiceButton.setAttribute("aria-label", String(language) === "hi" ? "माइक शुरू करें" : "Start microphone");
 voiceButton.addEventListener("click", () => {
   if (voiceActive) {
     voiceController.stop();
     voiceActive = false;
     voiceButton.setAttribute("aria-pressed", "false");
     voiceButton.textContent = "🎤";
-    voiceStatus.textContent = language === "hi" ? "माइक रोक दिया गया।" : "Microphone stopped.";
+    voiceStatus.textContent = String(language) === "hi" ? "माइक रोक दिया गया।" : "Microphone stopped.";
     return;
   }
   const started = voiceController.start();
   if (started) {
     voiceActive = true;
     voiceButton.setAttribute("aria-pressed", "true");
-    voiceButton.setAttribute("aria-label", language === "hi" ? "माइक रोकें" : "Stop microphone");
+    voiceButton.setAttribute("aria-label", String(language) === "hi" ? "माइक रोकें" : "Stop microphone");
     voiceButton.textContent = "⏹";
-    voiceStatus.textContent = language === "hi" ? "सुन रहा हूँ… बोलिए।" : "Listening… speak now.";
+    voiceStatus.textContent = String(language) === "hi" ? "सुन रहा हूँ… बोलिए।" : "Listening… speak now.";
   }
 });
 
