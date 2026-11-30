@@ -11,8 +11,9 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
       .toEqual({ kind: "open-tool", toolId: "pdf-merge" });
   });
 
-  it("VF28-02 valid resize follow-up remains on Image Resizer", () => {
-    expect(resolveIntentRoute("aur chhota karo", { selectedTool: "image-resize", activeTask: "resize photo", isFollowUp: true }))
+  it("VF28-02 valid resize follow-up remains on Image Resizer using selected-tool context alone", () => {
+    // AC02: selected-tool context alone should support a valid follow-up.
+    expect(resolveIntentRoute("aur chhota karo", { selectedTool: "image-resize" }))
       .toEqual({ kind: "open-tool", toolId: "image-resize" });
   });
 
