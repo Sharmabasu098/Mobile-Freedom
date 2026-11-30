@@ -11,6 +11,8 @@ on:
       - src/tools/intelligence/voiceHomepageController.test.ts
       - src/tools/intelligence/voiceHomepageController.ts
       - src/tools/intelligence/voiceHomepageUi.test.ts
+      - src/main.ts
+      - src/style.css
       - .github/workflows/vf-01.7-voice-test-first.yml
 permissions:
   contents: read
