@@ -6,7 +6,7 @@
 
 import "./style.css";
 
-import { resolveHomepageCommand } from "./tools/intelligence/intentIntegration";
+import { handleHomepageCommandSubmission } from "./tools/intelligence/intentIntegration";
 import { getCommandUiCopy } from "./tools/intelligence/commandUi";
 import { createShortTermMemory } from "./tools/intelligence/shortTermMemory";
 
