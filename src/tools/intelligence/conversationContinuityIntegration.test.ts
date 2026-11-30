@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { resolveIntentRoute, handleHomepageCommandSubmission, resolveHomepageCommand, type HomepageCommandMemory } from "./intentIntegration";
 import { createShortTermMemory } from "./shortTermMemory";
 import { createConversationMemoryIntegration } from "./conversationMemoryIntegration";
@@ -208,6 +209,12 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
     expect(voiceOpenTool).toHaveBeenCalledWith("image-resize");
     expect(voiceClarify).not.toHaveBeenCalled();
     expect(stmVoice.get("scope-a")).toEqual(stmTyped.get("scope-a"));
+  });
+
+  it("VF28-18 homepage DOM command dispatch is wired through the tested submission boundary", () => {
+    const homepageSource = readFileSync(new URL("../../main.ts", import.meta.url), "utf8");
+    expect(homepageSource).toContain("handleHomepageCommandSubmission");
+    expect(homepageSource).not.toContain("resolveHomepageCommand(input.value, shortTermMemory, commandMemoryScope)");
   });
 
 });
