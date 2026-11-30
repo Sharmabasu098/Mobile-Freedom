@@ -1,0 +1,26 @@
+name: VF-01.7 Voice Input Output Test-First
+on:
+  push:
+    branches:
+      - vf-01.7-voice-input-output-test-first
+    paths:
+      - src/tools/intelligence/voiceBrowserAdapter.test.ts
+      - src/tools/intelligence/voiceBrowserAdapter.ts
+      - .github/workflows/vf-01.7-voice-test-first.yml
+permissions:
+  contents: read
+jobs:
+  targeted-voice-red:
+    name: VF17 Targeted Test-First Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run VF17 acceptance tests
+        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceBrowserAdapter.test.ts
+      - name: Verify TypeScript and production build
+        run: npm run build
