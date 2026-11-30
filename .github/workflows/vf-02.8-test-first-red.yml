@@ -6,6 +6,7 @@ on:
       - vf-02.8-conversation-continuity-test-first
     paths:
       - src/tools/intelligence/conversationContinuityIntegration.test.ts
+      - src/main.ts
       - .github/workflows/vf-02.8-test-first-red.yml
 
 permissions:
