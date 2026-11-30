@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - vf-01.7-voice-input-output-test-first
+      - vf-01.7-controller-fix
     paths:
       - src/tools/intelligence/voiceBrowserAdapter.test.ts
       - src/tools/intelligence/voiceBrowserAdapter.ts
