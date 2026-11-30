@@ -25,3 +25,5 @@ jobs:
       - run: npm ci
       - name: Run VF28-01 through VF28-18 with individual test output
         run: npx vitest run --reporter=verbose src/tools/intelligence/conversationContinuityIntegration.test.ts
+      - name: Run TypeScript and production build
+        run: npm run build
