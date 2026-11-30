@@ -6,6 +6,8 @@ on:
     paths:
       - src/tools/intelligence/voiceBrowserAdapter.test.ts
       - src/tools/intelligence/voiceBrowserAdapter.ts
+      - src/tools/intelligence/voiceHomepageController.test.ts
+      - src/tools/intelligence/voiceHomepageController.ts
       - .github/workflows/vf-01.7-voice-test-first.yml
 permissions:
   contents: read
@@ -21,6 +23,6 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run VF17 acceptance tests
-        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceBrowserAdapter.test.ts
+        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts
       - name: Verify TypeScript and production build
         run: npm run build
