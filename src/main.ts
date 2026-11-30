@@ -5,6 +5,8 @@
  */
 
 import "./style.css";
+import { createVoiceHomepageController } from "./tools/intelligence/voiceHomepageController";
+import { createVoiceInputController } from "./tools/intelligence/voiceBrowserAdapter";
 
 import { handleHomepageCommandSubmission } from "./tools/intelligence/intentIntegration";
 import { getCommandUiCopy } from "./tools/intelligence/commandUi";
@@ -235,6 +237,7 @@ app.innerHTML = `
           <label id="command-label" for="command-input"></label>
           <input id="command-input" type="text" autocomplete="off" />
           <button id="command-button" type="submit"></button>
+          <button id="command-mic" class="command-mic-button" type="button" aria-label="Start voice input">🎙️</button>
         </form>
         <p id="command-status" role="status" aria-live="polite"></p>
       </div>
@@ -421,6 +424,8 @@ function render(): void {
   element<HTMLLabelElement>("command-label").textContent = commandCopy.label;
   element<HTMLInputElement>("command-input").placeholder = commandCopy.placeholder;
   element("command-button").textContent = commandCopy.submit;
+  element<HTMLButtonElement>("command-mic").textContent = language === "en" ? "🎙️ Speak" : "🎙️ बोलें";
+  element<HTMLButtonElement>("command-mic").setAttribute("aria-label", language === "en" ? "Start voice input" : "आवाज़ से बोलकर खोजें");
   element("search-button").textContent = t.search;
   element("tools-heading").textContent = t.heading;
   element("tools-subtitle").textContent = t.subtitle;
@@ -458,6 +463,23 @@ element("search-form").addEventListener("submit", (event) => {
 element<HTMLInputElement>("search-input").addEventListener("input", () => {
   query = element<HTMLInputElement>("search-input").value.trim();
   renderTools();
+});
+
+const voiceHomepageController = createVoiceHomepageController({
+  input: element<HTMLInputElement>("command-input"),
+  form: element<HTMLFormElement>("command-form"),
+  createInput: (callbacks) => createVoiceInputController(callbacks),
+  getLocale: () => language === "hi" ? "hi-IN" : "en-IN",
+  onStatus: (voiceStatus) => {
+    const status = element<HTMLParagraphElement>("command-status");
+    const messages = language === "hi"
+      ? { "voice-error": "आवाज़ पहचानने में समस्या हुई। कृपया अनुमति जाँचें या लिखकर खोजें।", "voice-ended": "आवाज़ सुनना बंद हुआ।", "voice-unavailable": "इस ब्राउज़र में voice input उपलब्ध नहीं है।", "voice-started": "सुन रहा हूँ… अब बोलें।" }
+      : { "voice-error": "Voice recognition failed. Check microphone permission or type your command.", "voice-ended": "Voice input ended.", "voice-unavailable": "Voice input is not supported in this browser.", "voice-started": "Listening… speak now." };
+    status.textContent = messages[voiceStatus];
+  },
+});
+element<HTMLButtonElement>("command-mic").addEventListener("click", () => {
+  voiceHomepageController.start();
 });
 
 element("command-form").addEventListener("submit", (event) => {
