@@ -21,9 +21,19 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
       .toEqual({ kind: "open-tool", toolId: "image-compress" });
   });
 
-  it("VF28-04 contextless follow-up clarifies and does not open a tool", () => {
-    const route = resolveIntentRoute("aur chhota karo");
+  it("VF28-04 contextless follow-up clarifies without dispatch or STM mutation", () => {
+    const stm = createShortTermMemory(() => 1);
+    stm.update("scope-a", { activeTask: "compress image", selectedTool: "image-compress", currentComponent: "image-compress" });
+    const before = stm.get("scope-a");
+    const memory: HomepageCommandMemory = { get: (id) => stm.get(id), update: (id, patch) => stm.update(id, patch) };
+    const openTool = vi.fn();
+    const clarify = vi.fn();
+    const route = handleHomepageCommandSubmission("aur chhota karo", memory, "scope-b", { openTool, clarify });
     expect(route).toEqual({ kind: "clarify" });
+    expect(openTool).not.toHaveBeenCalled();
+    expect(clarify).toHaveBeenCalledTimes(1);
+    expect(stm.get("scope-a")).toEqual(before);
+    expect(stm.get("scope-b")).toBeNull();
   });
 
   it("VF28-05 foreign scope context is not used by homepage continuity resolution", () => {
@@ -36,9 +46,18 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
     expect(stm.get("scope-a")).toBeNull();
   });
 
-  it("VF28-06 ambiguous multi-tool request clarifies", () => {
-    expect(resolveIntentRoute("compress image and merge PDF", { selectedTool: "image-resize" }))
-      .toEqual({ kind: "clarify" });
+  it("VF28-06 ambiguous multi-tool request clarifies without changing active context", () => {
+    const stm = createShortTermMemory(() => 1);
+    stm.update("scope-a", { activeTask: "resize photo", selectedTool: "image-resize", currentComponent: "image-resize" });
+    const before = stm.get("scope-a");
+    const memory: HomepageCommandMemory = { get: (id) => stm.get(id), update: (id, patch) => stm.update(id, patch) };
+    const openTool = vi.fn();
+    const clarify = vi.fn();
+    const route = handleHomepageCommandSubmission("compress image and merge PDF", memory, "scope-a", { openTool, clarify });
+    expect(route).toEqual({ kind: "clarify" });
+    expect(openTool).not.toHaveBeenCalled();
+    expect(clarify).toHaveBeenCalledTimes(1);
+    expect(stm.get("scope-a")).toEqual(before);
   });
 
   it("VF28-07 explicit command dispatches openTool once and clarify zero times", () => {
@@ -112,11 +131,19 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
     expect(clarify).toHaveBeenCalledTimes(1);
   });
 
-  it("VF28-13 pure resolver returns a route without invoking a dispatcher", () => {
-    const route = resolveIntentRoute("resize photo");
-    expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
-    // The pure resolver has no dispatcher parameter or tool-execution boundary.
-    expect(route.kind).toBe("open-tool");
+  it("VF28-13 resolver remains pure; dispatch occurs only at submission boundary", () => {
+    const resolverRoute = resolveIntentRoute("resize photo");
+    expect(resolverRoute).toEqual({ kind: "open-tool", toolId: "image-resize" });
+
+    const stm = createShortTermMemory(() => 1);
+    const memory: HomepageCommandMemory = { get: (id) => stm.get(id), update: (id, patch) => stm.update(id, patch) };
+    const openTool = vi.fn();
+    const clarify = vi.fn();
+    const submittedRoute = handleHomepageCommandSubmission("resize photo", memory, "scope-a", { openTool, clarify });
+    expect(submittedRoute).toEqual(resolverRoute);
+    expect(openTool).toHaveBeenCalledTimes(1);
+    expect(openTool).toHaveBeenCalledWith("image-resize");
+    expect(clarify).not.toHaveBeenCalled();
   });
 
   it("VF28-14 routing boundary regression: explicit routes, ambiguity and contextless follow-up", () => {
