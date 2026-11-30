@@ -152,4 +152,57 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
     expect(resolveIntentRoute("compress image and merge PDF")).toEqual({ kind: "clarify" });
     expect(resolveIntentRoute("aur kar do")).toEqual({ kind: "clarify" });
   });
+  it("VF28-15 successful command submission records resolved tool/task in STM", () => {
+    const stm = createShortTermMemory(() => 1);
+    const memory: HomepageCommandMemory = { get: (id) => stm.get(id), update: (id, patch) => stm.update(id, patch) };
+    const openTool = vi.fn();
+    const clarify = vi.fn();
+
+    const route = handleHomepageCommandSubmission("resize photo", memory, "scope-a", { openTool, clarify });
+
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
+    expect(openTool).toHaveBeenCalledTimes(1);
+    expect(stm.get("scope-a")).toMatchObject({
+      activeTask: "resize photo",
+      selectedTool: "image-resize",
+      currentComponent: "image-resize",
+      toolPurpose: "resize photo",
+      pendingAction: "Open selected tool",
+    });
+  });
+
+  it("VF28-16 command submission updates only its active scope", () => {
+    const stm = createShortTermMemory(() => 1);
+    stm.update("scope-b", { activeTask: "compress image", selectedTool: "image-compress", currentComponent: "image-compress", progress: "scope-b existing" });
+    const beforeB = stm.get("scope-b");
+    const memory: HomepageCommandMemory = { get: (id) => stm.get(id), update: (id, patch) => stm.update(id, patch) };
+
+    const route = resolveHomepageCommand("resize photo", memory, "scope-a");
+
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
+    expect(stm.get("scope-a")).toMatchObject({ activeTask: "resize photo", selectedTool: "image-resize" });
+    expect(stm.get("scope-b")).toEqual(beforeB);
+  });
+
+  it("VF28-17 normalized voice transcript reaches the same submission route and STM update as typed input", () => {
+    const voice = normalizeVoiceTranscript("  resize   photo ");
+    const stmVoice = createShortTermMemory(() => 1);
+    const stmTyped = createShortTermMemory(() => 1);
+    const voiceMemory: HomepageCommandMemory = { get: (id) => stmVoice.get(id), update: (id, patch) => stmVoice.update(id, patch) };
+    const typedMemory: HomepageCommandMemory = { get: (id) => stmTyped.get(id), update: (id, patch) => stmTyped.update(id, patch) };
+    const voiceOpenTool = vi.fn();
+    const typedOpenTool = vi.fn();
+    const voiceClarify = vi.fn();
+    const typedClarify = vi.fn();
+
+    const voiceRoute = handleHomepageCommandSubmission(voice, voiceMemory, "scope-a", { openTool: voiceOpenTool, clarify: voiceClarify });
+    const typedRoute = handleHomepageCommandSubmission("resize photo", typedMemory, "scope-a", { openTool: typedOpenTool, clarify: typedClarify });
+
+    expect(voiceRoute).toEqual(typedRoute);
+    expect(voiceOpenTool).toHaveBeenCalledTimes(1);
+    expect(voiceOpenTool).toHaveBeenCalledWith("image-resize");
+    expect(voiceClarify).not.toHaveBeenCalled();
+    expect(stmVoice.get("scope-a")).toEqual(stmTyped.get("scope-a"));
+  });
+
 });
