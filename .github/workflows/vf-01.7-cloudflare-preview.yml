@@ -1,0 +1,39 @@
+name: VF-01.7 Isolated Cloudflare Preview
+on:
+  push:
+    branches:
+      - vf-01.7-cloudflare-preview-isolated
+    paths:
+      - '**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vf17-cloudflare-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vf-01.7-cloudflare-preview-isolated
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build preview
+        run: npm run build
+      - name: Verify dist output
+        run: |
+          test -s dist/index.html
+          test -d dist
+          echo "dist output verified"
+      - name: Deploy isolated branch preview to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name mobile-freedom-rp02 --branch vf-01.7-cloudflare-preview-isolated
