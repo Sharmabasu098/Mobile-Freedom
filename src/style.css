@@ -652,3 +652,24 @@ button:active {
 .m12-history-row:last-child { border-bottom:0; }
 .m12-history-row span,.m12-history-row small { color:var(--muted); }
 @media (min-width:600px) { .m12-snapshot-form { grid-template-columns:1fr 1fr auto; align-items:end; } .m12-prediction-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* VF-01.7 — Homepage microphone control */
+#voice-button {
+  min-height: 42px;
+  min-width: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+#voice-button[aria-pressed="true"] {
+  background: #b42318;
+}
+#voice-status {
+  max-width: 680px;
+  min-height: 1.25em;
+  color: var(--muted);
+}
