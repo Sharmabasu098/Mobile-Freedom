@@ -465,25 +465,26 @@ element("command-form").addEventListener("submit", (event) => {
   const input = element<HTMLInputElement>("command-input");
   const status = element<HTMLParagraphElement>("command-status");
   const copy = getCommandUiCopy(language);
-  const route = resolveHomepageCommand(input.value, shortTermMemory, commandMemoryScope);
-  if (route.kind === "clarify") {
-    status.textContent = copy.clarify;
-    return;
-  }
-  status.textContent = "";
-
-  switch (route.toolId) {
-    case "image-compress": openImageCompressor(); break;
-    case "image-convert": openImageConverter(); break;
-    case "image-resize": openImageResizer(); break;
-    case "pdf-merge": openPdfMerger(); break;
-    case "pdf-split": openPdfSplitter(); break;
-    case "qr-generate": openQrGenerator(); break;
-    case "password-generate": openPasswordGenerator(); break;
-    case "unit-convert": openUnitConverter(); break;
-    case "text-utilities": openTextUtilities(); break;
-    case "file-analysis": openFileAnalysis(); break;
-  }
+  handleHomepageCommandSubmission(input.value, shortTermMemory, commandMemoryScope, {
+    clarify: () => {
+      status.textContent = copy.clarify;
+    },
+    openTool: (toolId) => {
+      status.textContent = "";
+      switch (toolId) {
+        case "image-compress": openImageCompressor(); break;
+        case "image-convert": openImageConverter(); break;
+        case "image-resize": openImageResizer(); break;
+        case "pdf-merge": openPdfMerger(); break;
+        case "pdf-split": openPdfSplitter(); break;
+        case "qr-generate": openQrGenerator(); break;
+        case "password-generate": openPasswordGenerator(); break;
+        case "unit-convert": openUnitConverter(); break;
+        case "text-utilities": openTextUtilities(); break;
+        case "file-analysis": openFileAnalysis(); break;
+      }
+    },
+  });
 });
 
 document
