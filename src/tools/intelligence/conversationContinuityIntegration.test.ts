@@ -171,20 +171,25 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
     });
   });
 
-  it("VF28-16 command submission updates only its active scope", () => {
+  it("VF28-16 submission handler updates active scope and leaves unrelated scope unchanged", () => {
     const stm = createShortTermMemory(() => 1);
     stm.update("scope-b", { activeTask: "compress image", selectedTool: "image-compress", currentComponent: "image-compress", progress: "scope-b existing" });
     const beforeB = stm.get("scope-b");
     const memory: HomepageCommandMemory = { get: (id) => stm.get(id), update: (id, patch) => stm.update(id, patch) };
 
-    const route = resolveHomepageCommand("resize photo", memory, "scope-a");
+    const openTool = vi.fn();
+    const clarify = vi.fn();
+    const route = handleHomepageCommandSubmission("resize photo", memory, "scope-a", { openTool, clarify });
 
     expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
+    expect(openTool).toHaveBeenCalledTimes(1);
+    expect(openTool).toHaveBeenCalledWith("image-resize");
+    expect(clarify).not.toHaveBeenCalled();
     expect(stm.get("scope-a")).toMatchObject({ activeTask: "resize photo", selectedTool: "image-resize" });
     expect(stm.get("scope-b")).toEqual(beforeB);
   });
 
-  it("VF28-17 normalized voice transcript reaches the same submission route and STM update as typed input", () => {
+  it("VF28-17 normalization plus submission-handler boundary matches typed input (voice adapter not available in scope)", () => {
     const voice = normalizeVoiceTranscript("  resize   photo ");
     const stmVoice = createShortTermMemory(() => 1);
     const stmTyped = createShortTermMemory(() => 1);
