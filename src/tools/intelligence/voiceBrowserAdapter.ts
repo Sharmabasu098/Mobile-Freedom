@@ -7,9 +7,9 @@ import {
 
 type RecognitionLike = {
   lang: string; continuous: boolean; interimResults: boolean;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-  onend: (() => void) | null;
+  onresult?: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+  onerror?: (event: { error: string }) => void;
+  onend?: () => void;
   start: () => void; stop: () => void; abort: () => void;
 };
 type RecognitionCtor = new () => RecognitionLike;
@@ -44,7 +44,7 @@ export function createVoiceInputController(options: {
   }
   return {
     supported: Boolean(recognition),
-    recognition,
+    recognition: recognition as RecognitionLike,
     start(locale = "hi-IN") {
       if (!recognition) return false;
       recognition.lang = locale;
