@@ -22,5 +22,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run VF28-01 through VF28-17 with individual test output
+      - name: Run VF28-01 through VF28-18 with individual test output
         run: npx vitest run --reporter=verbose src/tools/intelligence/conversationContinuityIntegration.test.ts
