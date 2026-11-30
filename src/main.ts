@@ -9,6 +9,8 @@ import "./style.css";
 import { handleHomepageCommandSubmission } from "./tools/intelligence/intentIntegration";
 import { getCommandUiCopy } from "./tools/intelligence/commandUi";
 import { createShortTermMemory } from "./tools/intelligence/shortTermMemory";
+import { createVoiceInputController } from "./tools/intelligence/voiceBrowserAdapter";
+import { createVoiceHomepageController } from "./tools/intelligence/voiceHomepageController";
 
 import {
   compressImage,
@@ -235,8 +237,10 @@ app.innerHTML = `
           <label id="command-label" for="command-input"></label>
           <input id="command-input" type="text" autocomplete="off" />
           <button id="command-button" type="submit"></button>
+          <button id="voice-button" type="button" aria-label="Start microphone" aria-pressed="false">🎤</button>
         </form>
         <p id="command-status" role="status" aria-live="polite"></p>
+        <p id="voice-status" role="status" aria-live="polite"></p>
       </div>
     </section>
 
@@ -458,6 +462,53 @@ element("search-form").addEventListener("submit", (event) => {
 element<HTMLInputElement>("search-input").addEventListener("input", () => {
   query = element<HTMLInputElement>("search-input").value.trim();
   renderTools();
+});
+
+// VF-01.7 — Homepage microphone UI wired to the isolated voice controller.
+let voiceActive = false;
+const voiceButton = element<HTMLButtonElement>("voice-button");
+const voiceStatus = element<HTMLParagraphElement>("voice-status");
+const voiceController = createVoiceHomepageController({
+  input: element<HTMLInputElement>("command-input"),
+  form: element<HTMLFormElement>("command-form"),
+  createInput: (callbacks) => createVoiceInputController(callbacks),
+  getLocale: () => language === "hi" ? "hi-IN" : "en-IN",
+  onStatus: (status) => {
+    if (status === "voice-ended") {
+      voiceActive = false;
+      voiceButton.setAttribute("aria-pressed", "false");
+      voiceButton.setAttribute("aria-label", language === "hi" ? "माइक शुरू करें" : "Start microphone");
+      voiceButton.textContent = "🎤";
+      voiceStatus.textContent = language === "hi" ? "आवाज़ सुनना समाप्त हुआ।" : "Voice capture ended.";
+    } else if (status === "voice-error") {
+      voiceActive = false;
+      voiceButton.setAttribute("aria-pressed", "false");
+      voiceButton.setAttribute("aria-label", language === "hi" ? "माइक शुरू करें" : "Start microphone");
+      voiceButton.textContent = "🎤";
+      voiceStatus.textContent = language === "hi" ? "माइक्रोफ़ोन उपलब्ध नहीं या अनुमति नहीं मिली।" : "Microphone unavailable or permission denied.";
+    } else if (status === "voice-unavailable") {
+      voiceStatus.textContent = language === "hi" ? "इस ब्राउज़र में Voice Input उपलब्ध नहीं है।" : "Voice input is unavailable in this browser.";
+    }
+  },
+});
+voiceButton.setAttribute("aria-label", language === "hi" ? "माइक शुरू करें" : "Start microphone");
+voiceButton.addEventListener("click", () => {
+  if (voiceActive) {
+    voiceController.stop();
+    voiceActive = false;
+    voiceButton.setAttribute("aria-pressed", "false");
+    voiceButton.textContent = "🎤";
+    voiceStatus.textContent = language === "hi" ? "माइक रोक दिया गया।" : "Microphone stopped.";
+    return;
+  }
+  const started = voiceController.start();
+  if (started) {
+    voiceActive = true;
+    voiceButton.setAttribute("aria-pressed", "true");
+    voiceButton.setAttribute("aria-label", language === "hi" ? "माइक रोकें" : "Stop microphone");
+    voiceButton.textContent = "⏹";
+    voiceStatus.textContent = language === "hi" ? "सुन रहा हूँ… बोलिए।" : "Listening… speak now.";
+  }
 });
 
 element("command-form").addEventListener("submit", (event) => {
