@@ -10,7 +10,7 @@ on:
       - src/tools/intelligence/voiceBrowserAdapter.ts
       - src/tools/intelligence/voiceHomepageController.test.ts
       - src/tools/intelligence/voiceHomepageController.ts
-      - src/tools/intelligence/voiceHomepageUi.test.ts src/tools/intelligence/intentEngine.test.ts
+      - src/tools/intelligence/voiceHomepageUi.test.ts
       - src/tools/intelligence/intentEngine.test.ts
       - src/main.ts
       - src/style.css
@@ -29,6 +29,6 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run VF17 acceptance tests
-        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts src/tools/intelligence/voiceHomepageUi.test.ts
+        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts src/tools/intelligence/voiceHomepageUi.test.ts src/tools/intelligence/intentEngine.test.ts
       - name: Verify TypeScript and production build
         run: npm run build
