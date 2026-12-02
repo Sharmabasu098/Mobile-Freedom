@@ -201,6 +201,20 @@ describe("VF-01.6 input normalization regression guards", () => {
   });
 });
 
+describe("VF-01.7 Hindi speech transcript normalization regression", () => {
+  it.each([
+    ["Devanagari decomposed Unicode", "इमेज कंप्रेसर".normalize("NFD")],
+    ["trailing Hindi danda", "इमेज कंप्रेसर।"],
+    ["trailing full stop", "इमेज कंप्रेसर."],
+    ["spoken open command", "इमेज कंप्रेसर खोलो"],
+  ])("routes %s to Image Compressor", (_label, transcript) => {
+    const result = understandIntent(transcript);
+    expect(result.intent).toBe("image-compress");
+    expect(result.suggestedTool).toBe("Image Compressor");
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
 describe("VF-01.7 Hindi tool-name routing regression", () => {
   it("routes the exact Hindi homepage tool label for Image Compressor", () => {
     const result = understandIntent("इमेज कंप्रेसर");
