@@ -8,7 +8,12 @@ export type IntentToolId =
 
 export type IntentRoute =
   | { kind: "open-tool"; toolId: IntentToolId }
+  | { kind: "show-category"; category: "image" | "document" | "utility" }
   | { kind: "clarify" };
+
+const intentToCategory: Partial<Record<IntelligenceIntent, "image" | "document" | "utility">> = {
+  "category-image": "image", "category-document": "document", "category-utility": "utility",
+};
 
 const intentToTool: Partial<Record<IntelligenceIntent, IntentToolId>> = {
   "image-compress": "image-compress", "image-convert": "image-convert",
@@ -61,6 +66,9 @@ export function resolveIntentRoute(input: string, context?: IntentResolutionCont
   const match = understandIntentWithContext(input, { previousIntent });
   if (match.needsClarification || match.confidence === "low") return { kind: "clarify" };
 
+  const category = intentToCategory[match.intent];
+  if (category) return { kind: "show-category", category };
+
   const toolId = intentToTool[match.intent];
   if (!toolId) return { kind: "clarify" };
   return { kind: "open-tool", toolId };
@@ -98,12 +106,14 @@ export function resolveHomepageCommand(input: string, memory: HomepageCommandMem
 export type HomepageCommandHandler = {
   clarify(): void;
   openTool(toolId: IntentToolId): void;
+  showCategory(category: "image" | "document" | "utility"): void;
 };
 
 /** Shared submit boundary used by the homepage DOM handler and regression tests. */
 export function handleHomepageCommandSubmission(input: string, memory: HomepageCommandMemory, scopeId: string, handler: HomepageCommandHandler): IntentRoute {
   const route = resolveHomepageCommand(input, memory, scopeId);
   if (route.kind === "clarify") handler.clarify();
+  else if (route.kind === "show-category") handler.showCategory(route.category);
   else handler.openTool(route.toolId);
   return route;
 }
