@@ -16,7 +16,7 @@ type IntentRule = { intent: IntelligenceIntent; tool: string; terms: string[] };
 
 const categoryRules: Array<{ intent: IntelligenceIntent; terms: string[] }> = [
   { intent: "category-image", terms: ["image tools", "image tool", "image wale tools", "images category", "इमेज टूल्स", "इमेज वाले टूल", "तस्वीर वाले टूल", "फोटो टूल्स"] },
-  { intent: "category-document", terms: ["pdf & documents", "pdf and documents", "pdf documents", "document tools", "documents category", "pdf wale tools", "पीडीएफ और दस्तावेज़", "पीडीएफ और दस्तावेज", "पीडीएफ वाले टूल्स", "दस्तावेज़ वाले टूल", "दस्तावेज वाले टूल"] },
+  { intent: "category-document", terms: ["pdf & documents", "pdf and documents", "pdf documents", "document tools", "documents category", "pdf wale tools", "pdf और दस्तावेज़", "pdf और दस्तावेज", "पीडीएफ और दस्तावेज़", "पीडीएफ और दस्तावेज", "पीडीएफ वाले टूल्स", "दस्तावेज़ वाले टूल", "दस्तावेज वाले टूल"] },
   { intent: "category-utility", terms: ["everyday utilities", "everyday utility", "everyday utility tools", "daily use tools", "utility tools", "utilities category", "रोज़मर्रा के टूल्स", "रोजमर्रा के टूल्स", "दैनिक उपयोग के टूल", "रोज़ के उपयोग के टूल"] },
 ];
 
