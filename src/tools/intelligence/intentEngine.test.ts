@@ -201,6 +201,15 @@ describe("VF-01.6 input normalization regression guards", () => {
   });
 });
 
+describe("VF-01.7 Hindi tool-name routing regression", () => {
+  it("routes the exact Hindi homepage tool label for Image Compressor", () => {
+    const result = understandIntent("इमेज कंप्रेसर");
+    expect(result.intent).toBe("image-compress");
+    expect(result.suggestedTool).toBe("Image Compressor");
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
 describe("VF-01.8 Hinglish routing mobile failure regression", () => {
   it("routes photographed Hinglish image compression phrase", () => {
     const result = understandIntent("फोटो compress करो");
