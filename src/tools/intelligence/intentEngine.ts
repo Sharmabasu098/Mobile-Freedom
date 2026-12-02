@@ -36,11 +36,11 @@ const intentRules: IntentRule[] = [
 ];
 
 function normalizeIntentInput(input: string): string {
-  return input.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  return input.normalize("NFC").trim().toLocaleLowerCase().replace(/[।.!?]+$/u, "").replace(/\s+/g, " ");
 }
 
 const toolCommandAliases: Record<string, IntelligenceIntent> = {
-  "image-compress": "image-compress", "image compressor": "image-compress", "इमेज कंप्रेसर": "image-compress", "इमेज कम्प्रेसर": "image-compress",
+  "image-compress": "image-compress", "image compressor": "image-compress", "इमेज कंप्रेसर": "image-compress", "इमेज कम्प्रेसर": "image-compress", "इमेज कंप्रेसर खोलो": "image-compress", "इमेज कंप्रेसर खोलें": "image-compress",
   "image-convert": "image-convert", "image converter": "image-convert",
   "image-resize": "image-resize", "image resizer": "image-resize",
   "pdf-merge": "pdf-merge", "pdf merger": "pdf-merge", "pdf merge": "pdf-merge",
