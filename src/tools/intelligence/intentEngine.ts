@@ -2,7 +2,7 @@ export type IntelligenceIntent =
   | "image-compress" | "image-convert" | "image-resize"
   | "pdf-merge" | "pdf-split" | "qr-generate" | "password-generate"
   | "unit-convert" | "text-utilities" | "file-analysis"
-  | "general-help" | "unknown";
+  | "category-image" | "category-document" | "category-utility" | "general-help" | "unknown";
 
 export type IntentMatch = {
   intent: IntelligenceIntent;
@@ -13,6 +13,12 @@ export type IntentMatch = {
 };
 
 type IntentRule = { intent: IntelligenceIntent; tool: string; terms: string[] };
+
+const categoryRules: Array<{ intent: IntelligenceIntent; terms: string[] }> = [
+  { intent: "category-image", terms: ["image tools", "image tool", "image wale tools", "images category", "इमेज टूल्स", "इमेज वाले टूल", "तस्वीर वाले टूल", "फोटो टूल्स"] },
+  { intent: "category-document", terms: ["pdf & documents", "pdf and documents", "pdf documents", "document tools", "documents category", "pdf wale tools", "पीडीएफ और दस्तावेज़", "पीडीएफ और दस्तावेज", "पीडीएफ वाले टूल्स", "दस्तावेज़ वाले टूल", "दस्तावेज वाले टूल"] },
+  { intent: "category-utility", terms: ["everyday utilities", "everyday utility", "everyday utility tools", "daily use tools", "utility tools", "utilities category", "रोज़मर्रा के टूल्स", "रोजमर्रा के टूल्स", "दैनिक उपयोग के टूल", "रोज़ के उपयोग के टूल"] },
+];
 
 // Match only relatively specific phrases. Generic words such as "storage", "merge",
 // "size", or "slow" intentionally do not trigger a tool on their own.
@@ -56,9 +62,25 @@ export function understandIntent(input: string): IntentMatch {
     return { intent: aliasIntent, confidence: "high", matchedTerms: [text], needsClarification: false, suggestedTool: rule.tool };
   }
 
+  const categoryMatches = categoryRules
+    .map(rule => ({ rule, terms: rule.terms.filter(term => text.includes(term.toLocaleLowerCase())) }))
+    .filter(item => item.terms.length > 0);
   const matches = intentRules
     .map(rule => ({ rule, terms: rule.terms.filter(term => text.includes(term.toLocaleLowerCase())) }))
     .filter(item => item.terms.length > 0);
+
+  // Category requests must be unambiguous and must not be mixed with tool requests.
+  if (categoryMatches.length > 1 || (categoryMatches.length > 0 && matches.length > 0)) {
+    return {
+      intent: "unknown", confidence: "low",
+      matchedTerms: [...categoryMatches.flatMap(item => item.terms), ...matches.flatMap(item => item.terms)],
+      needsClarification: true, suggestedTool: null,
+    };
+  }
+  if (categoryMatches.length === 1) {
+    const best = categoryMatches[0];
+    return { intent: best.rule.intent, confidence: "high", matchedTerms: best.terms, needsClarification: false, suggestedTool: null };
+  }
 
   // Multiple distinct tool matches are ambiguous: do not choose one automatically.
   if (matches.length > 1) {
