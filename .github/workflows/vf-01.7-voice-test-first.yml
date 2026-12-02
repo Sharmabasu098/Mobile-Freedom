@@ -13,6 +13,8 @@ on:
       - src/tools/intelligence/voiceHomepageUi.test.ts
       - src/tools/intelligence/intentEngine.test.ts
       - src/tools/intelligence/intentEngine.ts
+      - src/tools/intelligence/intentIntegration.test.ts
+      - src/tools/intelligence/intentIntegration.ts
       - src/main.ts
       - src/style.css
       - .github/workflows/vf-01.7-voice-test-first.yml
