@@ -520,6 +520,11 @@ element("command-form").addEventListener("submit", (event) => {
     clarify: () => {
       status.textContent = copy.clarify;
     },
+    showCategory: (nextCategory) => {
+      status.textContent = "";
+      category = nextCategory;
+      render();
+    },
     openTool: (toolId) => {
       status.textContent = "";
       switch (toolId) {
