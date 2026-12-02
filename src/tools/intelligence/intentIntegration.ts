@@ -106,14 +106,14 @@ export function resolveHomepageCommand(input: string, memory: HomepageCommandMem
 export type HomepageCommandHandler = {
   clarify(): void;
   openTool(toolId: IntentToolId): void;
-  showCategory(category: "image" | "document" | "utility"): void;
+  showCategory?(category: "image" | "document" | "utility"): void;
 };
 
 /** Shared submit boundary used by the homepage DOM handler and regression tests. */
 export function handleHomepageCommandSubmission(input: string, memory: HomepageCommandMemory, scopeId: string, handler: HomepageCommandHandler): IntentRoute {
   const route = resolveHomepageCommand(input, memory, scopeId);
   if (route.kind === "clarify") handler.clarify();
-  else if (route.kind === "show-category") handler.showCategory(route.category);
+  else if (route.kind === "show-category") handler.showCategory?.(route.category);
   else handler.openTool(route.toolId);
   return route;
 }
