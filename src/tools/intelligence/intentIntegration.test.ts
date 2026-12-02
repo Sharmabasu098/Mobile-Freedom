@@ -7,6 +7,19 @@ describe("VF-01.8 command integration — Test-First routing and safety", () => 
     expect(resolveIntentRoute("Please compress image size")).toEqual({ kind: "open-tool", toolId: "image-compress" });
   });
 
+  it("routes the exact Hindi homepage voice transcript through the real submission boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarifications = 0;
+    const route = handleHomepageCommandSubmission("इमेज कंप्रेसर", memory, "vf17-hindi-voice", {
+      clarify: () => { clarifications += 1; },
+      openTool: (toolId) => { opened.push(toolId); },
+    });
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-compress" });
+    expect(opened).toEqual(["image-compress"]);
+    expect(clarifications).toBe(0);
+  });
+
   it("routes clear Hindi commands", () => {
     expect(resolveIntentRoute("फोटो compress करो")).toEqual({ kind: "open-tool", toolId: "image-compress" });
   });
