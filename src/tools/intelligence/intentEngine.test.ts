@@ -201,6 +201,27 @@ describe("VF-01.6 input normalization regression guards", () => {
   });
 });
 
+describe("VF-01.7 homepage category command recognition — test first", () => {
+  it.each([
+    ["image tools", "category-image"],
+    ["Image Tools", "category-image"],
+    ["इमेज टूल्स", "category-image"],
+    ["image wale tools", "category-image"],
+    ["PDF & Documents", "category-document"],
+    ["PDF documents", "category-document"],
+    ["PDF और दस्तावेज़", "category-document"],
+    ["पीडीएफ वाले टूल्स", "category-document"],
+    ["Everyday Utilities", "category-utility"],
+    ["everyday utility tools", "category-utility"],
+    ["रोज़मर्रा के टूल्स", "category-utility"],
+    ["दैनिक उपयोग के टूल", "category-utility"],
+  ])("recognizes category command '%s'", (command, expectedIntent) => {
+    const result = understandIntent(command);
+    expect(result.intent).toBe(expectedIntent);
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
 describe("VF-01.7 Hindi speech transcript normalization regression", () => {
   it.each([
     ["Devanagari decomposed Unicode", "इमेज कंप्रेसर".normalize("NFD")],
