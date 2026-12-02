@@ -69,6 +69,22 @@ describe("VF-01.8 command integration — Test-First routing and safety", () => 
   });
 });
 
+describe("VF-01.7 homepage category routing — test first", () => {
+  it.each([
+    ["image tools", "image"],
+    ["इमेज टूल्स", "image"],
+    ["image wale tools", "image"],
+    ["PDF & Documents", "document"],
+    ["PDF और दस्तावेज़", "document"],
+    ["पीडीएफ वाले टूल्स", "document"],
+    ["Everyday Utilities", "utility"],
+    ["रोज़मर्रा के टूल्स", "utility"],
+    ["daily use tools", "utility"],
+  ])("routes category command '%s' to the %s category", (command, category) => {
+    expect(resolveIntentRoute(command)).toEqual({ kind: "show-category", category });
+  });
+});
+
 describe("VF-02.1 targeted context-resolution integration", () => {
   it.each(["aur kar do", "next step", "wahi aage karo", "ab kya?"])(
     "clarifies contextless follow-up '%s'",
