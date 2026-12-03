@@ -201,6 +201,22 @@ describe("VF-01.6 input normalization regression guards", () => {
   });
 });
 
+describe("VF-01.7 spoken homepage tool-opening phrase regression", () => {
+  it("routes the exact spoken Hinglish Image Resizer command shown in mobile preview", () => {
+    const result = understandIntent("image resizer kholo");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+
+  it("routes the spoken mixed-script Image Resizer command shown in mobile preview", () => {
+    const result = understandIntent("Image Resizer खोलो");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
 describe("VF-01.8 Hinglish routing mobile failure regression", () => {
   it("routes photographed Hinglish image compression phrase", () => {
     const result = understandIntent("फोटो compress करो");
