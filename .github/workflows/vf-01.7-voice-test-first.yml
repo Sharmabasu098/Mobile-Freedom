@@ -10,6 +10,7 @@ on:
       - src/tools/intelligence/voiceHomepageSafetyAndOutput.test.ts
       - src/tools/intelligence/voiceHomepageController.ts
       - src/tools/intelligence/intentEngine.test.ts
+      - src/tools/intelligence/intentEngine.ts
       - src/main.ts
       - src/style.css
       - .github/workflows/vf-01.7-voice-test-first.yml
