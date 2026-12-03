@@ -6,7 +6,7 @@
 
 import "./style.css";
 import { createVoiceHomepageController } from "./tools/intelligence/voiceHomepageController";
-import { createVoiceInputController } from "./tools/intelligence/voiceBrowserAdapter";
+import { createVoiceInputController, createVoiceOutputController } from "./tools/intelligence/voiceBrowserAdapter";
 
 import { handleHomepageCommandSubmission } from "./tools/intelligence/intentIntegration";
 import { getCommandUiCopy } from "./tools/intelligence/commandUi";
@@ -239,6 +239,14 @@ app.innerHTML = `
           <button id="command-button" type="submit"></button>
           <button id="command-mic" class="command-mic-button" type="button" aria-label="Start voice input">🎙️</button>
         </form>
+        <div class="voice-confirm-controls" id="voice-confirm-controls" hidden>
+          <button id="command-confirm" type="button">Confirm voice command</button>
+          <button id="command-cancel" type="button">Cancel</button>
+        </div>
+        <div class="voice-playback-controls">
+          <button id="command-speak" type="button">🔊 Speak status</button>
+          <button id="command-stop-speech" type="button">Stop speech</button>
+        </div>
         <p id="command-status" role="status" aria-live="polite"></p>
       </div>
     </section>
@@ -426,6 +434,10 @@ function render(): void {
   element("command-button").textContent = commandCopy.submit;
   element<HTMLButtonElement>("command-mic").textContent = language === "en" ? "🎙️ Speak" : "🎙️ बोलें";
   element<HTMLButtonElement>("command-mic").setAttribute("aria-label", language === "en" ? "Start voice input" : "आवाज़ से बोलकर खोजें");
+  element<HTMLButtonElement>("command-confirm").textContent = language === "en" ? "Confirm voice command" : "आवाज़ वाला कमांड चलाएँ";
+  element<HTMLButtonElement>("command-cancel").textContent = language === "en" ? "Cancel" : "रद्द करें";
+  element<HTMLButtonElement>("command-speak").textContent = language === "en" ? "🔊 Speak status" : "🔊 स्थिति सुनें";
+  element<HTMLButtonElement>("command-stop-speech").textContent = language === "en" ? "Stop speech" : "आवाज़ रोकें";
   element("search-button").textContent = t.search;
   element("tools-heading").textContent = t.heading;
   element("tools-subtitle").textContent = t.subtitle;
@@ -469,6 +481,15 @@ const voiceHomepageController = createVoiceHomepageController({
   input: element<HTMLInputElement>("command-input"),
   form: element<HTMLFormElement>("command-form"),
   createInput: (callbacks) => createVoiceInputController(callbacks),
+  createOutput: () => createVoiceOutputController(),
+  onTranscriptState: (pending) => {
+    element<HTMLDivElement>("voice-confirm-controls").hidden = !pending;
+    if (pending) {
+      element<HTMLParagraphElement>("command-status").textContent = language === "hi"
+        ? "आवाज़ से मिला टेक्स्ट जाँचें, फिर पुष्टि करें।"
+        : "Review the recognized text, then confirm to run it.";
+    }
+  },
   getLocale: () => language === "hi" ? "hi-IN" : "en-IN",
   onStatus: (voiceStatus) => {
     const status = element<HTMLParagraphElement>("command-status");
@@ -480,6 +501,18 @@ const voiceHomepageController = createVoiceHomepageController({
 });
 element<HTMLButtonElement>("command-mic").addEventListener("click", () => {
   voiceHomepageController.start();
+});
+element<HTMLButtonElement>("command-confirm").addEventListener("click", () => {
+  voiceHomepageController.confirmTranscript();
+});
+element<HTMLButtonElement>("command-cancel").addEventListener("click", () => {
+  voiceHomepageController.cancelTranscript();
+});
+element<HTMLButtonElement>("command-speak").addEventListener("click", () => {
+  voiceHomepageController.speakResponse(element<HTMLParagraphElement>("command-status").textContent ?? "");
+});
+element<HTMLButtonElement>("command-stop-speech").addEventListener("click", () => {
+  voiceHomepageController.stopSpeaking();
 });
 
 element("command-form").addEventListener("submit", (event) => {
