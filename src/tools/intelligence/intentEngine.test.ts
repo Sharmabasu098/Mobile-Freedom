@@ -201,6 +201,22 @@ describe("VF-01.6 input normalization regression guards", () => {
   });
 });
 
+describe("VF-01.7 pure Hindi Image Resizer voice phrase regression", () => {
+  it("routes the exact pure Hindi tool name spoken in mobile preview", () => {
+    const result = understandIntent("इमेज रीसाइजर");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+
+  it("routes the pure Hindi Image Resizer open command spoken in mobile preview", () => {
+    const result = understandIntent("इमेज रीसाइजर खोलो");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
 describe("VF-01.7 spoken homepage tool-opening phrase regression", () => {
   it("routes the exact spoken Hinglish Image Resizer command shown in mobile preview", () => {
     const result = understandIntent("image resizer kholo");
