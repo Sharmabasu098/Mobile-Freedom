@@ -2,6 +2,45 @@ import { describe, expect, it } from "vitest";
 import { resolveIntentRoute, resolveHomepageCommand, handleHomepageCommandSubmission } from "./intentIntegration";
 import { createShortTermMemory } from "./shortTermMemory";
 
+describe("Mobile Freedom natural-language foundation — tool intent and safe route", () => {
+  it.each([
+    "इमेज रीसाइजर",
+    "इमेज रीसाइजर खोलो",
+    "मुझे इमेज रीसाइजर चाहिए",
+    "फोटो का आकार बदलना है",
+    "इस फोटो को छोटा करना है",
+  ])("resolves a natural Hindi image-resize request safely: %s", (message) => {
+    const route = resolveIntentRoute(message);
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
+  });
+
+  it("keeps an underspecified emotional or conversational statement out of tool execution", () => {
+    expect(resolveIntentRoute("आज मेरा मन ठीक नहीं है")).toEqual({ kind: "clarify" });
+  });
+
+  it("does not guess between image compression and dimension resizing when the request is ambiguous", () => {
+    expect(resolveIntentRoute("इस फोटो को छोटा कर दो")).toEqual({ kind: "clarify" });
+  });
+
+  it("dispatches a clear Hindi request through the real homepage command boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission(
+      "इमेज रीसाइजर खोलो",
+      memory,
+      "natural-hindi-homepage",
+      {
+        clarify: () => { clarified += 1; },
+        openTool: (toolId) => { opened.push(toolId); },
+      },
+    );
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
+    expect(opened).toEqual(["image-resize"]);
+    expect(clarified).toBe(0);
+  });
+});
+
 describe("VF-01.8 command integration — Test-First routing and safety", () => {
   it("routes a clear image compression command to a tool-opening route only", () => {
     expect(resolveIntentRoute("Please compress image size")).toEqual({ kind: "open-tool", toolId: "image-compress" });
