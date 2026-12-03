@@ -22,6 +22,7 @@ type VoiceBridgeOptions = {
   createOutput?: () => VoiceOutputController;
   onStatus: (status: "voice-error" | "voice-ended" | "voice-unavailable" | "voice-started") => void;
   getLocale: () => string;
+  onTranscriptState?: (pending: boolean) => void;
 };
 
 /** Bridges voice input/output to the homepage while requiring explicit transcript confirmation. */
@@ -33,6 +34,7 @@ export function createVoiceHomepageController(options: VoiceBridgeOptions) {
       if (!text) return;
       options.input.value = text;
       pendingTranscript = true;
+      options.onTranscriptState?.(true);
     },
     onError: () => options.onStatus("voice-error"),
     onEnd: () => options.onStatus("voice-ended"),
@@ -56,11 +58,13 @@ export function createVoiceHomepageController(options: VoiceBridgeOptions) {
     confirmTranscript() {
       if (!pendingTranscript || !options.input.value.trim()) return false;
       pendingTranscript = false;
+      options.onTranscriptState?.(false);
       options.form.requestSubmit();
       return true;
     },
     cancelTranscript() {
       pendingTranscript = false;
+      options.onTranscriptState?.(false);
       return true;
     },
     speakResponse(text: string) {
