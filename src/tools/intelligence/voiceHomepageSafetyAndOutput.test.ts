@@ -77,6 +77,53 @@ describe("VF-01.7 safety and homepage voice output — TEST FIRST", () => {
     expect(x.stopSpeaking).toHaveBeenCalledTimes(1);
   });
 
+
+  it("VF17-S07 cancel clears the pending transcript from the command field", () => {
+    const x = setup();
+    x.transcript("resize photo");
+    x.controller.cancelTranscript();
+    expect(x.input.value).toBe("");
+  });
+
+  it("VF17-S08 a canceled transcript cannot be confirmed afterward", () => {
+    const x = setup();
+    x.transcript("resize photo");
+    x.controller.cancelTranscript();
+    expect(x.controller.confirmTranscript()).toBe(false);
+    expect(x.form.requestSubmit).not.toHaveBeenCalled();
+  });
+
+  it("VF17-S09 confirmation fails closed if the command field changed after transcript review", () => {
+    const x = setup();
+    x.transcript("resize photo");
+    x.input.value = "delete all files";
+    expect(x.controller.confirmTranscript()).toBe(false);
+    expect(x.form.requestSubmit).not.toHaveBeenCalled();
+  });
+
+  it("VF17-S10 one explicit confirmation can submit a transcript only once", () => {
+    const x = setup();
+    x.transcript("resize photo");
+    expect(x.controller.confirmTranscript()).toBe(true);
+    expect(x.controller.confirmTranscript()).toBe(false);
+    expect(x.form.requestSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("VF17-S11 empty command input cannot be submitted even when stale confirmation state exists", () => {
+    const x = setup();
+    x.transcript("resize photo");
+    x.input.value = "   ";
+    expect(x.controller.confirmTranscript()).toBe(false);
+    expect(x.form.requestSubmit).not.toHaveBeenCalled();
+  });
+
+  it("VF17-S12 speech output exceptions fail closed without escaping the controller", () => {
+    const x = setup();
+    x.speak.mockImplementation(() => { throw new Error("speech output unavailable"); });
+    expect(() => x.controller.speakResponse("नमस्ते")).not.toThrow();
+    expect(x.speak).toHaveBeenCalledTimes(1);
+  });
+
   it("VF17-S06 never starts speech for an empty or whitespace-only response", () => {
     const x = setup();
     const speakResponse = Reflect.get(x.controller, "speakResponse");
