@@ -77,7 +77,7 @@ function getBrowserUtteranceCtor(): UtteranceCtor | undefined {
 export function createVoiceOutputController(options: {
   synthesis?: SpeechSynthesisLike;
   UtteranceCtor?: UtteranceCtor;
-}) {
+} = {}) {
   const synthesis = Object.prototype.hasOwnProperty.call(options, "synthesis")
     ? options.synthesis
     : getBrowserSynthesis();
