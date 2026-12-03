@@ -27,10 +27,12 @@ describe("VF-01.7 homepage microphone integration", () => {
     expect(x.controller.start()).toBe(true);
     expect(x.start).toHaveBeenCalledWith("hi-IN");
   });
-  it("VF17-H02 recognized transcript fills command input and submits through existing form boundary", () => {
+  it("VF17-H02 recognized transcript previews in command input without automatic submission", () => {
     const x = setup();
     x.transcript(" फोटो compress कर दो ");
     expect(x.input.value).toBe("फोटो compress कर दो");
+    expect(x.form.requestSubmit).not.toHaveBeenCalled();
+    expect(x.controller.confirmTranscript()).toBe(true);
     expect(x.form.requestSubmit).toHaveBeenCalledTimes(1);
   });
   it("VF17-H03 blank transcript never submits", () => {
