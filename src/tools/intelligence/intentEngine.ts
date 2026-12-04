@@ -39,6 +39,14 @@ function normalizeIntentInput(input: string): string {
     .replace(/\s+/g, " ");
 }
 
+function normalizeToolVocabulary(text: string): string {
+  return text
+    .replace(/पी\\s*डी\\s*एफ/gu, "pdf")
+    .replace(/(?:कंप्रेशर|कम्प्रेशर|कम्प्रेसर)/gu, "कंप्रेसर")
+    .replace(/(?:जेनरेटर|जेनेरेटर)/gu, "जनरेटर")
+    .replace(/कनवर्टर/gu, "कन्वर्टर");
+}
+
 function resolveToolCommandAlias(text: string): IntelligenceIntent | undefined {
   const candidates = new Set([text]);
   const withoutPolitePrefix = text.replace(/^(?:कृपया\s+|मुझे\s+|जरा\s+|ज़रा\s+|please\s+|can you\s+)/u, "").trim();
