@@ -17,8 +17,9 @@ function setup(supported = true) {
     return { supported, start, stop, cancel };
   });
   const onStatus = vi.fn();
-  const controller = createVoiceHomepageController({ input, form, createInput, onStatus, getLocale: () => "hi-IN" });
-  return { input, form, controller, start, stop, cancel, createInput, onStatus, transcript: (text: string) => transcriptCallback?.(text), error: (e: string) => errorCallback?.(e), end: () => endCallback?.() };
+  const onTranscriptState = vi.fn();
+  const controller = createVoiceHomepageController({ input, form, createInput, onStatus, onTranscriptState, getLocale: () => "hi-IN" });
+  return { input, form, controller, start, stop, cancel, createInput, onStatus, onTranscriptState, transcript: (text: string) => transcriptCallback?.(text), error: (e: string) => errorCallback?.(e), end: () => endCallback?.() };
 }
 
 describe("VF-01.7 homepage microphone integration", () => {
@@ -56,4 +57,28 @@ describe("VF-01.7 homepage microphone integration", () => {
     x.end();
     expect(x.onStatus).toHaveBeenCalledWith("voice-ended");
   });
+
+  it("VF17-H07 keeps transcript review guidance visible after recognition ends", () => {
+    const x = setup();
+    x.transcript("इमेज रीसाइजर खोलो");
+    x.end();
+    expect(x.onStatus).not.toHaveBeenCalledWith("voice-ended");
+    expect(x.controller.hasPendingTranscript).toBe(true);
+  });
+
+  it("VF17-H08 announces pending and cleared transcript state", () => {
+    const x = setup();
+    x.transcript("image resizer kholo");
+    expect(x.onTranscriptState).toHaveBeenLastCalledWith(true);
+    x.controller.cancelTranscript();
+    expect(x.onTranscriptState).toHaveBeenLastCalledWith(false);
+  });
+
+  it("VF17-H09 converts thrown microphone start failures into a safe false result", () => {
+    const x = setup();
+    x.start.mockImplementation(() => { throw new Error("recognition start failed"); });
+    expect(x.controller.start()).toBe(false);
+    expect(x.onStatus).toHaveBeenCalledWith("voice-error");
+  });
+
 });
