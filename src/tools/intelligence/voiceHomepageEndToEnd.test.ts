@@ -49,7 +49,7 @@ function runVoiceCommand(transcript: string) {
   onTranscript?.(transcript);
   const openedBeforeConfirm = [...opened];
   const confirmed = voice.confirmTranscript();
-  return { input, opened, openedBeforeConfirm, clarified, confirmed, memory, scope };
+  return { input, opened, openedBeforeConfirm, clarified, confirmed, memory, scope, voice };
 }
 
 describe("VF-01.7 complete voice-to-tool homepage regression", () => {
@@ -72,8 +72,9 @@ describe("VF-01.7 complete voice-to-tool homepage regression", () => {
 
   it("canceled voice transcript never opens a tool", () => {
     const result = runVoiceCommand("इमेज कंप्रेसर खोलो");
-    result.opened.length = 0;
-    // Cancellation clears the reviewed text and invalidates the confirmation token.
-    expect(result.confirmed).toBe(true);
+    result.voice.cancelTranscript();
+    expect(result.voice.confirmTranscript()).toBe(false);
+    expect(result.opened).toEqual([]);
+    expect(result.clarified).not.toHaveBeenCalled();
   });
 });
