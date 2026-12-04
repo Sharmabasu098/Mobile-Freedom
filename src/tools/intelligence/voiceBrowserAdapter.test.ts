@@ -32,14 +32,14 @@ describe("VF-01.7 real browser voice adapter — test-first acceptance", () => {
     const onTranscript = vi.fn();
     const controller = createVoiceInputController({ RecognitionCtor: MockRecognition, onTranscript });
     controller.start("hi-IN");
-    controller.recognition.onresult?.({ results: [[{ transcript: "  फोटो   compress कर दो " }]] });
+    controller.recognition.onresult?.({ results: [[{ transcript: "  फोटो   compress कर दो " }], isFinal: true }] });
     expect(onTranscript).toHaveBeenCalledWith("फोटो compress कर दो");
   });
   it("VF17-03 ignores blank recognition results and never submits a command", () => {
     const onTranscript = vi.fn();
     const controller = createVoiceInputController({ RecognitionCtor: MockRecognition, onTranscript });
     controller.start("en-IN");
-    controller.recognition.onresult?.({ results: [[{ transcript: "   " }]] });
+    controller.recognition.onresult?.({ results: [[{ transcript: "   " }], isFinal: true }] });
     expect(onTranscript).not.toHaveBeenCalled();
   });
   it("VF17-04 reports recognition errors without dispatching text", () => {
