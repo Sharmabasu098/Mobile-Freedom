@@ -64,7 +64,7 @@ describe("VF-01.7 complete voice-to-tool homepage regression", () => {
   it("routes recognized Hinglish Image Resizer only after confirmation", () => {
     const result = runVoiceCommand("image resizer kholo");
     expect(result.openedBeforeConfirm).toEqual([]);
-    expect(result.confirmed).toBe(true);
+    expect(result.voice.confirmTranscript()).toBe(true);
     expect(result.opened).toEqual(["image-resize"]);
     expect(result.clarified).not.toHaveBeenCalled();
   });
