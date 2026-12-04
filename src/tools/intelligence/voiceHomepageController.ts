@@ -1,3 +1,4 @@
+import { normalizeVoiceTranscript, isVoiceTranscriptUsable } from "./voiceEngine";
 import { createVoiceOutputController } from "./voiceBrowserAdapter";
 
 type VoiceInputController = {
@@ -25,17 +26,29 @@ type VoiceBridgeOptions = {
   onTranscriptState?: (pending: boolean) => void;
 };
 
-/** Bridges voice input/output to the homepage while requiring explicit transcript confirmation. */
+/**
+ * Homepage bridge for voice controls.
+ * Recognition only previews text; the homepage form is submitted only after
+ * an explicit confirmation of the exact transcript the user reviewed.
+ */
 export function createVoiceHomepageController(options: VoiceBridgeOptions) {
   let pendingTranscript = false;
   let reviewedTranscript = "";
+
+  const clearPendingTranscript = (clearInput: boolean) => {
+    pendingTranscript = false;
+    reviewedTranscript = "";
+    if (clearInput) options.input.value = "";
+    options.onTranscriptState?.(false);
+  };
+
   const voice = options.createInput({
     onTranscript: (rawText) => {
-      const text = rawText.trim();
-      if (!text) return;
-      options.input.value = text;
+      const transcript = normalizeVoiceTranscript(rawText);
+      if (!isVoiceTranscriptUsable(transcript)) return;
+      options.input.value = transcript;
+      reviewedTranscript = transcript;
       pendingTranscript = true;
-      reviewedTranscript = text;
       options.onTranscriptState?.(true);
     },
     onError: () => options.onStatus("voice-error"),
@@ -46,35 +59,49 @@ export function createVoiceHomepageController(options: VoiceBridgeOptions) {
   return {
     supported: voice.supported,
     outputSupported: output.supported,
+    get hasPendingTranscript() {
+      return pendingTranscript;
+    },
     start() {
       if (!voice.supported) {
         options.onStatus("voice-unavailable");
         return false;
       }
-      const started = voice.start(options.getLocale());
-      if (started) options.onStatus("voice-started");
-      return started;
+      try {
+        const started = voice.start(options.getLocale());
+        if (started) options.onStatus("voice-started");
+        return started;
+      } catch {
+        options.onStatus("voice-error");
+        return false;
+      }
     },
-    stop: () => voice.stop(),
-    cancel: () => voice.cancel(),
+    stop() {
+      try { voice.stop(); } catch { /* browser may already have ended recognition */ }
+    },
+    cancel() {
+      try { voice.cancel(); } catch { /* browser may already be inactive */ }
+    },
     confirmTranscript() {
-      if (!pendingTranscript || !options.input.value.trim() || options.input.value.trim() !== reviewedTranscript) return false;
-      pendingTranscript = false;
-      reviewedTranscript = "";
-      options.onTranscriptState?.(false);
-      options.form.requestSubmit();
-      return true;
+      const current = normalizeVoiceTranscript(options.input.value);
+      if (!pendingTranscript || !isVoiceTranscriptUsable(current) || current !== reviewedTranscript) return false;
+
+      // Consume confirmation before submission so re-entrant/double taps cannot submit twice.
+      clearPendingTranscript(false);
+      try {
+        options.form.requestSubmit();
+        return true;
+      } catch {
+        return false;
+      }
     },
     cancelTranscript() {
-      pendingTranscript = false;
-      reviewedTranscript = "";
-      options.input.value = "";
-      options.onTranscriptState?.(false);
+      clearPendingTranscript(true);
       return true;
     },
     speakResponse(text: string) {
-      const normalized = text.trim();
-      if (!normalized) return false;
+      const normalized = normalizeVoiceTranscript(text);
+      if (!isVoiceTranscriptUsable(normalized)) return false;
       try {
         return output.speak(normalized, options.getLocale());
       } catch {
@@ -82,7 +109,7 @@ export function createVoiceHomepageController(options: VoiceBridgeOptions) {
       }
     },
     stopSpeaking() {
-      output.stop();
+      try { output.stop(); } catch { /* synthesis may already be idle */ }
     },
   };
 }
