@@ -133,4 +133,23 @@ describe("VF-01.7 safety and homepage voice output — TEST FIRST", () => {
     }
     expect(x.speak).not.toHaveBeenCalled();
   });
+
+  it("VF17-S13 a newer transcript replaces the pending transcript that can be confirmed", () => {
+    const x = setup();
+    x.transcript("पहला command");
+    x.transcript("दूसरा command");
+    expect(x.input.value).toBe("दूसरा command");
+    expect(x.controller.confirmTranscript()).toBe(true);
+    expect(x.form.requestSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("VF17-S14 consumes confirmation safely when form submission throws", () => {
+    const x = setup();
+    x.transcript("इमेज रीसाइजर खोलो");
+    x.form.requestSubmit.mockImplementation(() => { throw new Error("form unavailable"); });
+    expect(x.controller.confirmTranscript()).toBe(false);
+    expect(x.controller.confirmTranscript()).toBe(false);
+    expect(x.form.requestSubmit).toHaveBeenCalledTimes(1);
+  });
+
 });
