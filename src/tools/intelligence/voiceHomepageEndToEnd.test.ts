@@ -85,4 +85,13 @@ describe("VF-01.7 complete voice-to-tool homepage regression", () => {
     expect(result.clarified).not.toHaveBeenCalled();
   });
 
+
+  it("routes a natural Hindi Unit Converter transcript only after confirmation", () => {
+    const result = runVoiceCommand("मुझे यूनिट कन्वर्टर चाहिए।");
+    expect(result.openedBeforeConfirm).toEqual([]);
+    expect(result.voice.confirmTranscript()).toBe(true);
+    expect(result.opened).toEqual(["unit-convert"]);
+    expect(result.clarified).not.toHaveBeenCalled();
+  });
+
 });
