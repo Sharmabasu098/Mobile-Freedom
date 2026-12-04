@@ -48,15 +48,14 @@ function runVoiceCommand(transcript: string) {
   });
   onTranscript?.(transcript);
   const openedBeforeConfirm = [...opened];
-  const confirmed = voice.confirmTranscript();
-  return { input, opened, openedBeforeConfirm, clarified, confirmed, memory, scope, voice };
+  return { input, opened, openedBeforeConfirm, clarified, memory, scope, voice };
 }
 
 describe("VF-01.7 complete voice-to-tool homepage regression", () => {
   it("does not open any tool before the user confirms the recognized Hindi transcript", () => {
     const result = runVoiceCommand("इमेज कंप्रेसर खोलो");
     expect(result.openedBeforeConfirm).toEqual([]);
-    expect(result.confirmed).toBe(true);
+    expect(result.voice.confirmTranscript()).toBe(true);
     expect(result.opened).toEqual(["image-compress"]);
     expect(result.clarified).not.toHaveBeenCalled();
     expect(result.memory.get(result.scope)?.selectedTool).toBe("image-compress");
