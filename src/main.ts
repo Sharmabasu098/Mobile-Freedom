@@ -484,10 +484,16 @@ const voiceHomepageController = createVoiceHomepageController({
   createOutput: () => createVoiceOutputController(),
   onTranscriptState: (pending) => {
     element<HTMLDivElement>("voice-confirm-controls").hidden = !pending;
+    const status = element<HTMLParagraphElement>("command-status");
     if (pending) {
-      element<HTMLParagraphElement>("command-status").textContent = language === "hi"
+      status.textContent = language === "hi"
         ? "आवाज़ से मिला टेक्स्ट जाँचें, फिर पुष्टि करें।"
         : "Review the recognized text, then confirm to run it.";
+    } else if (
+      status.textContent === "आवाज़ से मिला टेक्स्ट जाँचें, फिर पुष्टि करें।" ||
+      status.textContent === "Review the recognized text, then confirm to run it."
+    ) {
+      status.textContent = "";
     }
   },
   getLocale: () => language === "hi" ? "hi-IN" : "en-IN",
