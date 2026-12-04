@@ -32,21 +32,21 @@ const intentRules: IntentRule[] = [
 function normalizeIntentInput(input: string): string {
   return input
     .normalize("NFC")
-    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
     .trim()
     .toLocaleLowerCase()
     .replace(/[.!?।॥,，。！？]+$/u, "")
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 function resolveToolCommandAlias(text: string): IntelligenceIntent | undefined {
   const candidates = new Set([text]);
-  const withoutPolitePrefix = text.replace(/^(?:कृपया\\s+|मुझे\\s+|जरा\\s+|ज़रा\\s+|please\\s+|can you\\s+)/u, "").trim();
+  const withoutPolitePrefix = text.replace(/^(?:कृपया\s+|मुझे\s+|जरा\s+|ज़रा\s+|please\s+|can you\s+)/u, "").trim();
   candidates.add(withoutPolitePrefix);
 
   for (const candidate of [...candidates]) {
     const withoutOpenRequest = candidate
-      .replace(/\\s+(?:खोलो|खोलें|खोलिए|खोलना है|खोल दो|खोल दीजिए|open|open it|please open)$/u, "")
+      .replace(/\s+(?:खोलो|खोलें|खोलिए|खोलना है|खोल दो|खोल दीजिए|open|open it|please open)$/u, "")
       .trim();
     candidates.add(withoutOpenRequest);
   }
