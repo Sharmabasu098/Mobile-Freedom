@@ -52,7 +52,7 @@ export function createVoiceHomepageController(options: VoiceBridgeOptions) {
       options.onTranscriptState?.(true);
     },
     onError: () => options.onStatus("voice-error"),
-    onEnd: () => options.onStatus("voice-ended"),
+    onEnd: () => { if (!pendingTranscript) options.onStatus("voice-ended"); },
   });
   const output = (options.createOutput ?? (() => createVoiceOutputController()))();
 
