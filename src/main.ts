@@ -8,7 +8,7 @@ import "./style.css";
 import { createVoiceHomepageController } from "./tools/intelligence/voiceHomepageController";
 import { createVoiceInputController, createVoiceOutputController } from "./tools/intelligence/voiceBrowserAdapter";
 
-import { handleHomepageCommandSubmission } from "./tools/intelligence/intentIntegration";
+import { bindHomepageCommandSubmit, dispatchHomepageTool } from "./tools/intelligence/homepageCommandBoundary";
 import { getCommandUiCopy } from "./tools/intelligence/commandUi";
 import { createShortTermMemory } from "./tools/intelligence/shortTermMemory";
 
@@ -515,32 +515,33 @@ element<HTMLButtonElement>("command-stop-speech").addEventListener("click", () =
   voiceHomepageController.stopSpeaking();
 });
 
-element("command-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const input = element<HTMLInputElement>("command-input");
-  const status = element<HTMLParagraphElement>("command-status");
-  const copy = getCommandUiCopy(language);
-  handleHomepageCommandSubmission(input.value, shortTermMemory, commandMemoryScope, {
+const commandStatus = element<HTMLParagraphElement>("command-status");
+bindHomepageCommandSubmit(
+  element<HTMLFormElement>("command-form"),
+  element<HTMLInputElement>("command-input"),
+  shortTermMemory,
+  commandMemoryScope,
+  {
     clarify: () => {
-      status.textContent = copy.clarify;
+      commandStatus.textContent = getCommandUiCopy(language).clarify;
     },
     openTool: (toolId) => {
-      status.textContent = "";
-      switch (toolId) {
-        case "image-compress": openImageCompressor(); break;
-        case "image-convert": openImageConverter(); break;
-        case "image-resize": openImageResizer(); break;
-        case "pdf-merge": openPdfMerger(); break;
-        case "pdf-split": openPdfSplitter(); break;
-        case "qr-generate": openQrGenerator(); break;
-        case "password-generate": openPasswordGenerator(); break;
-        case "unit-convert": openUnitConverter(); break;
-        case "text-utilities": openTextUtilities(); break;
-        case "file-analysis": openFileAnalysis(); break;
-      }
+      commandStatus.textContent = "";
+      dispatchHomepageTool(toolId, {
+        "image-compress": openImageCompressor,
+        "image-convert": openImageConverter,
+        "image-resize": openImageResizer,
+        "pdf-merge": openPdfMerger,
+        "pdf-split": openPdfSplitter,
+        "qr-generate": openQrGenerator,
+        "password-generate": openPasswordGenerator,
+        "unit-convert": openUnitConverter,
+        "text-utilities": openTextUtilities,
+        "file-analysis": openFileAnalysis,
+      });
     },
-  });
-});
+  },
+);
 
 document
   .querySelectorAll<HTMLButtonElement>("[data-category]")
