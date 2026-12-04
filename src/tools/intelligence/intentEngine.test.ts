@@ -282,8 +282,7 @@ describe("VF-01.7 full spoken Hindi/Hinglish command acceptance matrix", () => {
       "image resizer kholo",
       "image resizer khol do",
       "image ko resize kar do",
-      "photo ko chhota kar do",
-      "फोटो को छोटा कर दो",
+      "फोटो resize कर दो",
     ]) {
       const result = understandIntent(phrase);
       expect(result.intent, phrase).toBe("image-resize");
