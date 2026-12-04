@@ -34,16 +34,16 @@ function normalizeIntentInput(input: string): string {
 }
 
 const toolCommandAliases: Record<string, IntelligenceIntent> = {
-  "image-compress": "image-compress", "image compressor": "image-compress",
-  "image-convert": "image-convert", "image converter": "image-convert",
-  "image-resize": "image-resize", "image resizer": "image-resize",
-  "pdf-merge": "pdf-merge", "pdf merger": "pdf-merge", "pdf merge": "pdf-merge",
-  "pdf-split": "pdf-split", "pdf splitter": "pdf-split",
-  "qr-generate": "qr-generate", "qr code generator": "qr-generate",
-  "password-generate": "password-generate", "password generator": "password-generate",
-  "unit-convert": "unit-convert", "unit converter": "unit-convert",
-  "text-utilities": "text-utilities", "text utilities": "text-utilities",
-  "file-analysis": "file-analysis", "file analysis": "file-analysis",
+  "image-compress": "image-compress", "image compressor": "image-compress", "इमेज कंप्रेसर": "image-compress",
+  "image-convert": "image-convert", "image converter": "image-convert", "इमेज कन्वर्टर": "image-convert",
+  "image-resize": "image-resize", "image resizer": "image-resize", "इमेज रिसाइजर": "image-resize", "इमेज रीसाइजर": "image-resize", "इमेज रिसाइज़र": "image-resize",
+  "pdf-merge": "pdf-merge", "pdf merger": "pdf-merge", "pdf merge": "pdf-merge", "pdf मर्जर": "pdf-merge",
+  "pdf-split": "pdf-split", "pdf splitter": "pdf-split", "pdf स्प्लिटर": "pdf-split",
+  "qr-generate": "qr-generate", "qr code generator": "qr-generate", "qr कोड जनरेटर": "qr-generate",
+  "password-generate": "password-generate", "password generator": "password-generate", "पासवर्ड जनरेटर": "password-generate",
+  "unit-convert": "unit-convert", "unit converter": "unit-convert", "यूनिट कन्वर्टर": "unit-convert",
+  "text-utilities": "text-utilities", "text utilities": "text-utilities", "टेक्स्ट टूल्स": "text-utilities",
+  "file-analysis": "file-analysis", "file analysis": "file-analysis", "फाइल विश्लेषण": "file-analysis",
 };
 
 export function understandIntent(input: string): IntentMatch {
