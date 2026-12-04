@@ -21,10 +21,10 @@ const intentRules: IntentRule[] = [
   { intent: "image-convert", tool: "Image Converter", terms: ["convert image", "image format", "jpg to png", "png to jpg", "फोटो format", "इमेज convert", "फोटो का format बदल"] },
   { intent: "image-resize", tool: "Image Resizer", terms: ["resize image", "resize photo", "resize this photo", "image ko resize", "image ko resize kar", "image resize kar do", "image resize karo", "photo ko resize", "photo resize kar do", "image dimensions", "photo resize", "फोटो resize", "फोटो का आकार बदल", "इमेज resize", "फोटो का size बदल", "image ko chhota", "image ko chota", "photo ko chhota", "photo ko chota", "इस फोटो को छोटा करना है", "इमेज रीसाइजर", "मुझे इमेज रीसाइजर चाहिए", "इमेज रीसाइजर खोलो", "इमेज रिसाइजर", "मुझे इमेज रिसाइजर चाहिए", "इमेज रिसाइजर खोलो", "इमेज रिसाइज़र", "इमेज रिसाइज़र खोलो", "इमेज रिजाइजर खोलो", "इमेज रिजाइज़र खोलो", "मुझे इमेज रिजाइजर चाहिए", "image resizer kholo", "image resizer khol do", "image resizer खोलो", "image resizer खोल दो"] },
   { intent: "pdf-merge", tool: "PDF Merger", terms: ["merge pdf", "combine pdf", "join pdf", "pdf merge", "pdf merge कर", "pdf merge kar", "pdf ek saath", "pdf ek sath", "pdf एक साथ", "pdf जोड़", "pdf जोड़", "pdf मिलाकर", "दो pdf मिला दो", "दो पीडीएफ मिला दो", "दो pdf जोड़", "दो pdf मिला", "दो pdf files जोड़", "दो pdf file जोड़", "do pdf combine", "do pdf files jod"] },
-  { intent: "pdf-split", tool: "PDF Splitter", terms: ["split pdf", "separate pdf", "pdf अलग", "pdf के पेज अलग", "pdf बांट", "pdf बाँट", "pdf split"] },
+  { intent: "pdf-split", tool: "PDF Splitter", terms: ["split pdf", "separate pdf", "pdf अलग", "pdf के पेज अलग", "pdf पेज अलग", "pdf बांट", "pdf बाँट", "pdf split", "pdf splitter खोलो", "pdf splitter खोल दो"] },
   { intent: "qr-generate", tool: "QR Code Generator", terms: ["qr code", "क्यूआर कोड", "qr बनाना", "qr generate", "qr code बना"] },
-  { intent: "password-generate", tool: "Password Generator", terms: ["generate password", "strong password", "password बनाना", "पासवर्ड बनाना", "पासवर्ड generate"] },
-  { intent: "unit-convert", tool: "Unit Converter", terms: ["convert units", "unit converter", "किलोमीटर से मील", "मीटर से फीट", "kg to", "cm to", "inch to", "units convert"] },
+  { intent: "password-generate", tool: "Password Generator", terms: ["generate password", "strong password", "password बनाना", "पासवर्ड बनाना", "पासवर्ड बनाओ", "मजबूत पासवर्ड", "पासवर्ड तैयार करो", "पासवर्ड बना दो", "पासवर्ड generate"] },
+  { intent: "unit-convert", tool: "Unit Converter", terms: ["convert units", "unit converter", "किलोमीटर से मील", "किलोमीटर को मील में बदल", "मीटर से फीट", "मीटर को फीट में बदल", "kg to", "cm to", "inch to", "units convert"] },
   { intent: "text-utilities", tool: "Text Utilities", terms: ["word count", "character count", "uppercase", "lowercase", "text format", "शब्द गिनना", "अक्षर गिनना", "text बदलना"] },
   { intent: "file-analysis", tool: "File Analysis", terms: ["storage कम है", "storage कम हो गई", "space कम है", "disk space कम", "file analysis", "large files", "duplicate files", "duplicate photos", "फाइल बड़ी", "जगह खाली करना", "स्टोरेज कम", "फोन की storage", "फोन में जगह कम", "phone storage full", "storage full", "phone memory full", "phone me storage kam", "mere phone me storage kam", "phone mein storage kam", "mere phone mein storage kam", "storage kam hai", "storage kam ho gaya", "storage kam ho gayi"] },
 ];
@@ -63,7 +63,7 @@ const toolCommandAliases: Record<string, IntelligenceIntent> = {
   "image-convert": "image-convert", "image converter": "image-convert", "इमेज कन्वर्टर": "image-convert",
   "image-resize": "image-resize", "image resizer": "image-resize", "इमेज रिसाइजर": "image-resize", "इमेज रीसाइजर": "image-resize", "इमेज रिसाइज़र": "image-resize", "इमेज रिजाइजर": "image-resize", "इमेज रिजाइज़र": "image-resize",
   "pdf-merge": "pdf-merge", "pdf merger": "pdf-merge", "pdf merger kholo": "pdf-merge", "पीडीएफ मर्जर खोलो": "pdf-merge", "pdf merge": "pdf-merge", "pdf मर्जर": "pdf-merge", "पीडीएफ मर्जर": "pdf-merge",
-  "pdf-split": "pdf-split", "pdf splitter": "pdf-split", "pdf स्प्लिटर": "pdf-split",
+  "pdf-split": "pdf-split", "pdf splitter": "pdf-split", "pdf स्प्लिटर": "pdf-split", "pdf splitter खोलो": "pdf-split",
   "qr-generate": "qr-generate", "qr code generator": "qr-generate", "qr कोड जनरेटर": "qr-generate",
   "password-generate": "password-generate", "password generator": "password-generate", "पासवर्ड जनरेटर": "password-generate",
   "unit-convert": "unit-convert", "unit converter": "unit-convert", "यूनिट कन्वर्टर": "unit-convert",
@@ -72,7 +72,7 @@ const toolCommandAliases: Record<string, IntelligenceIntent> = {
 };
 
 export function understandIntent(input: string): IntentMatch {
-  const text = normalizeIntentInput(input);
+  const text = normalizeToolVocabulary(normalizeIntentInput(input));
   if (!text) return { intent: "unknown", confidence: "low", matchedTerms: [], needsClarification: true, suggestedTool: null };
 
   const aliasIntent = resolveToolCommandAlias(text);
