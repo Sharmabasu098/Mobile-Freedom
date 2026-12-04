@@ -89,4 +89,30 @@ describe("VF-01.7 real browser voice adapter — test-first acceptance", () => {
     expect(controller.supported).toBe(false);
     expect(() => controller.speak("Hello")).not.toThrow();
   });
+
+  it("VF17-10 ignores interim recognition hypotheses until a final result arrives", () => {
+    const onTranscript = vi.fn();
+    const controller = createVoiceInputController({ RecognitionCtor: MockRecognition, onTranscript });
+    controller.start("hi-IN");
+    controller.recognition.onresult?.({ results: [[{ transcript: "इमेज रीसाइजर", isFinal: false }]] });
+    expect(onTranscript).not.toHaveBeenCalled();
+    controller.recognition.onresult?.({ results: [[{ transcript: "इमेज रीसाइजर खोलो", isFinal: true }]] });
+    expect(onTranscript).toHaveBeenCalledWith("इमेज रीसाइजर खोलो");
+  });
+
+  it("VF17-11 does not start the same recognition session twice", () => {
+    const controller = createVoiceInputController({ RecognitionCtor: MockRecognition, onTranscript: vi.fn() });
+    expect(controller.start("hi-IN")).toBe(true);
+    expect(controller.start("hi-IN")).toBe(false);
+    expect(controller.recognition.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("VF17-12 clears listening state after recognition ends and permits a new session", () => {
+    const controller = createVoiceInputController({ RecognitionCtor: MockRecognition, onTranscript: vi.fn() });
+    expect(controller.start("hi-IN")).toBe(true);
+    controller.recognition.onend?.();
+    expect(controller.start("en-IN")).toBe(true);
+    expect(controller.recognition.start).toHaveBeenCalledTimes(2);
+  });
+
 });
