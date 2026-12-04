@@ -49,6 +49,28 @@ describe("Mobile Freedom natural-language foundation — tool intent and safe ro
   });
 });
 
+describe("VF-01.7 Image Compressor Hindi command routing — test first", () => {
+  it.each(["इमेज कंप्रेसर", "इमेज कंप्रेसर खोलो", "मुझे इमेज कंप्रेसर चाहिए", "फोटो compress करो"])(
+    "routes a clear Hindi/Hinglish compressor request: %s",
+    (message) => {
+      expect(resolveIntentRoute(message)).toEqual({ kind: "open-tool", toolId: "image-compress" });
+    },
+  );
+
+  it("dispatches a Hindi Image Compressor request through the homepage submit boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission("इमेज कंप्रेसर खोलो", memory, "hindi-image-compressor", {
+      clarify: () => { clarified += 1; },
+      openTool: (toolId) => { opened.push(toolId); },
+    });
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-compress" });
+    expect(opened).toEqual(["image-compress"]);
+    expect(clarified).toBe(0);
+  });
+});
+
 describe("VF-01.7 Hindi homepage tool-label routing — regression matrix", () => {
   it.each([
     ["इमेज कंप्रेसर", "image-compress"],
