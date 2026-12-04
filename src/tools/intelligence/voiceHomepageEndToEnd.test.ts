@@ -94,4 +94,17 @@ describe("VF-01.7 complete voice-to-tool homepage regression", () => {
     expect(result.clarified).not.toHaveBeenCalled();
   });
 
+
+  it.each([
+    "यूनिट कन्वर्टर खोलो",
+    "यूनिट कनवर्टर खोलो",
+    "माप बदलने वाला टूल खोलो",
+  ])("opens Unit Converter for Hindi voice phrase '%s' only after confirmation", (transcript) => {
+    const result = runVoiceCommand(transcript);
+    expect(result.openedBeforeConfirm).toEqual([]);
+    expect(result.voice.confirmTranscript()).toBe(true);
+    expect(result.opened).toEqual(["unit-convert"]);
+    expect(result.clarified).not.toHaveBeenCalled();
+  });
+
 });
