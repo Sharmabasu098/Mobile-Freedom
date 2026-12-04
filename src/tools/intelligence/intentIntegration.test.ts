@@ -12,6 +12,9 @@ describe("Mobile Freedom natural-language foundation — tool intent and safe ro
     "मुझे इमेज रिसाइजर चाहिए",
     "इमेज रिसाइज़र",
     "इमेज रिसाइज़र खोलो",
+    "इमेज रिजाइजर",
+    "इमेज रिजाइजर खोलो",
+    "मुझे इमेज रिजाइजर चाहिए",
     "फोटो का आकार बदलना है",
     "इस फोटो को छोटा करना है",
   ])("resolves a natural Hindi image-resize request safely: %s", (message) => {
