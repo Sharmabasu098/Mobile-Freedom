@@ -253,3 +253,57 @@ describe("VF-01.8 Hinglish routing mobile failure regression", () => {
     expect(result.needsClarification).toBe(false);
   });
 });
+
+
+describe("VF-01.7 full spoken Hindi/Hinglish command acceptance matrix", () => {
+  it("routes common Image Compressor voice transcription variants", () => {
+    for (const phrase of [
+      "इमेज कंप्रेसर खोलो",
+      "इमेज कंप्रेसर खोल दो",
+      "image compressor kholo",
+      "image compressor khol do",
+      "image compress kar do",
+      "photo ko compress kar do",
+      "फोटो को compress कर दो",
+      "फोटो का size कम कर दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("image-compress");
+      expect(result.suggestedTool, phrase).toBe("Image Compressor");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("routes common Image Resizer voice transcription variants", () => {
+    for (const phrase of [
+      "इमेज रीसाइजर खोलो",
+      "इमेज रिसाइजर खोल दो",
+      "इमेज रिजाइजर खोलो",
+      "image resizer kholo",
+      "image resizer khol do",
+      "image ko resize kar do",
+      "photo ko chhota kar do",
+      "फोटो को छोटा कर दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("image-resize");
+      expect(result.suggestedTool, phrase).toBe("Image Resizer");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("routes common Hindi/Hinglish PDF Merger voice transcription variants", () => {
+    for (const phrase of [
+      "पीडीएफ मर्जर खोलो",
+      "pdf merger kholo",
+      "pdf merge kar do",
+      "दो pdf जोड़ दो",
+      "दो पीडीएफ मिला दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("pdf-merge");
+      expect(result.suggestedTool, phrase).toBe("PDF Merger");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+});
