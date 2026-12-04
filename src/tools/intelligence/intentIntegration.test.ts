@@ -279,3 +279,30 @@ describe("VF-02.1 targeted context-resolution integration", () => {
       .toEqual({ kind: "open-tool", toolId: "image-resize" });
   });
 });
+
+
+describe("Hindi voice transcript normalization — test first", () => {
+  it.each([
+    "इमेज कंप्रेसर।",
+    "इमेज कंप्रेसर खोलें",
+    "इमेज कंप्रेसर खोलना है",
+    "मुझे इमेज कंप्रेसर खोलना है",
+    "इमेज कंप्रेसर खोलो।",
+    "इमेज कंप्रेसर\u200d खोलो",
+  ])("routes natural Hindi voice transcript '%s' to Image Compressor", (transcript) => {
+    expect(resolveIntentRoute(transcript)).toEqual({ kind: "open-tool", toolId: "image-compress" });
+  });
+
+  it("dispatches a punctuation-ended Hindi voice transcript through the homepage boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission("इमेज कंप्रेसर।", memory, "hindi-voice-punctuation", {
+      clarify: () => { clarified += 1; },
+      openTool: (toolId) => { opened.push(toolId); },
+    });
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-compress" });
+    expect(opened).toEqual(["image-compress"]);
+    expect(clarified).toBe(0);
+  });
+});
