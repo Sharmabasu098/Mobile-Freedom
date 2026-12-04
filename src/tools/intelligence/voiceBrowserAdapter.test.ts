@@ -55,6 +55,7 @@ describe("VF-01.7 real browser voice adapter — test-first acceptance", () => {
     const controller = createVoiceInputController({ RecognitionCtor: MockRecognition, onTranscript: vi.fn() });
     controller.start();
     controller.stop();
+    controller.start();
     controller.cancel();
     expect(controller.recognition.stop).toHaveBeenCalledTimes(1);
     expect(controller.recognition.abort).toHaveBeenCalledTimes(1);
