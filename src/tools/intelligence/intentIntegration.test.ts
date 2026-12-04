@@ -306,3 +306,33 @@ describe("Hindi voice transcript normalization — test first", () => {
     expect(clarified).toBe(0);
   });
 });
+
+
+describe("VF-01.7 Hindi Unit Converter voice routing regression", () => {
+  it.each([
+    "यूनिट कन्वर्टर",
+    "यूनिट कन्वर्टर खोलो",
+    "यूनिट कनवर्टर खोलो",
+    "यूनिट कन्वर्टर खोलें",
+    "मुझे यूनिट कन्वर्टर खोलना है",
+    "यूनिट कन्वर्टर चाहिए",
+    "माप बदलने वाला टूल खोलो",
+  ])("routes Hindi Unit Converter transcript '%s'", (transcript) => {
+    expect(resolveIntentRoute(transcript)).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+  });
+
+  it("routes Hindi Unit Converter through the real homepage submission boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarifications = 0;
+    const result = handleHomepageCommandSubmission(
+      "यूनिट कन्वर्टर खोलो",
+      memory,
+      "hindi-unit-converter-voice",
+      { clarify: () => { clarifications += 1; }, openTool: (toolId) => { opened.push(toolId); } },
+    );
+    expect(result).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+    expect(opened).toEqual(["unit-convert"]);
+    expect(clarifications).toBe(0);
+  });
+});
