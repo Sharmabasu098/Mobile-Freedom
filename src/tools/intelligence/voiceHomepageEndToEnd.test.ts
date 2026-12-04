@@ -76,4 +76,13 @@ describe("VF-01.7 complete voice-to-tool homepage regression", () => {
     expect(result.opened).toEqual([]);
     expect(result.clarified).not.toHaveBeenCalled();
   });
+
+  it("routes a natural Hindi voice transcript with sentence punctuation only after confirmation", () => {
+    const result = runVoiceCommand("मुझे इमेज कंप्रेसर खोलना है।");
+    expect(result.openedBeforeConfirm).toEqual([]);
+    expect(result.voice.confirmTranscript()).toBe(true);
+    expect(result.opened).toEqual(["image-compress"]);
+    expect(result.clarified).not.toHaveBeenCalled();
+  });
+
 });
