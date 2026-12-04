@@ -74,7 +74,7 @@ const toolCommandAliases: Record<string, IntelligenceIntent> = {
   "pdf-split": "pdf-split", "pdf splitter": "pdf-split", "pdf स्प्लिटर": "pdf-split", "pdf splitter खोलो": "pdf-split",
   "qr-generate": "qr-generate", "qr code generator": "qr-generate", "qr कोड जनरेटर": "qr-generate",
   "password-generate": "password-generate", "password generator": "password-generate", "पासवर्ड जनरेटर": "password-generate",
-  "unit-convert": "unit-convert", "unit converter": "unit-convert", "यूनिट कन्वर्टर": "unit-convert",
+  "unit-convert": "unit-convert", "unit converter": "unit-convert", "यूनिट कन्वर्टर": "unit-convert", "यूनिट कन्वर्टर चाहिए": "unit-convert", "माप बदलने वाला टूल": "unit-convert", "माप बदलने वाला टूल खोलो": "unit-convert", "इकाई कन्वर्टर": "unit-convert", "इकाई कन्वर्टर खोलो": "unit-convert",
   "text-utilities": "text-utilities", "text utilities": "text-utilities", "टेक्स्ट टूल्स": "text-utilities",
   "file-analysis": "file-analysis", "file analysis": "file-analysis", "फाइल विश्लेषण": "file-analysis",
 };
