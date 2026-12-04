@@ -30,7 +30,32 @@ const intentRules: IntentRule[] = [
 ];
 
 function normalizeIntentInput(input: string): string {
-  return input.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  return input
+    .normalize("NFC")
+    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/[.!?।॥,，。！？]+$/u, "")
+    .replace(/\\s+/g, " ");
+}
+
+function resolveToolCommandAlias(text: string): IntelligenceIntent | undefined {
+  const candidates = new Set([text]);
+  const withoutPolitePrefix = text.replace(/^(?:कृपया\\s+|मुझे\\s+|जरा\\s+|ज़रा\\s+|please\\s+|can you\\s+)/u, "").trim();
+  candidates.add(withoutPolitePrefix);
+
+  for (const candidate of [...candidates]) {
+    const withoutOpenRequest = candidate
+      .replace(/\\s+(?:खोलो|खोलें|खोलिए|खोलना है|खोल दो|खोल दीजिए|open|open it|please open)$/u, "")
+      .trim();
+    candidates.add(withoutOpenRequest);
+  }
+
+  for (const candidate of candidates) {
+    const match = toolCommandAliases[candidate];
+    if (match) return match;
+  }
+  return undefined;
 }
 
 const toolCommandAliases: Record<string, IntelligenceIntent> = {
@@ -50,7 +75,7 @@ export function understandIntent(input: string): IntentMatch {
   const text = normalizeIntentInput(input);
   if (!text) return { intent: "unknown", confidence: "low", matchedTerms: [], needsClarification: true, suggestedTool: null };
 
-  const aliasIntent = toolCommandAliases[text];
+  const aliasIntent = resolveToolCommandAlias(text);
   if (aliasIntent) {
     const rule = intentRules.find(item => item.intent === aliasIntent)!;
     return { intent: aliasIntent, confidence: "high", matchedTerms: [text], needsClarification: false, suggestedTool: rule.tool };
