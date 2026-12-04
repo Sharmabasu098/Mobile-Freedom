@@ -5,7 +5,7 @@ class MockRecognition {
   lang = "";
   continuous = false;
   interimResults = false;
-  onresult?: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+  onresult?: (event: { results: ArrayLike<(ArrayLike<{ transcript: string }> & { isFinal?: boolean })>; resultIndex?: number }) => void;
   onerror?: (event: { error: string }) => void;
   onend?: () => void;
   start = vi.fn();
