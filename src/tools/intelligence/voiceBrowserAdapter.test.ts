@@ -25,7 +25,7 @@ describe("VF-01.7 real browser voice adapter — test-first acceptance", () => {
     controller.start("hi-IN");
     expect(controller.recognition.lang).toBe("hi-IN");
     expect(controller.recognition.continuous).toBe(false);
-    expect(controller.recognition.interimResults).toBe(false);
+    expect(controller.recognition.interimResults).toBe(true);
     expect(controller.recognition.start).toHaveBeenCalledTimes(1);
   });
   it("VF17-02 returns normalized final transcript including Hindi/Hinglish", () => {
