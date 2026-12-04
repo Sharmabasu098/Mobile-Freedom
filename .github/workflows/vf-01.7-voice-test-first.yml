@@ -11,6 +11,8 @@ on:
       - src/tools/intelligence/voiceHomepageController.ts
       - src/tools/intelligence/intentEngine.test.ts
       - src/tools/intelligence/intentIntegration.test.ts
+      - src/tools/intelligence/homepageCommandBoundary.test.ts
+      - src/tools/intelligence/homepageCommandBoundary.ts
       - src/tools/intelligence/intentEngine.ts
       - src/main.ts
       - src/style.css
