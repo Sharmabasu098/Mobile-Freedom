@@ -95,9 +95,9 @@ describe("VF-01.7 real browser voice adapter — test-first acceptance", () => {
     const onTranscript = vi.fn();
     const controller = createVoiceInputController({ RecognitionCtor: MockRecognition, onTranscript });
     controller.start("hi-IN");
-    controller.recognition.onresult?.({ results: [[{ transcript: "इमेज रीसाइजर", isFinal: false }]] });
+    controller.recognition.onresult?.({ results: [{ 0: { transcript: "इमेज रीसाइजर" }, length: 1, isFinal: false }] });
     expect(onTranscript).not.toHaveBeenCalled();
-    controller.recognition.onresult?.({ results: [[{ transcript: "इमेज रीसाइजर खोलो", isFinal: true }]] });
+    controller.recognition.onresult?.({ results: [{ 0: { transcript: "इमेज रीसाइजर खोलो" }, length: 1, isFinal: true }] });
     expect(onTranscript).toHaveBeenCalledWith("इमेज रीसाइजर खोलो");
   });
 
