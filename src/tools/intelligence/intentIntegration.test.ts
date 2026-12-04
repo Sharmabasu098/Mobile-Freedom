@@ -46,6 +46,35 @@ describe("Mobile Freedom natural-language foundation — tool intent and safe ro
   });
 });
 
+describe("VF-01.7 Hindi homepage tool-label routing — regression matrix", () => {
+  it.each([
+    ["इमेज कंप्रेसर", "image-compress"],
+    ["इमेज कन्वर्टर", "image-convert"],
+    ["इमेज रिसाइजर", "image-resize"],
+    ["PDF मर्जर", "pdf-merge"],
+    ["PDF स्प्लिटर", "pdf-split"],
+    ["QR कोड जनरेटर", "qr-generate"],
+    ["पासवर्ड जनरेटर", "password-generate"],
+    ["यूनिट कन्वर्टर", "unit-convert"],
+    ["टेक्स्ट टूल्स", "text-utilities"],
+    ["फाइल विश्लेषण", "file-analysis"],
+  ])("routes Hindi homepage label %s to %s", (message, toolId) => {
+    expect(resolveIntentRoute(message)).toEqual({ kind: "open-tool", toolId });
+  });
+
+  it("dispatches a Hindi image-converter label through the homepage command boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission("इमेज कन्वर्टर", memory, "hindi-homepage-dispatch", {
+      clarify: () => { clarified += 1; },
+      openTool: (toolId) => { opened.push(toolId); },
+    });
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-convert" });
+    expect(opened).toEqual(["image-convert"]);
+    expect(clarified).toBe(0);
+  });
+});
 describe("VF-01.8 command integration — Test-First routing and safety", () => {
   it("routes a clear image compression command to a tool-opening route only", () => {
     expect(resolveIntentRoute("Please compress image size")).toEqual({ kind: "open-tool", toolId: "image-compress" });
