@@ -59,7 +59,7 @@ export function createVoiceInputController(options: {
       const finalText: string[] = [];
       for (let index = startIndex; index < event.results.length; index += 1) {
         const result = event.results[index];
-        if (!result || result.isFinal === false) continue;
+        if (!result || result.isFinal !== true) continue;
         const transcript = result[0]?.transcript ?? "";
         if (isVoiceTranscriptUsable(transcript)) finalText.push(transcript);
       }
