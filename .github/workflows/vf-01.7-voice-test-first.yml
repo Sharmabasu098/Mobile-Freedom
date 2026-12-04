@@ -4,6 +4,7 @@ on:
     branches:
       - vf-01.7-rewrite-test-first
       - vf-01.7-voice-input-output-test-first
+      - vf-01.9-hindi-voice-transcript-routing
     paths:
       - src/tools/intelligence/voiceBrowserAdapter.test.ts
       - src/tools/intelligence/voiceBrowserAdapter.ts
@@ -12,6 +13,7 @@ on:
       - src/tools/intelligence/voiceHomepageController.ts
       - src/tools/intelligence/voiceHomepageEndToEnd.test.ts
       - src/tools/intelligence/intentEngine.test.ts
+      - src/tools/intelligence/hindiVoiceTranscriptRouting.test.ts
       - src/tools/intelligence/intentIntegration.test.ts
       - src/tools/intelligence/homepageCommandBoundary.test.ts
       - src/tools/intelligence/homepageCommandBoundary.ts
