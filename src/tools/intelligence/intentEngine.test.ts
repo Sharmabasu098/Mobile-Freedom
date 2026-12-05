@@ -359,6 +359,7 @@ describe("VF-01.7 English tool-opening action phrase test-first matrix", () => {
       ["open image converter", "image-convert", "Image Converter"],
       ["please open image resizer", "image-resize", "Image Resizer"],
       ["launch pdf merger", "pdf-merge", "PDF Merger"],
+      ["please launch the PDF Merger", "pdf-merge", "PDF Merger"],
       ["start qr code generator", "qr-generate", "QR Code Generator"],
       ["open password generator", "password-generate", "Password Generator"],
       ["please open unit converter", "unit-convert", "Unit Converter"],
