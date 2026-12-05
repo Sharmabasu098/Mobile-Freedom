@@ -334,3 +334,65 @@ describe("VF-01.7 Hindi Unit Converter orthographic voice variants", () => {
     }
   });
 });
+
+
+describe("VF-01.7 English tool-opening action phrase test-first matrix", () => {
+  it("routes common English action prefixes to the exact tool", () => {
+    for (const phrase of [
+      "open image compressor",
+      "Open Image Compressor",
+      "please open image compressor",
+      "Please open Image Compressor",
+      "launch image compressor",
+      "start image compressor",
+      "open the image compressor tool",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("image-compress");
+      expect(result.suggestedTool, phrase).toBe("Image Compressor");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("routes action prefixes for other exact tool names without changing the target", () => {
+    const cases = [
+      ["open image converter", "image-convert", "Image Converter"],
+      ["please open image resizer", "image-resize", "Image Resizer"],
+      ["launch pdf merger", "pdf-merge", "PDF Merger"],
+      ["start qr code generator", "qr-generate", "QR Code Generator"],
+      ["open password generator", "password-generate", "Password Generator"],
+      ["please open unit converter", "unit-convert", "Unit Converter"],
+      ["launch text utilities", "text-utilities", "Text Utilities"],
+      ["start file analysis", "file-analysis", "File Analysis"],
+    ] as const;
+
+    for (const [phrase, intent, tool] of cases) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe(intent);
+      expect(result.suggestedTool, phrase).toBe(tool);
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("keeps unrelated or incomplete English action phrases from false-routing", () => {
+    for (const phrase of [
+      "please open",
+      "launch the tool",
+      "start compressor",
+      "open image compression article",
+      "please launch a photo discussion",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unknown");
+      expect(result.suggestedTool, phrase).toBe(null);
+      expect(result.needsClarification, phrase).toBe(true);
+    }
+  });
+
+  it("asks for clarification when an action phrase names multiple tools", () => {
+    const result = understandIntent("open image compressor and PDF merger");
+    expect(result.intent).toBe("unknown");
+    expect(result.suggestedTool).toBe(null);
+    expect(result.needsClarification).toBe(true);
+  });
+});
