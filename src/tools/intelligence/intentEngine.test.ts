@@ -357,6 +357,7 @@ describe("VF-01.7 English tool-opening action phrase test-first matrix", () => {
   it("routes action prefixes for other exact tool names without changing the target", () => {
     const cases = [
       ["open image converter", "image-convert", "Image Converter"],
+      ["start the Image Converter tool", "image-convert", "Image Converter"],
       ["please open image resizer", "image-resize", "Image Resizer"],
       ["launch pdf merger", "pdf-merge", "PDF Merger"],
       ["please launch the PDF Merger", "pdf-merge", "PDF Merger"],
