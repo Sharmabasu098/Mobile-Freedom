@@ -47,7 +47,7 @@ function normalizeToolVocabulary(text: string): string {
     .replace(/कनवर्टर/gu, "कन्वर्टर")
     // Speech transcription may omit the long-vowel mark in "यूनिट".
     // Normalize it only in the Unit Converter phrase, not across Hindi text.
-    .replace(/युनिट(?=\\s+कन्वर्टर)/gu, "यूनिट");
+    .replace(/युनिट(?=\s+कन्वर्टर)/gu, "यूनिट");
 }
 
 function resolveToolCommandAlias(text: string): IntelligenceIntent | undefined {
