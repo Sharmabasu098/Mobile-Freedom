@@ -5,6 +5,7 @@ on:
       - vf-01.7-rewrite-test-first
       - vf-01.7-voice-input-output-test-first
       - vf-01.7-english-action-test-first
+      # Isolated English action-phrase regression verification.
     paths:
       - src/tools/intelligence/voiceBrowserAdapter.test.ts
       - src/tools/intelligence/voiceBrowserAdapter.ts
