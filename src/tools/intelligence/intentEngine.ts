@@ -87,15 +87,32 @@ function resolveEnglishActionPhrase(text: string): IntelligenceIntent[] | undefi
   const match = text.match(prefix);
   if (!match) return undefined;
 
-  // Only route a recognized tool name after an explicit action prefix.
-  // A trailing generic word "tool" is allowed, but arbitrary trailing text is not.
   const remainder = text.slice(match[0].length).trim().replace(/\\s+tool$/u, "").trim();
+  const tokens = remainder.split(/[^a-z0-9]+/u).filter(Boolean);
   const matchedIntents = new Set<IntelligenceIntent>();
+  const coveredTokenIndexes = new Set<number>();
 
   for (const [alias, intent] of Object.entries(toolCommandAliases)) {
     if (!/^[a-z0-9][a-z0-9 -]*$/u.test(alias)) continue;
-    const escapedAlias = alias.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\};
+    const aliasTokens = alias.split(/[^a-z0-9]+/u).filter(Boolean);
+    if (aliasTokens.length === 0) continue;
+    for (let start = 0; start <= tokens.length - aliasTokens.length; start += 1) {
+      const matchesAlias = aliasTokens.every((token, offset) => tokens[start + offset] === token);
+      if (!matchesAlias) continue;
+      matchedIntents.add(intent);
+      for (let offset = 0; offset < aliasTokens.length; offset += 1) {
+        coveredTokenIndexes.add(start + offset);
+      }
+    }
+  }
 
+  // Do not let a tool-name substring route arbitrary requests such as
+  // "open image compression article". Only recognized tool names and
+  // conjunctions between multiple named tools are accepted.
+  const hasUnexpectedToken = tokens.some((token, index) => !coveredTokenIndexes.has(index) && token !== "and");
+  if (hasUnexpectedToken) return [];
+  return [...matchedIntents];
+}
 export function understandIntent(input: string): IntentMatch {");
     const aliasPattern = new RegExp(`(?:^|[^a-z0-9])${escapedAlias}(?=$|[^a-z0-9])`, "u");
     if (aliasPattern.test(remainder)) matchedIntents.add(intent);
