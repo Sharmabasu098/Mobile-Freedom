@@ -83,11 +83,11 @@ const toolCommandAliases: Record<string, IntelligenceIntent> = {
 };
 
 function resolveEnglishActionPhrase(text: string): IntelligenceIntent[] | undefined {
-  const prefix = /^(?:(?:please\\s+)?(?:open|launch|start)\\s+(?:the\\s+)?)/u;
+  const prefix = /^(?:(?:please\s+)?(?:open|launch|start)\s+(?:the\s+)?)/u;
   const match = text.match(prefix);
   if (!match) return undefined;
 
-  const remainder = text.slice(match[0].length).trim().replace(/\\s+tool$/u, "").trim();
+  const remainder = text.slice(match[0].length).trim().replace(/\s+tool$/u, "").trim();
   const tokens = remainder.split(/[^a-z0-9]+/u).filter(Boolean);
   const matchedIntents = new Set<IntelligenceIntent>();
   const coveredTokenIndexes = new Set<number>();
