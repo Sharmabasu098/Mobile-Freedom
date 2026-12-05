@@ -316,6 +316,15 @@ describe("VF-01.7 Hindi Unit Converter voice routing regression", () => {
     "यूनिट कन्वर्टर खोलें",
     "मुझे यूनिट कन्वर्टर खोलना है",
     "यूनिट कन्वर्टर चाहिए",
+    "यूनिट कन्वर्टर खोलो",
+    "यूनिट कन्वर्टर खोल दो",
+    "यूनिट कनवर्टर खोलो",
+    "यूनिट कनवर्टर खोल दो",
+    "इकाई कन्वर्टर खोलो",
+    "unit converter kholo",
+    "unit converter khol do",
+    "unit converter open karo",
+    "maap badlo",
     "माप बदलने वाला टूल खोलो",
   ])("routes Hindi Unit Converter transcript '%s'", (transcript) => {
     expect(resolveIntentRoute(transcript)).toEqual({ kind: "open-tool", toolId: "unit-convert" });
