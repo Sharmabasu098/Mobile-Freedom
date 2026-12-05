@@ -44,7 +44,10 @@ function normalizeToolVocabulary(text: string): string {
     .replace(/पीडीएफ/gu, "pdf")
     .replace(/(?:कंप्रेशर|कम्प्रेशर|कम्प्रेसर)/gu, "कंप्रेसर")
     .replace(/(?:जेनरेटर|जेनेरेटर)/gu, "जनरेटर")
-    .replace(/कनवर्टर/gu, "कन्वर्टर");
+    .replace(/कनवर्टर/gu, "कन्वर्टर")
+    // Speech transcription may omit the long-vowel mark in "यूनिट".
+    // Normalize it only in the Unit Converter phrase, not across Hindi text.
+    .replace(/युनिट(?=\\s+कन्वर्टर)/gu, "यूनिट");
 }
 
 function resolveToolCommandAlias(text: string): IntelligenceIntent | undefined {
