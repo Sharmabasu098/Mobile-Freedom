@@ -82,9 +82,53 @@ const toolCommandAliases: Record<string, IntelligenceIntent> = {
   "file-analysis": "file-analysis", "file analysis": "file-analysis", "फाइल विश्लेषण": "file-analysis",
 };
 
+function resolveEnglishActionPhrase(text: string): IntelligenceIntent[] | undefined {
+  const prefix = /^(?:(?:please\\s+)?(?:open|launch|start)\\s+(?:the\\s+)?)/u;
+  const match = text.match(prefix);
+  if (!match) return undefined;
+
+  // Only route a recognized tool name after an explicit action prefix.
+  // A trailing generic word "tool" is allowed, but arbitrary trailing text is not.
+  const remainder = text.slice(match[0].length).trim().replace(/\\s+tool$/u, "").trim();
+  const matchedIntents = new Set<IntelligenceIntent>();
+
+  for (const [alias, intent] of Object.entries(toolCommandAliases)) {
+    if (!/^[a-z0-9][a-z0-9 -]*$/u.test(alias)) continue;
+    const escapedAlias = alias.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\};
+
+export function understandIntent(input: string): IntentMatch {");
+    const aliasPattern = new RegExp(`(?:^|[^a-z0-9])${escapedAlias}(?=$|[^a-z0-9])`, "u");
+    if (aliasPattern.test(remainder)) matchedIntents.add(intent);
+  }
+
+  return [...matchedIntents];
+}
+
 export function understandIntent(input: string): IntentMatch {
   const text = normalizeToolVocabulary(normalizeIntentInput(input));
   if (!text) return { intent: "unknown", confidence: "low", matchedTerms: [], needsClarification: true, suggestedTool: null };
+
+  const englishActionIntents = resolveEnglishActionPhrase(text);
+  if (englishActionIntents) {
+    if (englishActionIntents.length !== 1) {
+      return {
+        intent: "unknown",
+        confidence: "low",
+        matchedTerms: englishActionIntents,
+        needsClarification: true,
+        suggestedTool: null,
+      };
+    }
+    const actionIntent = englishActionIntents[0];
+    const actionRule = intentRules.find(item => item.intent === actionIntent)!;
+    return {
+      intent: actionIntent,
+      confidence: "high",
+      matchedTerms: [text],
+      needsClarification: false,
+      suggestedTool: actionRule.tool,
+    };
+  }
 
   const aliasIntent = resolveToolCommandAlias(text);
   if (aliasIntent) {
