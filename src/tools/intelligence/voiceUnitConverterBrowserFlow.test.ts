@@ -104,7 +104,7 @@ describe("VF-01.7 real SpeechRecognition-to-Unit-Converter browser boundary", ()
   ])("VF17-UC-BROWSER routes final Hindi transcript '%s' only after confirmation", (transcript) => {
     const result = runHindiVoiceToUnitConverter(transcript);
 
-    expect(result.transcriptAfterSpeech).toBe(transcript.trim().replace(/\\s+/g, " "));
+    expect(result.transcriptAfterSpeech).toBe(transcript.trim().replace(/\s+/g, " "));
     expect(result.openedBeforeConfirm).toEqual([]);
     expect(result.confirmationResult).toBe(true);
     expect(result.opened).toEqual(["openUnitConverter"]);
