@@ -19,57 +19,6 @@ class BrowserRecognitionMock {
   abort = vi.fn();
 }
 
-function createRealRecognitionFlow(transcript: string, isFinal = true) {
-  const input = { value: "" };
-  const memory = createShortTermMemory(() => 100);
-  const scope = "vf17-real-speech-recognition";
-  const opened: string[] = [];
-  const clarified = vi.fn();
-  let submitListener: EventListener | undefined;
-  const form = {
-    addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
-      submitListener = listener as EventListener;
-    },
-    requestSubmit: () => submitListener?.({ preventDefault: vi.fn() } as unknown as Event),
-  };
-  const openers: HomepageToolOpeners = {
-    "image-compress": () => opened.push("image-compress"),
-    "image-convert": () => opened.push("image-convert"),
-    "image-resize": () => opened.push("image-resize"),
-    "pdf-merge": () => opened.push("pdf-merge"),
-    "pdf-split": () => opened.push("pdf-split"),
-    "qr-generate": () => opened.push("qr-generate"),
-    "password-generate": () => opened.push("password-generate"),
-    "unit-convert": () => opened.push("unit-convert"),
-    "text-utilities": () => opened.push("text-utilities"),
-    "file-analysis": () => opened.push("file-analysis"),
-  };
-
-  bindHomepageCommandSubmit(form, input, memory, scope, {
-    clarify: clarified,
-    openTool: (toolId) => dispatchHomepageTool(toolId, openers),
-  });
-
-  const homepage = createVoiceHomepageController({
-    input,
-    form,
-    createInput: (callbacks) => createVoiceInputController({
-      RecognitionCtor: BrowserRecognitionMock,
-      onTranscript: callbacks.onTranscript,
-      onError: callbacks.onError,
-      onEnd: callbacks.onEnd,
-    }),
-    onStatus: vi.fn(),
-    getLocale: () => "hi-IN",
-  });
-
-  homepage.start();
-  const recognition = (homepage as unknown as { __recognition?: BrowserRecognitionMock }).__recognition;
-  // The recognition instance is obtained through a separately constructed adapter below
-  // so this test exercises the actual browser event callback without exposing internals.
-  return { input, form, homepage, opened, clarified, memory, scope, recognition, transcript, isFinal };
-}
-
 describe("VF-01.7 actual SpeechRecognition → confirmation → homepage dispatcher", () => {
   it("routes a final Hindi Unit Converter transcript after explicit confirmation", () => {
     const input = { value: "" };
