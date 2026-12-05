@@ -11,6 +11,7 @@ on:
       - src/tools/intelligence/voiceHomepageSafetyAndOutput.test.ts
       - src/tools/intelligence/voiceHomepageController.ts
       - src/tools/intelligence/voiceHomepageEndToEnd.test.ts
+      - src/tools/intelligence/voiceSpeechRecognitionIntegration.test.ts
       - src/tools/intelligence/intentEngine.test.ts
       - src/tools/intelligence/hindiVoiceTranscriptRouting.test.ts
       - src/tools/intelligence/intentIntegration.test.ts
@@ -34,6 +35,6 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run VF17 acceptance tests
-        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceHomepageEndToEnd.test.ts src/tools/intelligence/intentEngine.test.ts src/tools/intelligence/hindiVoiceTranscriptRouting.test.ts src/tools/intelligence/intentIntegration.test.ts src/tools/intelligence/homepageCommandBoundary.test.ts src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts src/tools/intelligence/voiceHomepageSafetyAndOutput.test.ts
+        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceHomepageEndToEnd.test.ts src/tools/intelligence/voiceSpeechRecognitionIntegration.test.ts src/tools/intelligence/intentEngine.test.ts src/tools/intelligence/hindiVoiceTranscriptRouting.test.ts src/tools/intelligence/intentIntegration.test.ts src/tools/intelligence/homepageCommandBoundary.test.ts src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts src/tools/intelligence/voiceHomepageSafetyAndOutput.test.ts
       - name: Verify TypeScript and production build
         run: npm run build
