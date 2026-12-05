@@ -113,14 +113,6 @@ function resolveEnglishActionPhrase(text: string): IntelligenceIntent[] | undefi
   if (hasUnexpectedToken) return [];
   return [...matchedIntents];
 }
-export function understandIntent(input: string): IntentMatch {");
-    const aliasPattern = new RegExp(`(?:^|[^a-z0-9])${escapedAlias}(?=$|[^a-z0-9])`, "u");
-    if (aliasPattern.test(remainder)) matchedIntents.add(intent);
-  }
-
-  return [...matchedIntents];
-}
-
 export function understandIntent(input: string): IntentMatch {
   const text = normalizeToolVocabulary(normalizeIntentInput(input));
   if (!text) return { intent: "unknown", confidence: "low", matchedTerms: [], needsClarification: true, suggestedTool: null };
