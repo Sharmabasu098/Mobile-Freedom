@@ -306,3 +306,31 @@ describe("VF-01.7 full spoken Hindi/Hinglish command acceptance matrix", () => {
     }
   });
 });
+
+
+describe("VF-01.7 Hindi Unit Converter orthographic voice variants", () => {
+  it("routes यूनिट and युनिट spelling variants without changing unrelated Hindi words", () => {
+    for (const phrase of [
+      "यूनिट कन्वर्टर खोलो",
+      "युनिट कन्वर्टर खोलो",
+      "यूनिट कनवर्टर खोलो",
+      "युनिट कनवर्टर खोलो",
+      "यूनिट कन्वर्टर खोल दो",
+      "युनिट कन्वर्टर खोल दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unit-convert");
+      expect(result.suggestedTool, phrase).toBe("Unit Converter");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("does not route unrelated Hindi words merely because they contain युनिट-like text", () => {
+    for (const phrase of ["युवती से बात करो", "यूनानी भाषा के बारे में बताओ"]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unknown");
+      expect(result.suggestedTool, phrase).toBe(null);
+      expect(result.needsClarification, phrase).toBe(true);
+    }
+  });
+});
