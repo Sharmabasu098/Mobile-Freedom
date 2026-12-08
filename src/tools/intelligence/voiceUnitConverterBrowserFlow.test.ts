@@ -101,6 +101,7 @@ describe("VF-01.7 real SpeechRecognition-to-Unit-Converter browser boundary", ()
     "यूनिट कन्वर्टर खोलो",
     "मुझे यूनिट कन्वर्टर चाहिए।",
     "माप बदलने वाला टूल खोलो",
+    "किलोमीटर को मील में बदलो",
   ])("VF17-UC-BROWSER routes final Hindi transcript '%s' only after confirmation", (transcript) => {
     const result = runHindiVoiceToUnitConverter(transcript);
 
