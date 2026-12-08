@@ -408,3 +408,13 @@ describe("VF-01.7 English tool-opening action phrase test-first matrix", () => {
     expect(result.needsClarification).toBe(true);
   });
 });
+
+
+describe("VF-01.7 Android copied raw kilometer-to-mile spelling", () => {
+  it("recognizes the exact copied Android phrase using मिल", () => {
+    const result = understandIntent("किलोमीटर को मिल में बदलो");
+    expect(result.intent).toBe("unit-convert");
+    expect(result.suggestedTool).toBe("Unit Converter");
+    expect(result.needsClarification).toBe(false);
+  });
+});
