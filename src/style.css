@@ -652,3 +652,8 @@ button:active {
 .m12-history-row:last-child { border-bottom:0; }
 .m12-history-row span,.m12-history-row small { color:var(--muted); }
 @media (min-width:600px) { .m12-snapshot-form { grid-template-columns:1fr 1fr auto; align-items:end; } .m12-prediction-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+
+/* VF-01.7 — accessible homepage voice input control */
+.command-mic-button { min-height: 44px; padding: 0.65rem 0.85rem; border: 1px solid var(--border, #d5d9e2); border-radius: 0.65rem; background: var(--surface, #fff); color: var(--text, inherit); font: inherit; cursor: pointer; white-space: nowrap; }
+.command-mic-button:focus-visible { outline: 3px solid var(--accent, #5145cd); outline-offset: 2px; }

@@ -5,8 +5,10 @@
  */
 
 import "./style.css";
+import { createVoiceHomepageController } from "./tools/intelligence/voiceHomepageController";
+import { createVoiceInputController, createVoiceOutputController } from "./tools/intelligence/voiceBrowserAdapter";
 
-import { handleHomepageCommandSubmission } from "./tools/intelligence/intentIntegration";
+import { bindHomepageCommandSubmit, dispatchHomepageTool } from "./tools/intelligence/homepageCommandBoundary";
 import { getCommandUiCopy } from "./tools/intelligence/commandUi";
 import { createShortTermMemory } from "./tools/intelligence/shortTermMemory";
 
@@ -235,7 +237,16 @@ app.innerHTML = `
           <label id="command-label" for="command-input"></label>
           <input id="command-input" type="text" autocomplete="off" />
           <button id="command-button" type="submit"></button>
+          <button id="command-mic" class="command-mic-button" type="button" aria-label="Start voice input">🎙️</button>
         </form>
+        <div class="voice-confirm-controls" id="voice-confirm-controls" hidden>
+          <button id="command-confirm" type="button">Confirm voice command</button>
+          <button id="command-cancel" type="button">Cancel</button>
+        </div>
+        <div class="voice-playback-controls">
+          <button id="command-speak" type="button">🔊 Speak status</button>
+          <button id="command-stop-speech" type="button">Stop speech</button>
+        </div>
         <p id="command-status" role="status" aria-live="polite"></p>
       </div>
     </section>
@@ -421,6 +432,12 @@ function render(): void {
   element<HTMLLabelElement>("command-label").textContent = commandCopy.label;
   element<HTMLInputElement>("command-input").placeholder = commandCopy.placeholder;
   element("command-button").textContent = commandCopy.submit;
+  element<HTMLButtonElement>("command-mic").textContent = language === "en" ? "🎙️ Speak" : "🎙️ बोलें";
+  element<HTMLButtonElement>("command-mic").setAttribute("aria-label", language === "en" ? "Start voice input" : "आवाज़ से बोलकर खोजें");
+  element<HTMLButtonElement>("command-confirm").textContent = language === "en" ? "Confirm voice command" : "आवाज़ वाला कमांड चलाएँ";
+  element<HTMLButtonElement>("command-cancel").textContent = language === "en" ? "Cancel" : "रद्द करें";
+  element<HTMLButtonElement>("command-speak").textContent = language === "en" ? "🔊 Speak status" : "🔊 स्थिति सुनें";
+  element<HTMLButtonElement>("command-stop-speech").textContent = language === "en" ? "Stop speech" : "आवाज़ रोकें";
   element("search-button").textContent = t.search;
   element("tools-heading").textContent = t.heading;
   element("tools-subtitle").textContent = t.subtitle;
@@ -460,32 +477,77 @@ element<HTMLInputElement>("search-input").addEventListener("input", () => {
   renderTools();
 });
 
-element("command-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const input = element<HTMLInputElement>("command-input");
-  const status = element<HTMLParagraphElement>("command-status");
-  const copy = getCommandUiCopy(language);
-  handleHomepageCommandSubmission(input.value, shortTermMemory, commandMemoryScope, {
+const voiceHomepageController = createVoiceHomepageController({
+  input: element<HTMLInputElement>("command-input"),
+  form: element<HTMLFormElement>("command-form"),
+  createInput: (callbacks) => createVoiceInputController(callbacks),
+  createOutput: () => createVoiceOutputController(),
+  onTranscriptState: (pending) => {
+    element<HTMLDivElement>("voice-confirm-controls").hidden = !pending;
+    const status = element<HTMLParagraphElement>("command-status");
+    if (pending) {
+      status.textContent = language === "hi"
+        ? "आवाज़ से मिला टेक्स्ट जाँचें, फिर पुष्टि करें।"
+        : "Review the recognized text, then confirm to run it.";
+    } else if (
+      status.textContent === "आवाज़ से मिला टेक्स्ट जाँचें, फिर पुष्टि करें।" ||
+      status.textContent === "Review the recognized text, then confirm to run it."
+    ) {
+      status.textContent = "";
+    }
+  },
+  getLocale: () => language === "hi" ? "hi-IN" : "en-IN",
+  onStatus: (voiceStatus) => {
+    const status = element<HTMLParagraphElement>("command-status");
+    const messages = language === "hi"
+      ? { "voice-error": "आवाज़ पहचानने में समस्या हुई। कृपया अनुमति जाँचें या लिखकर खोजें।", "voice-ended": "आवाज़ सुनना बंद हुआ।", "voice-unavailable": "इस ब्राउज़र में voice input उपलब्ध नहीं है।", "voice-started": "सुन रहा हूँ… अब बोलें।" }
+      : { "voice-error": "Voice recognition failed. Check microphone permission or type your command.", "voice-ended": "Voice input ended.", "voice-unavailable": "Voice input is not supported in this browser.", "voice-started": "Listening… speak now." };
+    status.textContent = messages[voiceStatus];
+  },
+});
+element<HTMLButtonElement>("command-mic").addEventListener("click", () => {
+  voiceHomepageController.start();
+});
+element<HTMLButtonElement>("command-confirm").addEventListener("click", () => {
+  voiceHomepageController.confirmTranscript();
+});
+element<HTMLButtonElement>("command-cancel").addEventListener("click", () => {
+  voiceHomepageController.cancelTranscript();
+});
+element<HTMLButtonElement>("command-speak").addEventListener("click", () => {
+  voiceHomepageController.speakResponse(element<HTMLParagraphElement>("command-status").textContent ?? "");
+});
+element<HTMLButtonElement>("command-stop-speech").addEventListener("click", () => {
+  voiceHomepageController.stopSpeaking();
+});
+
+const commandStatus = element<HTMLParagraphElement>("command-status");
+bindHomepageCommandSubmit(
+  element<HTMLFormElement>("command-form"),
+  element<HTMLInputElement>("command-input"),
+  shortTermMemory,
+  commandMemoryScope,
+  {
     clarify: () => {
-      status.textContent = copy.clarify;
+      commandStatus.textContent = getCommandUiCopy(language).clarify;
     },
     openTool: (toolId) => {
-      status.textContent = "";
-      switch (toolId) {
-        case "image-compress": openImageCompressor(); break;
-        case "image-convert": openImageConverter(); break;
-        case "image-resize": openImageResizer(); break;
-        case "pdf-merge": openPdfMerger(); break;
-        case "pdf-split": openPdfSplitter(); break;
-        case "qr-generate": openQrGenerator(); break;
-        case "password-generate": openPasswordGenerator(); break;
-        case "unit-convert": openUnitConverter(); break;
-        case "text-utilities": openTextUtilities(); break;
-        case "file-analysis": openFileAnalysis(); break;
-      }
+      commandStatus.textContent = "";
+      dispatchHomepageTool(toolId, {
+        "image-compress": openImageCompressor,
+        "image-convert": openImageConverter,
+        "image-resize": openImageResizer,
+        "pdf-merge": openPdfMerger,
+        "pdf-split": openPdfSplitter,
+        "qr-generate": openQrGenerator,
+        "password-generate": openPasswordGenerator,
+        "unit-convert": openUnitConverter,
+        "text-utilities": openTextUtilities,
+        "file-analysis": openFileAnalysis,
+      });
     },
-  });
-});
+  },
+);
 
 document
   .querySelectorAll<HTMLButtonElement>("[data-category]")

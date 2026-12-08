@@ -201,6 +201,38 @@ describe("VF-01.6 input normalization regression guards", () => {
   });
 });
 
+describe("VF-01.7 pure Hindi Image Resizer voice phrase regression", () => {
+  it("routes the exact pure Hindi tool name spoken in mobile preview", () => {
+    const result = understandIntent("इमेज रीसाइजर");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+
+  it("routes the pure Hindi Image Resizer open command spoken in mobile preview", () => {
+    const result = understandIntent("इमेज रीसाइजर खोलो");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
+describe("VF-01.7 spoken homepage tool-opening phrase regression", () => {
+  it("routes the exact spoken Hinglish Image Resizer command shown in mobile preview", () => {
+    const result = understandIntent("image resizer kholo");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+
+  it("routes the spoken mixed-script Image Resizer command shown in mobile preview", () => {
+    const result = understandIntent("Image Resizer खोलो");
+    expect(result.intent).toBe("image-resize");
+    expect(result.suggestedTool).toBe("Image Resizer");
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
 describe("VF-01.8 Hinglish routing mobile failure regression", () => {
   it("routes photographed Hinglish image compression phrase", () => {
     const result = understandIntent("फोटो compress करो");
@@ -218,6 +250,171 @@ describe("VF-01.8 Hinglish routing mobile failure regression", () => {
     const result = understandIntent("PDF जोड़ दो");
     expect(result.intent).toBe("pdf-merge");
     expect(result.suggestedTool).toBe("PDF Merger");
+    expect(result.needsClarification).toBe(false);
+  });
+});
+
+
+describe("VF-01.7 full spoken Hindi/Hinglish command acceptance matrix", () => {
+  it("routes common Image Compressor voice transcription variants", () => {
+    for (const phrase of [
+      "इमेज कंप्रेसर खोलो",
+      "इमेज कंप्रेसर खोल दो",
+      "image compressor kholo",
+      "image compressor khol do",
+      "image compress kar do",
+      "photo ko compress kar do",
+      "फोटो को compress कर दो",
+      "फोटो का size कम कर दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("image-compress");
+      expect(result.suggestedTool, phrase).toBe("Image Compressor");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("routes common Image Resizer voice transcription variants", () => {
+    for (const phrase of [
+      "इमेज रीसाइजर खोलो",
+      "इमेज रिसाइजर खोल दो",
+      "इमेज रिजाइजर खोलो",
+      "image resizer kholo",
+      "image resizer khol do",
+      "image ko resize kar do",
+      "फोटो resize कर दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("image-resize");
+      expect(result.suggestedTool, phrase).toBe("Image Resizer");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("routes common Hindi/Hinglish PDF Merger voice transcription variants", () => {
+    for (const phrase of [
+      "पीडीएफ मर्जर खोलो",
+      "pdf merger kholo",
+      "pdf merge kar do",
+      "दो pdf जोड़ दो",
+      "दो पीडीएफ मिला दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("pdf-merge");
+      expect(result.suggestedTool, phrase).toBe("PDF Merger");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+});
+
+
+describe("VF-01.7 Hindi Unit Converter orthographic voice variants", () => {
+  it("routes the exact Android kilometer-to-mile command through a deterministic alias", () => {
+    for (const phrase of ["किलोमीटर को मील में बदलो", "किलोमीटर से मील में बदलो", "किलोमीटर को माइल में बदलो", "किमी को मील में बदलो"]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unit-convert");
+      expect(result.suggestedTool, phrase).toBe("Unit Converter");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("routes यूनिट and युनिट spelling variants without changing unrelated Hindi words", () => {
+    for (const phrase of [
+      "यूनिट कन्वर्टर खोलो",
+      "युनिट कन्वर्टर खोलो",
+      "यूनिट कनवर्टर खोलो",
+      "युनिट कनवर्टर खोलो",
+      "यूनिट कन्वर्टर खोल दो",
+      "युनिट कन्वर्टर खोल दो",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unit-convert");
+      expect(result.suggestedTool, phrase).toBe("Unit Converter");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("does not route unrelated Hindi words merely because they contain युनिट-like text", () => {
+    for (const phrase of ["युवती से बात करो", "यूनानी भाषा के बारे में बताओ"]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unknown");
+      expect(result.suggestedTool, phrase).toBe(null);
+      expect(result.needsClarification, phrase).toBe(true);
+    }
+  });
+});
+
+
+describe("VF-01.7 English tool-opening action phrase test-first matrix", () => {
+  it("routes common English action prefixes to the exact tool", () => {
+    for (const phrase of [
+      "open image compressor",
+      "Open Image Compressor",
+      "please open image compressor",
+      "Please open Image Compressor",
+      "launch image compressor",
+      "start image compressor",
+      "open the image compressor tool",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("image-compress");
+      expect(result.suggestedTool, phrase).toBe("Image Compressor");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("routes action prefixes for other exact tool names without changing the target", () => {
+    const cases = [
+      ["open image converter", "image-convert", "Image Converter"],
+      ["start the Image Converter tool", "image-convert", "Image Converter"],
+      ["please open image resizer", "image-resize", "Image Resizer"],
+      ["launch pdf merger", "pdf-merge", "PDF Merger"],
+      ["open pdf splitter", "pdf-split", "PDF Splitter"],
+      ["please launch the PDF Merger", "pdf-merge", "PDF Merger"],
+      ["start qr code generator", "qr-generate", "QR Code Generator"],
+      ["open password generator", "password-generate", "Password Generator"],
+      ["please open unit converter", "unit-convert", "Unit Converter"],
+      ["launch text utilities", "text-utilities", "Text Utilities"],
+      ["start file analysis", "file-analysis", "File Analysis"],
+    ] as const;
+
+    for (const [phrase, intent, tool] of cases) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe(intent);
+      expect(result.suggestedTool, phrase).toBe(tool);
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
+  it("keeps unrelated or incomplete English action phrases from false-routing", () => {
+    for (const phrase of [
+      "please open",
+      "launch the tool",
+      "start compressor",
+      "open image compression article",
+      "please launch a photo discussion",
+    ]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unknown");
+      expect(result.suggestedTool, phrase).toBe(null);
+      expect(result.needsClarification, phrase).toBe(true);
+    }
+  });
+
+  it("asks for clarification when an action phrase names multiple tools", () => {
+    const result = understandIntent("open image compressor and PDF merger");
+    expect(result.intent).toBe("unknown");
+    expect(result.suggestedTool).toBe(null);
+    expect(result.needsClarification).toBe(true);
+  });
+});
+
+
+describe("VF-01.7 Android copied raw kilometer-to-mile spelling", () => {
+  it("recognizes the exact copied Android phrase using मिल", () => {
+    const result = understandIntent("किलोमीटर को मिल में बदलो");
+    expect(result.intent).toBe("unit-convert");
+    expect(result.suggestedTool).toBe("Unit Converter");
     expect(result.needsClarification).toBe(false);
   });
 });

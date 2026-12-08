@@ -1,7 +1,106 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { resolveIntentRoute, resolveHomepageCommand, handleHomepageCommandSubmission } from "./intentIntegration";
+import { bindHomepageCommandSubmit, dispatchHomepageTool } from "./homepageCommandBoundary";
 import { createShortTermMemory } from "./shortTermMemory";
 
+describe("Mobile Freedom natural-language foundation — tool intent and safe route", () => {
+  it.each([
+    "इमेज रीसाइजर",
+    "इमेज रीसाइजर खोलो",
+    "मुझे इमेज रीसाइजर चाहिए",
+    "इमेज रिसाइजर",
+    "इमेज रिसाइजर खोलो",
+    "मुझे इमेज रिसाइजर चाहिए",
+    "इमेज रिसाइज़र",
+    "इमेज रिसाइज़र खोलो",
+    "इमेज रिजाइजर",
+    "इमेज रिजाइजर खोलो",
+    "मुझे इमेज रिजाइजर चाहिए",
+    "फोटो का आकार बदलना है",
+    "इस फोटो को छोटा करना है",
+  ])("resolves a natural Hindi image-resize request safely: %s", (message) => {
+    const route = resolveIntentRoute(message);
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
+  });
+
+  it("keeps an underspecified emotional or conversational statement out of tool execution", () => {
+    expect(resolveIntentRoute("आज मेरा मन ठीक नहीं है")).toEqual({ kind: "clarify" });
+  });
+
+  it("does not guess between image compression and dimension resizing when the request is ambiguous", () => {
+    expect(resolveIntentRoute("इस फोटो को छोटा कर दो")).toEqual({ kind: "clarify" });
+  });
+
+  it("dispatches a clear Hindi request through the real homepage command boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission(
+      "इमेज रीसाइजर खोलो",
+      memory,
+      "natural-hindi-homepage",
+      {
+        clarify: () => { clarified += 1; },
+        openTool: (toolId) => { opened.push(toolId); },
+      },
+    );
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-resize" });
+    expect(opened).toEqual(["image-resize"]);
+    expect(clarified).toBe(0);
+  });
+});
+
+describe("VF-01.7 Image Compressor Hindi command routing — test first", () => {
+  it.each(["इमेज कंप्रेसर", "इमेज कंप्रेसर खोलो", "मुझे इमेज कंप्रेसर चाहिए", "फोटो compress करो"])(
+    "routes a clear Hindi/Hinglish compressor request: %s",
+    (message) => {
+      expect(resolveIntentRoute(message)).toEqual({ kind: "open-tool", toolId: "image-compress" });
+    },
+  );
+
+  it("dispatches a Hindi Image Compressor request through the homepage submit boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission("इमेज कंप्रेसर खोलो", memory, "hindi-image-compressor", {
+      clarify: () => { clarified += 1; },
+      openTool: (toolId) => { opened.push(toolId); },
+    });
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-compress" });
+    expect(opened).toEqual(["image-compress"]);
+    expect(clarified).toBe(0);
+  });
+});
+
+describe("VF-01.7 Hindi homepage tool-label routing — regression matrix", () => {
+  it.each([
+    ["इमेज कंप्रेसर", "image-compress"],
+    ["इमेज कन्वर्टर", "image-convert"],
+    ["इमेज रिसाइजर", "image-resize"],
+    ["PDF मर्जर", "pdf-merge"],
+    ["PDF स्प्लिटर", "pdf-split"],
+    ["QR कोड जनरेटर", "qr-generate"],
+    ["पासवर्ड जनरेटर", "password-generate"],
+    ["यूनिट कन्वर्टर", "unit-convert"],
+    ["टेक्स्ट टूल्स", "text-utilities"],
+    ["फाइल विश्लेषण", "file-analysis"],
+  ])("routes Hindi homepage label %s to %s", (message, toolId) => {
+    expect(resolveIntentRoute(message)).toEqual({ kind: "open-tool", toolId });
+  });
+
+  it("dispatches a Hindi image-converter label through the homepage command boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission("इमेज कन्वर्टर", memory, "hindi-homepage-dispatch", {
+      clarify: () => { clarified += 1; },
+      openTool: (toolId) => { opened.push(toolId); },
+    });
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-convert" });
+    expect(opened).toEqual(["image-convert"]);
+    expect(clarified).toBe(0);
+  });
+});
 describe("VF-01.8 command integration — Test-First routing and safety", () => {
   it("routes a clear image compression command to a tool-opening route only", () => {
     expect(resolveIntentRoute("Please compress image size")).toEqual({ kind: "open-tool", toolId: "image-compress" });
@@ -179,5 +278,221 @@ describe("VF-02.1 targeted context-resolution integration", () => {
   it("explicit previous intent takes precedence over scoped history", () => {
     expect(resolveIntentRoute("aur chhota karo", { previousIntent: "image-resize", scopeId: "conversation-1", history: [{ scopeId: "conversation-1", text: "compress image" }] }))
       .toEqual({ kind: "open-tool", toolId: "image-resize" });
+  });
+});
+
+
+describe("Hindi voice transcript normalization — test first", () => {
+  it.each([
+    "इमेज कंप्रेसर।",
+    "इमेज कंप्रेसर खोलें",
+    "इमेज कंप्रेसर खोलना है",
+    "मुझे इमेज कंप्रेसर खोलना है",
+    "इमेज कंप्रेसर खोलो।",
+    "इमेज कंप्रेसर\u200d खोलो",
+  ])("routes natural Hindi voice transcript '%s' to Image Compressor", (transcript) => {
+    expect(resolveIntentRoute(transcript)).toEqual({ kind: "open-tool", toolId: "image-compress" });
+  });
+
+  it("dispatches a punctuation-ended Hindi voice transcript through the homepage boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarified = 0;
+    const route = handleHomepageCommandSubmission("इमेज कंप्रेसर।", memory, "hindi-voice-punctuation", {
+      clarify: () => { clarified += 1; },
+      openTool: (toolId) => { opened.push(toolId); },
+    });
+    expect(route).toEqual({ kind: "open-tool", toolId: "image-compress" });
+    expect(opened).toEqual(["image-compress"]);
+    expect(clarified).toBe(0);
+  });
+});
+
+
+describe("VF-01.7 Hindi Unit Converter voice routing regression", () => {
+  it.each([
+    "यूनिट कन्वर्टर",
+    "यूनिट कन्वर्टर खोलो",
+    "यूनिट कनवर्टर खोलो",
+    "यूनिट कन्वर्टर खोलें",
+    "मुझे यूनिट कन्वर्टर खोलना है",
+    "यूनिट कन्वर्टर चाहिए",
+    "यूनिट कन्वर्टर खोलो",
+    "यूनिट कन्वर्टर खोल दो",
+    "यूनिट कनवर्टर खोलो",
+    "यूनिट कनवर्टर खोल दो",
+    "इकाई कन्वर्टर खोलो",
+    "unit converter kholo",
+    "unit converter khol do",
+    "unit converter open karo",
+    "maap badlo",
+    "माप बदलने वाला टूल खोलो",
+  ])("routes Hindi Unit Converter transcript '%s'", (transcript) => {
+    expect(resolveIntentRoute(transcript)).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+  });
+
+  it("routes Hindi Unit Converter through the real homepage submission boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarifications = 0;
+    const result = handleHomepageCommandSubmission(
+      "यूनिट कन्वर्टर खोलो",
+      memory,
+      "hindi-unit-converter-voice",
+      { clarify: () => { clarifications += 1; }, openTool: (toolId) => { opened.push(toolId); } },
+    );
+    expect(result).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+    expect(opened).toEqual(["unit-convert"]);
+    expect(clarifications).toBe(0);
+  });
+});
+
+
+describe("VF-01.7 exact kilometer-to-mile homepage dispatch regression", () => {
+  it.each([
+    "किलोमीटर को मील में बदलो",
+    "किलोमीटर से मील में बदलो",
+    "किलोमीटर को माइल में बदलो",
+    "किमी को मील में बदलो",
+  ])("opens Unit Converter through homepage submit and production dispatcher for '%s'", (command) => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarifications = 0;
+    const openUnitConverter = () => { opened.push("openUnitConverter"); };
+    const openers = {
+      "image-compress": () => {},
+      "image-convert": () => {},
+      "image-resize": () => {},
+      "pdf-merge": () => {},
+      "pdf-split": () => {},
+      "qr-generate": () => {},
+      "password-generate": () => {},
+      "unit-convert": openUnitConverter,
+      "text-utilities": () => {},
+      "file-analysis": () => {},
+    };
+
+    const result = handleHomepageCommandSubmission(
+      command,
+      memory,
+      "vf17-kilometer-mile-homepage-dispatch",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => dispatchHomepageTool(toolId, openers),
+      },
+    );
+
+    expect(result).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+    expect(opened).toEqual(["openUnitConverter"]);
+    expect(clarifications).toBe(0);
+    expect(memory.get("vf17-kilometer-mile-homepage-dispatch")?.selectedTool).toBe("unit-convert");
+  });
+});
+
+
+describe("VF-01.7 typed homepage DOM submit — kilometer-to-mile boundary", () => {
+  it.each([
+    "किलोमीटर को मील में बदलो",
+    "  किलोमीटर   को मील में बदलो  ",
+    "किलोमीटर को मील में बदलो।",
+    "किलोमीटर\u200d को मील में बदलो",
+  ])("submits the raw homepage input '%s' and opens Unit Converter", (rawCommand) => {
+    const memory = createShortTermMemory(() => 100);
+    const input = { value: rawCommand };
+    let submitListener: EventListener | undefined;
+    const form = {
+      addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
+        submitListener = listener as EventListener;
+      },
+    };
+    const opened: string[] = [];
+    let clarifications = 0;
+    const openers = {
+      "image-compress": () => {},
+      "image-convert": () => {},
+      "image-resize": () => {},
+      "pdf-merge": () => {},
+      "pdf-split": () => {},
+      "qr-generate": () => {},
+      "password-generate": () => {},
+      "unit-convert": () => { opened.push("unit-convert"); },
+      "text-utilities": () => {},
+      "file-analysis": () => {},
+    };
+
+    bindHomepageCommandSubmit(
+      form as unknown as HTMLFormElement,
+      input,
+      memory,
+      "vf17-typed-unit-converter-dom-submit",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => dispatchHomepageTool(toolId, openers),
+      },
+    );
+
+    const preventDefault = vi.fn();
+    submitListener?.({ preventDefault } as unknown as Event);
+
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(opened).toEqual(["unit-convert"]);
+    expect(clarifications).toBe(0);
+    expect(memory.get("vf17-typed-unit-converter-dom-submit")?.selectedTool).toBe("unit-convert");
+  });
+
+  it("keeps an unrelated typed command on the clarify path and never opens Unit Converter", () => {
+    const memory = createShortTermMemory(() => 100);
+    const input = { value: "आज मौसम अच्छा है" };
+    let submitListener: EventListener | undefined;
+    const form = {
+      addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
+        submitListener = listener as EventListener;
+      },
+    };
+    const opened: string[] = [];
+    let clarifications = 0;
+
+    bindHomepageCommandSubmit(
+      form as unknown as HTMLFormElement,
+      input,
+      memory,
+      "vf17-typed-clarify-boundary",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => { opened.push(toolId); },
+      },
+    );
+
+    submitListener?.({ preventDefault: vi.fn() } as unknown as Event);
+
+    expect(clarifications).toBe(1);
+    expect(opened).toEqual([]);
+    expect(memory.get("vf17-typed-clarify-boundary")).toBeNull();
+  });
+});
+
+
+describe("VF-01.7 Android copied raw phrase — homepage route", () => {
+  it("routes the exact copied phrase 'किलोमीटर को मिल में बदलो' to Unit Converter", () => {
+    expect(resolveIntentRoute("किलोमीटर को मिल में बदलो"))
+      .toEqual({ kind: "open-tool", toolId: "unit-convert" });
+  });
+
+  it("submits the exact copied Android phrase through the homepage boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarifications = 0;
+    const route = handleHomepageCommandSubmission(
+      "किलोमीटर को मिल में बदलो",
+      memory,
+      "android-raw-kilometer-mil",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => { opened.push(toolId); },
+      },
+    );
+    expect(route).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+    expect(opened).toEqual(["unit-convert"]);
+    expect(clarifications).toBe(0);
   });
 });

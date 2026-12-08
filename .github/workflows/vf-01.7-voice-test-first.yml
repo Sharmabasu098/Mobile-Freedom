@@ -1,0 +1,46 @@
+name: VF-01.7 Voice Input Output Test-First
+on:
+  push:
+    branches:
+      - vf-01.7-rewrite-test-first
+      - vf-01.7-voice-input-output-test-first
+      - vf-01.7-english-action-test-first
+      # Isolated English action-phrase regression verification.
+      # Re-run targeted suite after action resolver boundary fix.
+      # Include all ten tool targets in the acceptance matrix.
+    paths:
+      - src/tools/intelligence/voiceBrowserAdapter.test.ts
+      - src/tools/intelligence/voiceBrowserAdapter.ts
+      - src/tools/intelligence/voiceHomepageController.test.ts
+      - src/tools/intelligence/voiceHomepageSafetyAndOutput.test.ts
+      - src/tools/intelligence/voiceHomepageController.ts
+      - src/tools/intelligence/voiceHomepageEndToEnd.test.ts
+      - src/tools/intelligence/voiceUnitConverterBrowserFlow.test.ts
+      - src/tools/intelligence/voiceSpeechRecognitionIntegration.test.ts
+      - src/tools/intelligence/hindiVoiceAndroidRegression.test.ts
+      - src/tools/intelligence/intentEngine.test.ts
+      - src/tools/intelligence/hindiVoiceTranscriptRouting.test.ts
+      - src/tools/intelligence/intentIntegration.test.ts
+      - src/tools/intelligence/homepageCommandBoundary.test.ts
+      - src/tools/intelligence/homepageCommandBoundary.ts
+      - src/tools/intelligence/intentEngine.ts
+      - src/main.ts
+      - src/style.css
+      - .github/workflows/vf-01.7-voice-test-first.yml
+permissions:
+  contents: read
+jobs:
+  targeted-voice-red:
+    name: VF17 Targeted Test-First Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run VF17 acceptance tests
+        run: npx vitest run --reporter=verbose src/tools/intelligence/voiceHomepageEndToEnd.test.ts src/tools/intelligence/voiceUnitConverterBrowserFlow.test.ts src/tools/intelligence/voiceSpeechRecognitionIntegration.test.ts src/tools/intelligence/hindiVoiceAndroidRegression.test.ts src/tools/intelligence/intentEngine.test.ts src/tools/intelligence/hindiVoiceTranscriptRouting.test.ts src/tools/intelligence/intentIntegration.test.ts src/tools/intelligence/homepageCommandBoundary.test.ts src/tools/intelligence/voiceBrowserAdapter.test.ts src/tools/intelligence/voiceHomepageController.test.ts src/tools/intelligence/voiceHomepageSafetyAndOutput.test.ts
+      - name: Verify TypeScript and production build
+        run: npm run build
