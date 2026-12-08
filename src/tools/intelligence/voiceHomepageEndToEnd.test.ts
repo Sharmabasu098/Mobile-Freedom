@@ -112,4 +112,23 @@ describe("VF-01.7 complete voice-to-tool homepage regression", () => {
     expect(result.clarified).not.toHaveBeenCalled();
   });
 
+
+  it.each([
+    ["पीडीएफ के पेज अलग करो", "pdf-split"],
+    ["मजबूत पासवर्ड बनाओ", "password-generate"],
+    ["किलोमीटर को मील में बदलो", "unit-convert"],
+    ["पीडीएफ जोड़ दो", "pdf-merge"],
+  ] as const)(
+    "routes the exact Android-failed Hindi transcript '%s' through voice confirmation and homepage dispatch",
+    (transcript, expectedTool) => {
+      const result = runVoiceCommand(transcript);
+      expect(result.input.value).toBe(transcript);
+      expect(result.openedBeforeConfirm).toEqual([]);
+      expect(result.voice.confirmTranscript()).toBe(true);
+      expect(result.opened).toEqual([expectedTool]);
+      expect(result.clarified).not.toHaveBeenCalled();
+      expect(result.memory.get(result.scope)?.selectedTool).toBe(expectedTool);
+    },
+  );
+
 });
