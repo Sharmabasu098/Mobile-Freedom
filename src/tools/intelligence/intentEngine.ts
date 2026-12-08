@@ -20,11 +20,11 @@ const intentRules: IntentRule[] = [
   { intent: "image-compress", tool: "Image Compressor", terms: ["compress image", "image compression", "photo compress", "फोटो compress", "फोटो का size कम", "फोटो छोटी", "इमेज छोटी", "छवि छोटी", "image size कम", "image ka size kam", "इमेज कंप्रेसर खोलो", "इमेज कंप्रेसर खोल दो", "मुझे इमेज कंप्रेसर चाहिए", "image compress kar do", "photo ko compress kar do", "फोटो को compress कर दो"] },
   { intent: "image-convert", tool: "Image Converter", terms: ["convert image", "image format", "jpg to png", "png to jpg", "फोटो format", "इमेज convert", "फोटो का format बदल"] },
   { intent: "image-resize", tool: "Image Resizer", terms: ["resize image", "resize photo", "resize this photo", "image ko resize", "image ko resize kar", "image resize kar do", "image resize karo", "photo ko resize", "photo resize kar do", "image dimensions", "photo resize", "फोटो resize", "फोटो का आकार बदल", "इमेज resize", "फोटो का size बदल", "image ko chhota", "image ko chota", "photo ko chhota", "photo ko chota", "इस फोटो को छोटा करना है", "इमेज रीसाइजर", "मुझे इमेज रीसाइजर चाहिए", "इमेज रीसाइजर खोलो", "इमेज रिसाइजर", "मुझे इमेज रिसाइजर चाहिए", "इमेज रिसाइजर खोलो", "इमेज रिसाइज़र", "इमेज रिसाइज़र खोलो", "इमेज रिजाइजर खोलो", "इमेज रिजाइज़र खोलो", "मुझे इमेज रिजाइजर चाहिए", "image resizer kholo", "image resizer khol do", "image resizer खोलो", "image resizer खोल दो"] },
-  { intent: "pdf-merge", tool: "PDF Merger", terms: ["merge pdf", "combine pdf", "join pdf", "pdf merge", "pdf merge कर", "pdf merge kar", "pdf ek saath", "pdf ek sath", "pdf एक साथ", "pdf जोड़", "pdf जोड़", "pdf मिलाकर", "दो pdf मिला दो", "दो पीडीएफ मिला दो", "दो pdf जोड़", "दो pdf मिला", "दो pdf files जोड़", "दो pdf file जोड़", "do pdf combine", "do pdf files jod"] },
-  { intent: "pdf-split", tool: "PDF Splitter", terms: ["split pdf", "separate pdf", "pdf अलग", "pdf के पेज अलग", "pdf पेज अलग", "pdf बांट", "pdf बाँट", "pdf split", "pdf splitter खोलो", "pdf splitter खोल दो"] },
+  { intent: "pdf-merge", tool: "PDF Merger", terms: ["merge pdf", "combine pdf", "join pdf", "pdf merge", "pdf merge कर", "pdf merge kar", "pdf ek saath", "pdf ek sath", "pdf एक साथ", "pdf जोड़", "pdf जोड़", "pdf मिलाकर", "pdf मिला दो", "पीडीएफ मिला दो", "दो pdf मिला दो", "दो पीडीएफ मिला दो", "दो pdf जोड़", "दो pdf मिला", "दो pdf files जोड़", "दो pdf file जोड़", "do pdf combine", "do pdf files jod"] },
+  { intent: "pdf-split", tool: "PDF Splitter", terms: ["split pdf", "separate pdf", "pdf अलग", "pdf के पेज अलग", "pdf पेज अलग", "pdf के पेज अलग करो", "pdf पेज अलग करो", "pdf बांट", "pdf बाँट", "pdf split", "pdf splitter खोलो", "pdf splitter खोल दो"] },
   { intent: "qr-generate", tool: "QR Code Generator", terms: ["qr code", "क्यूआर कोड", "qr बनाना", "qr generate", "qr code बना"] },
-  { intent: "password-generate", tool: "Password Generator", terms: ["generate password", "strong password", "password बनाना", "पासवर्ड बनाना", "पासवर्ड बनाओ", "मजबूत पासवर्ड", "पासवर्ड तैयार करो", "पासवर्ड बना दो", "पासवर्ड generate"] },
-  { intent: "unit-convert", tool: "Unit Converter", terms: ["convert units", "unit converter", "unit converter kholo", "unit converter khol do", "unit converter open karo", "units convert", "convert units please", "measure convert", "maap badlo", "maap ko badlo", "kilometer se mile", "मीटर से फीट", "मीटर को फीट में बदल", "किलोमीटर से मील", "किलोमीटर को मील में बदल", "kg to", "cm to", "inch to", "यूनिट कन्वर्टर", "यूनिट कन्वर्टर खोलो", "यूनिट कन्वर्टर खोल दो", "यूनिट कन्वर्टर खोलें", "यूनिट कनवर्टर", "यूनिट कनवर्टर खोलो", "यूनिट कनवर्टर खोल दो", "इकाई कन्वर्टर", "इकाई कन्वर्टर खोलो", "माप बदलने वाला टूल", "माप बदलने वाला टूल खोलो", "माप की इकाई बदलो"] },
+  { intent: "password-generate", tool: "Password Generator", terms: ["generate password", "strong password", "password बनाना", "पासवर्ड बनाना", "पासवर्ड बनाओ", "मजबूत पासवर्ड", "पासवर्ड मजबूत बनाओ", "पासवर्ड तैयार करो", "पासवर्ड बना दो", "पासवर्ड generate"] },
+  { intent: "unit-convert", tool: "Unit Converter", terms: ["convert units", "unit converter", "unit converter kholo", "unit converter khol do", "unit converter open karo", "units convert", "convert units please", "measure convert", "maap badlo", "maap ko badlo", "kilometer se mile", "मीटर से फीट", "मीटर को फीट में बदल", "किलोमीटर से मील", "किलोमीटर को मील में बदल", "किमी को मील में बदल", "किलोमीटर को माइल में बदल", "kg to", "cm to", "inch to", "यूनिट कन्वर्टर", "यूनिट कन्वर्टर खोलो", "यूनिट कन्वर्टर खोल दो", "यूनिट कन्वर्टर खोलें", "यूनिट कनवर्टर", "यूनिट कनवर्टर खोलो", "यूनिट कनवर्टर खोल दो", "इकाई कन्वर्टर", "इकाई कन्वर्टर खोलो", "माप बदलने वाला टूल", "माप बदलने वाला टूल खोलो", "माप की इकाई बदलो"] },
   { intent: "text-utilities", tool: "Text Utilities", terms: ["word count", "character count", "uppercase", "lowercase", "text format", "शब्द गिनना", "अक्षर गिनना", "text बदलना"] },
   { intent: "file-analysis", tool: "File Analysis", terms: ["storage कम है", "storage कम हो गई", "space कम है", "disk space कम", "file analysis", "large files", "duplicate files", "duplicate photos", "फाइल बड़ी", "जगह खाली करना", "स्टोरेज कम", "फोन की storage", "फोन में जगह कम", "phone storage full", "storage full", "phone memory full", "phone me storage kam", "mere phone me storage kam", "phone mein storage kam", "mere phone mein storage kam", "storage kam hai", "storage kam ho gaya", "storage kam ho gayi"] },
 ];
@@ -41,15 +41,18 @@ function normalizeIntentInput(input: string): string {
 
 function normalizeToolVocabulary(text: string): string {
   return text
-    .replace(/पीडीएफ/gu, "pdf")
+    // Hindi speech engines may segment or shorten the spoken PDF acronym.
+    // Normalize only complete acronym spellings, not arbitrary Hindi words.
+    .replace(/पी\s*डी\s*एफ/gu, "pdf")
+    .replace(/पी\s*एफ/gu, "pdf")
     .replace(/(?:कंप्रेशर|कम्प्रेशर|कम्प्रेसर)/gu, "कंप्रेसर")
     .replace(/(?:जेनरेटर|जेनेरेटर)/gu, "जनरेटर")
     .replace(/कनवर्टर/gu, "कन्वर्टर")
-    // Speech transcription may omit the long-vowel mark in "यूनिट".
-    // Normalize it only in the Unit Converter phrase, not across Hindi text.
-    .replace(/युनिट(?=\s+कन्वर्टर)/gu, "यूनिट");
+    // Speech transcription variants for common unit names.
+    .replace(/युनिट(?=\s+कन्वर्टर)/gu, "यूनिट")
+    .replace(/\bकिमी\b/gu, "किलोमीटर")
+    .replace(/माइल/gu, "मील");
 }
-
 function resolveToolCommandAlias(text: string): IntelligenceIntent | undefined {
   const candidates = new Set([text]);
   const withoutPolitePrefix = text.replace(/^(?:कृपया\s+|मुझे\s+|जरा\s+|ज़रा\s+|please\s+|can you\s+)/u, "").trim();
