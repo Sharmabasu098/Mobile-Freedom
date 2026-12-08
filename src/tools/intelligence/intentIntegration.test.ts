@@ -388,3 +388,85 @@ describe("VF-01.7 exact kilometer-to-mile homepage dispatch regression", () => {
     expect(memory.get("vf17-kilometer-mile-homepage-dispatch")?.selectedTool).toBe("unit-convert");
   });
 });
+
+
+describe("VF-01.7 typed homepage DOM submit — kilometer-to-mile boundary", () => {
+  it.each([
+    "किलोमीटर को मील में बदलो",
+    "  किलोमीटर   को मील में बदलो  ",
+    "किलोमीटर को मील में बदलो।",
+    "किलोमीटर\\u200d को मील में बदलो",
+  ])("submits the raw homepage input '%s' and opens Unit Converter", (rawCommand) => {
+    const memory = createShortTermMemory(() => 100);
+    const input = { value: rawCommand };
+    let submitListener: EventListener | undefined;
+    const form = {
+      addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
+        submitListener = listener as EventListener;
+      },
+    };
+    const opened: string[] = [];
+    let clarifications = 0;
+    const openers = {
+      "image-compress": () => {},
+      "image-convert": () => {},
+      "image-resize": () => {},
+      "pdf-merge": () => {},
+      "pdf-split": () => {},
+      "qr-generate": () => {},
+      "password-generate": () => {},
+      "unit-convert": () => { opened.push("unit-convert"); },
+      "text-utilities": () => {},
+      "file-analysis": () => {},
+    };
+
+    bindHomepageCommandSubmit(
+      form as unknown as HTMLFormElement,
+      input,
+      memory,
+      "vf17-typed-unit-converter-dom-submit",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => dispatchHomepageTool(toolId, openers),
+      },
+    );
+
+    const preventDefault = vi.fn();
+    submitListener?.({ preventDefault } as unknown as Event);
+
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(opened).toEqual(["unit-convert"]);
+    expect(clarifications).toBe(0);
+    expect(memory.get("vf17-typed-unit-converter-dom-submit")?.selectedTool).toBe("unit-convert");
+  });
+
+  it("keeps an unrelated typed command on the clarify path and never opens Unit Converter", () => {
+    const memory = createShortTermMemory(() => 100);
+    const input = { value: "आज मौसम अच्छा है" };
+    let submitListener: EventListener | undefined;
+    const form = {
+      addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
+        submitListener = listener as EventListener;
+      },
+    };
+    const opened: string[] = [];
+    let clarifications = 0;
+
+    bindHomepageCommandSubmit(
+      form as unknown as HTMLFormElement,
+      input,
+      memory,
+      "vf17-typed-clarify-boundary",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => { opened.push(toolId); },
+      },
+    );
+
+    submitListener?.({ preventDefault: vi.fn() } as unknown as Event);
+
+    expect(clarifications).toBe(1);
+    expect(opened).toEqual([]);
+    expect(memory.get("vf17-typed-clarify-boundary")).toBeNull();
+  });
+});
