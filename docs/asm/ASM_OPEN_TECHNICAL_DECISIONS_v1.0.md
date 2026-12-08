@@ -20,16 +20,46 @@
 | Prediction method | Robust Median Daily Growth from adjacent snapshot pairs using actual elapsed time; median rate projects from latest usage | Locked M12.4 acceptance contract |
 | Prediction horizons | 7, 14, or 30 days only; maximum 30 days | Locked M12.4 acceptance contract; ASM-32 |
 | Capacity behavior | Do not predict capacity; withhold free-space forecast if capacity stability cannot be established. This does not automatically withhold a valid used-storage estimate. | Locked M12.4 acceptance contract; ASM-33 |
+| OTD-01 consent contract | Approved disclosure copy; five consent-record fields; explicit GRANTED/DECLINED/WITHDRAWN states with initial NOT_GRANTED; fail-closed missing/corrupt/unreadable record; consent remains separate from active monitoring and Pause/Stop. | Owner approval on 2026-12-08; ASM-02, ASM-05, ASM-39 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
 ## 2. Open decisions requiring owner review
 
+OTD-01 has been resolved and moved to the approved-decision record in Section 1. The remaining open decisions are OTD-02–OTD-10.
+
 ### OTD-01 — Consent disclosure and consent record contract
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved exactly as proposed by the owner.
 - **Related criteria:** ASM-02, ASM-05, ASM-39.
-- **Open:** Exact user-facing disclosure copy; required consent metadata (for example, whether a disclosure/version identifier and decision timestamp are required); representation of granted, declined, and withdrawn decisions.
-- **Must preserve:** Explicit informed user action; local-only scope; supported OS storage metrics only; no access to other apps' private files; consent remains distinct from active monitoring.
-- **Do not assume:** New metadata fields or consent wording without owner review.
+- **Approved disclosure copy:**
+
+  > **Automatic Storage Monitoring**
+  >
+  > यह सुविधा आपके Android डिवाइस की उपलब्ध storage जानकारी और उसके बदलावों को समझने के लिए supported system storage metrics एकत्र करेगी।
+  >
+  > - डेटा केवल इसी डिवाइस पर स्थानीय रूप से सुरक्षित रहेगा।
+  > - कोई cloud upload या synchronization नहीं होगा।
+  > - दूसरे apps की private files या उनके content को access नहीं किया जाएगा।
+  > - Monitoring को आप नियंत्रित कर सकेंगे और अपनी सहमति वापस ले सकेंगे।
+  > - Consent देने से पहले कोई automatic monitoring या snapshot collection शुरू नहीं होगा।
+
+- **Approved consent-record fields:**
+  - `consentStatus`: `GRANTED`, `DECLINED`, `WITHDRAWN`; initial/missing state is `NOT_GRANTED`.
+  - `disclosureVersion`: identifies the disclosure version accepted or declined.
+  - `decisionTimestamp`: timestamp of the user's decision.
+  - `scope`: approved device-wide supported OS storage metrics only.
+  - `recordVersion`: consent-record format version.
+- **Approved state rules:**
+  - Initial state is `NOT_GRANTED`.
+  - Only an explicit affirmative user action may set `GRANTED`.
+  - An explicit refusal sets `DECLINED`; later withdrawal sets `WITHDRAWN`.
+  - Missing, corrupt, or unreadable consent record fails closed; monitoring is not permitted.
+  - Consent may be restored after app restart, but this alone must never reactivate monitoring or override Pause/Stop state.
+- **Contract boundary:** Consent is separate from effective monitoring/runtime/scheduler state. Local-only storage and the stated access limitations remain mandatory.
+- **Implementation note:** The field names above are the approved contract names; they do not claim that a native schema or implementation already exists.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-08.
 
 ### OTD-02 — Definition of “setup complete”
 - **Related criteria:** ASM-04, ASM-15.
@@ -122,7 +152,8 @@ Execution sequence remains:
 - ASM-05 full-matrix wording: **aligned to Restart and User Control title**.
 - ASM-31 minimum prediction history: **aligned to locked M12.4 7-snapshot / 7-day contract**.
 - ASM-33 capacity behavior: **aligned to locked M12.4 free-space forecast rule**.
-- Open technical decisions: **OTD-01–OTD-10 recorded; owner resolution pending**.
+- OTD-01: **OWNER APPROVED** (disclosure, five record fields, consent states, fail-closed rule, separation from monitoring state).
+- Open technical decisions: **OTD-02–OTD-10 pending owner resolution**.
 - Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
 - Executable assertions: **not written**.
 - Tests run / RED-GREEN evidence: **none**.
@@ -130,4 +161,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** REVIEW BASELINE — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01 APPROVED; OTD-02–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
