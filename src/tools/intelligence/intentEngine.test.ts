@@ -309,6 +309,15 @@ describe("VF-01.7 full spoken Hindi/Hinglish command acceptance matrix", () => {
 
 
 describe("VF-01.7 Hindi Unit Converter orthographic voice variants", () => {
+  it("routes the exact Android kilometer-to-mile command through a deterministic alias", () => {
+    for (const phrase of ["किलोमीटर को मील में बदलो", "किलोमीटर से मील में बदलो", "किलोमीटर को माइल में बदलो", "किमी को मील में बदलो"]) {
+      const result = understandIntent(phrase);
+      expect(result.intent, phrase).toBe("unit-convert");
+      expect(result.suggestedTool, phrase).toBe("Unit Converter");
+      expect(result.needsClarification, phrase).toBe(false);
+    }
+  });
+
   it("routes यूनिट and युनिट spelling variants without changing unrelated Hindi words", () => {
     for (const phrase of [
       "यूनिट कन्वर्टर खोलो",
