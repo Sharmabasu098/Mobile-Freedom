@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveIntentRoute, resolveHomepageCommand, handleHomepageCommandSubmission } from "./intentIntegration";
-import { dispatchHomepageTool } from "./homepageCommandBoundary";
+import { bindHomepageCommandSubmit, dispatchHomepageTool } from "./homepageCommandBoundary";
 import { createShortTermMemory } from "./shortTermMemory";
 
 describe("Mobile Freedom natural-language foundation — tool intent and safe route", () => {
@@ -395,7 +395,7 @@ describe("VF-01.7 typed homepage DOM submit — kilometer-to-mile boundary", () 
     "किलोमीटर को मील में बदलो",
     "  किलोमीटर   को मील में बदलो  ",
     "किलोमीटर को मील में बदलो।",
-    "किलोमीटर\\u200d को मील में बदलो",
+    "किलोमीटर\u200d को मील में बदलो",
   ])("submits the raw homepage input '%s' and opens Unit Converter", (rawCommand) => {
     const memory = createShortTermMemory(() => 100);
     const input = { value: rawCommand };
