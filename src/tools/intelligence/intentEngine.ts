@@ -51,6 +51,9 @@ function normalizeToolVocabulary(text: string): string {
     // Speech transcription variants for common unit names.
     .replace(/युनिट(?=\s+कन्वर्टर)/gu, "यूनिट")
     .replace(/\bकिमी\b/gu, "किलोमीटर")
+    // Android Hindi transcription may write "मिल" for the distance unit "मील".
+    // Restrict correction to the explicit kilometer-to-mil conversion phrase.
+    .replace(/किलोमीटर\\s+को\\s+मिल(?=\\s+में\\s+बदल)/gu, "किलोमीटर को मील")
     .replace(/माइल/gu, "मील");
 }
 function resolveToolCommandAlias(text: string): IntelligenceIntent | undefined {
