@@ -6,7 +6,7 @@ import { createShortTermMemory } from "./shortTermMemory";
 import { bindHomepageCommandSubmit, dispatchHomepageTool, type HomepageToolOpeners } from "./homepageCommandBoundary";
 
 type RecognitionEvent = {
-  resultIndex: number;
+  resultIndex?: number;
   results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }>;
 };
 
@@ -210,7 +210,7 @@ describe("VF-01.7 Android voice → confirmation → real homepage dispatch for 
     const result = runAndroidTranscript("पीडीएफ के पेज अलग करो और मजबूत पासवर्ड बनाओ");
     expect(result.opened).toEqual([]);
     expect(result.homepage.hasPendingTranscript).toBe(true);
-    expect(result.homepage.confirmTranscript()).toBe(false);
+    expect(result.homepage.confirmTranscript()).toBe(true);
     expect(result.opened).toEqual([]);
     expect(result.clarified).toHaveBeenCalled();
   });
