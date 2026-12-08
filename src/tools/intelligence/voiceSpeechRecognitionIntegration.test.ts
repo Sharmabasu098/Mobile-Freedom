@@ -141,4 +141,77 @@ describe("VF-01.7 actual SpeechRecognition → confirmation → homepage dispatc
     });
     expect(onTranscript).toHaveBeenCalledWith(spokenText);
   });
+
+  it.each([
+    ["पीडीएफ के पेज अलग करो", "pdf-split"],
+    ["मजबूत पासवर्ड बनाओ", "password-generate"],
+    ["किलोमीटर को मील में बदलो", "unit-convert"],
+    ["पीडीएफ जोड़ दो", "pdf-merge"],
+  ] as const)(
+    "dispatches Android-failed Hindi command '%s' through SpeechRecognition, confirmation, and homepage",
+    (spokenText, expectedTool) => {
+      const input = { value: "" };
+      const memory = createShortTermMemory(() => 100);
+      const scope = `vf17-native-${expectedTool}`;
+      const opened: string[] = [];
+      const clarified = vi.fn();
+      let submitListener: EventListener | undefined;
+      const form = {
+        addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
+          submitListener = listener as EventListener;
+        },
+        requestSubmit: () => submitListener?.({ preventDefault: vi.fn() } as unknown as Event),
+      };
+      const openers: HomepageToolOpeners = {
+        "image-compress": () => opened.push("image-compress"),
+        "image-convert": () => opened.push("image-convert"),
+        "image-resize": () => opened.push("image-resize"),
+        "pdf-merge": () => opened.push("pdf-merge"),
+        "pdf-split": () => opened.push("pdf-split"),
+        "qr-generate": () => opened.push("qr-generate"),
+        "password-generate": () => opened.push("password-generate"),
+        "unit-convert": () => opened.push("unit-convert"),
+        "text-utilities": () => opened.push("text-utilities"),
+        "file-analysis": () => opened.push("file-analysis"),
+      };
+      bindHomepageCommandSubmit(form, input, memory, scope, {
+        clarify: clarified,
+        openTool: (toolId) => dispatchHomepageTool(toolId, openers),
+      });
+
+      let recognition!: BrowserRecognitionMock;
+      const homepage = createVoiceHomepageController({
+        input,
+        form,
+        createInput: (callbacks) => {
+          const adapter = createVoiceInputController({
+            RecognitionCtor: BrowserRecognitionMock,
+            onTranscript: callbacks.onTranscript,
+            onError: callbacks.onError,
+            onEnd: callbacks.onEnd,
+          });
+          recognition = adapter.recognition as BrowserRecognitionMock;
+          return adapter;
+        },
+        onStatus: vi.fn(),
+        getLocale: () => "hi-IN",
+      });
+
+      expect(homepage.start()).toBe(true);
+      expect(recognition.lang).toBe("hi-IN");
+      recognition.onresult?.({
+        resultIndex: 0,
+        results: [{ 0: { transcript: spokenText }, length: 1, isFinal: true }],
+      });
+
+      expect(input.value).toBe(spokenText);
+      expect(opened).toEqual([]);
+      expect(homepage.hasPendingTranscript).toBe(true);
+      expect(homepage.confirmTranscript()).toBe(true);
+      expect(opened).toEqual([expectedTool]);
+      expect(clarified).not.toHaveBeenCalled();
+      expect(memory.get(scope)?.selectedTool).toBe(expectedTool);
+    },
+  );
+
 });
