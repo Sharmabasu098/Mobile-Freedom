@@ -470,3 +470,29 @@ describe("VF-01.7 typed homepage DOM submit — kilometer-to-mile boundary", () 
     expect(memory.get("vf17-typed-clarify-boundary")).toBeNull();
   });
 });
+
+
+describe("VF-01.7 Android copied raw phrase — homepage route", () => {
+  it("routes the exact copied phrase 'किलोमीटर को मिल में बदलो' to Unit Converter", () => {
+    expect(resolveIntentRoute("किलोमीटर को मिल में बदलो"))
+      .toEqual({ kind: "open-tool", toolId: "unit-convert" });
+  });
+
+  it("submits the exact copied Android phrase through the homepage boundary", () => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarifications = 0;
+    const route = handleHomepageCommandSubmission(
+      "किलोमीटर को मिल में बदलो",
+      memory,
+      "android-raw-kilometer-mil",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => { opened.push(toolId); },
+      },
+    );
+    expect(route).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+    expect(opened).toEqual(["unit-convert"]);
+    expect(clarifications).toBe(0);
+  });
+});
