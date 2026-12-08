@@ -24,10 +24,6 @@
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
-## 2. Open decisions requiring owner review
-
-OTD-01 has been resolved and moved to the approved-decision record in Section 1. The remaining open decisions are OTD-02–OTD-10.
-
 ### OTD-01 — Consent disclosure and consent record contract
 <badge color="success">OWNER APPROVED</badge>
 
@@ -60,6 +56,10 @@ OTD-01 has been resolved and moved to the approved-decision record in Section 1.
 - **Contract boundary:** Consent is separate from effective monitoring/runtime/scheduler state. Local-only storage and the stated access limitations remain mandatory.
 - **Implementation note:** The field names above are the approved contract names; they do not claim that a native schema or implementation already exists.
 - **Owner approval:** Explicit approval received in conversation on 2026-12-08.
+
+## 2. Open decisions requiring owner review
+
+OTD-01 has been resolved and moved to the approved-decision record in Section 1. The remaining open decisions are OTD-02–OTD-10.
 
 ### OTD-02 — Definition of “setup complete”
 - **Related criteria:** ASM-04, ASM-15.
