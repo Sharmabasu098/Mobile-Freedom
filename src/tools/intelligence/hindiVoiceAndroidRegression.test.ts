@@ -164,7 +164,7 @@ describe("VF-01.7 Android Hindi voice regression matrix — RED before implement
     "मजबूत बनाओ",
     "मील में बदलो",
     "जोड़ दो",
-    "पीएफ के पेज अलग करो और मजबूत पासवर्ड बनाओ",
+    "पीडीएफ के पेज अलग करो और मजबूत पासवर्ड बनाओ",
   ])(
     "fails closed for incomplete or multi-intent phrase '%s'",
     (transcript) => {
