@@ -1,0 +1,133 @@
+# ASM — Open Technical Decisions Register v1.0
+
+**Status:** OWNER DECISIONS REQUIRED — REVIEW REGISTER ONLY  
+**Branch:** `asm-test-preparation-v1.4`  
+**Related baseline:** ASM Test Matrix v1.4 (46 IDs / seven groups); reconstructed acceptance draft; ASM Snapshot & Test Execution Plan v1.0  
+**Purpose:** Record unresolved implementation contracts without silently choosing values or changing locked acceptance decisions.
+
+> This register separates decisions already locked elsewhere from details that remain open. It is not implementation authorization, does not replace the original full ASM v1.4 wording, and does not claim test evidence.
+
+## 1. Decisions already locked — do not reopen here
+
+| Area | Locked contract | Source / coverage |
+|---|---|---|
+| Snapshot deletion | “Snapshot केवल उपयोगकर्ता के निर्देश पर Delete होंगे” | DEC-01; ASM-27 |
+| Database recovery | Non-destructive recovery; no silent clearing of recoverable data | DEC-02; ASM-25–26 |
+| WebView trust boundary | HTTPS exact-origin allowlist | DEC-03; ASM-40–42 |
+| Force-stop | Actual status after force-stop and explicit user Resume | DEC-04; ASM-19–20 |
+| Prediction provenance | Prediction uses automatic snapshots only | DEC-05; ASM-30–31, ASM-33 |
+| Prediction minimum history | 7 valid, unique snapshots spanning at least 7 days | Locked M12.4 acceptance contract; ASM-31 |
+| Prediction method | Robust Median Daily Growth from adjacent snapshot pairs using actual elapsed time; median rate projects from latest usage | Locked M12.4 acceptance contract |
+| Prediction horizons | 7, 14, or 30 days only; maximum 30 days | Locked M12.4 acceptance contract; ASM-32 |
+| Capacity behavior | Do not predict capacity; withhold free-space forecast if capacity stability cannot be established. This does not automatically withhold a valid used-storage estimate. | Locked M12.4 acceptance contract; ASM-33 |
+
+The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
+
+## 2. Open decisions requiring owner review
+
+### OTD-01 — Consent disclosure and consent record contract
+- **Related criteria:** ASM-02, ASM-05, ASM-39.
+- **Open:** Exact user-facing disclosure copy; required consent metadata (for example, whether a disclosure/version identifier and decision timestamp are required); representation of granted, declined, and withdrawn decisions.
+- **Must preserve:** Explicit informed user action; local-only scope; supported OS storage metrics only; no access to other apps' private files; consent remains distinct from active monitoring.
+- **Do not assume:** New metadata fields or consent wording without owner review.
+
+### OTD-02 — Definition of “setup complete”
+- **Related criteria:** ASM-04, ASM-15.
+- **Open:** Exact prerequisites and completion signal that gate initial collection and scheduling.
+- **Must preserve:** Consent alone is insufficient if setup is incomplete; setup alone is insufficient without consent; missing/unreadable prerequisite state fails closed.
+- **Do not assume:** A permission, onboarding step, or configuration flag is required unless the Android design establishes it.
+
+### OTD-03 — Native automatic snapshot provenance and Room schema
+- **Related criteria:** ASM-22, ASM-30, ASM-31, ASM-33, ASM-45.
+- **Open:** Exact automatic provenance enum/value; Room entity/schema and migration representation; required snapshot fields; how provenance is preserved through retrieval and WebView serialization.
+- **Must preserve:** User-provided and browser-derived records are never relabelled automatic; missing/unknown provenance is ineligible for prediction; only genuine native automatic snapshots count toward the locked 7-snapshot/7-day prediction gate.
+- **Do not assume:** A string literal, schema version, or migration strategy before the native data model is reviewed.
+
+### OTD-04 — WorkManager identity and scheduling policy
+- **Related criteria:** ASM-13–ASM-20, ASM-35–ASM-36.
+- **Open:** Unique-work name; periodic interval/flex configuration; unique-work policy; constraints; retry/backoff; cancellation/replacement semantics; reconciliation of consent, pause, stop, force-stop, and OS scheduler state.
+- **Must preserve:** Daily periodic scheduling is approximate and may be delayed; no exact clock-time promise; workers re-check current consent and effective monitoring state at execution.
+- **Do not assume:** A KEEP/REPLACE policy, retry duration, or constraint set without implementation review.
+
+### OTD-05 — Pause race and safe execution boundary
+- **Related criteria:** ASM-16, ASM-35.
+- **Open:** The precise synchronization/transaction boundary when Pause occurs after a worker starts but before collection or snapshot persistence completes.
+- **Must preserve:** Once Pause is effective, no subsequent collection may be accepted and no snapshot may be persisted while paused; existing history remains unchanged.
+- **Owner decision needed:** Define whether an in-flight platform metric read is allowed to finish but discarded, or must be cancelled where safely possible; define the final state check immediately before persistence.
+- **Do not assume:** Cancellation of an OS API call is always possible.
+
+### OTD-06 — Trend history and deterministic ordering rules
+- **Related criteria:** ASM-24, ASM-29.
+- **Open:** Minimum history required for a trend result; behavior for invalid records (exclude individually versus reject the sequence); equal-timestamp tie-break rule; treatment of duplicate timestamps and out-of-order input.
+- **Must preserve:** Valid chronological history, deterministic results, and explicit insufficient/unavailable states.
+- **Important distinction:** M12.4's 7 snapshots over 7 days is the locked prediction gate; do not automatically reuse it as the trend minimum without approval.
+
+### OTD-07 — WebView origin allowlist and bridge contract
+- **Related criteria:** ASM-40–ASM-42, ASM-44.
+- **Open:** Exact approved HTTPS origins (scheme/host/port); whether a separate development-only origin is permitted; exact bridge object and read-only method names; request/response payload schema and versioning; error response contract; main-frame/subframe and redirect handling.
+- **Must preserve:** Exact-origin matching; no wildcard/lookalike acceptance; only minimal dashboard-required read-only status/history/summary; no file, database mutation, scheduler-control, or arbitrary native capability.
+- **Do not assume:** Production/preview domains, bridge technology, method names, or payload fields.
+
+### OTD-08 — Dashboard freshness and cache policy
+- **Related criteria:** ASM-28, ASM-34, ASM-45.
+- **Open:** Maximum permitted data age, timestamp semantics for freshness, cache invalidation rules, stale/offline labels, and behavior when native source cannot be reached.
+- **Must preserve:** The UI must not present stale data as current or silently reconcile a native/UI mismatch.
+- **Do not assume:** A 5-minute, 1-hour, or 24-hour freshness window without owner approval.
+
+### OTD-09 — User-directed snapshot deletion confirmation and scope
+- **Related criteria:** ASM-27, ASM-39.
+- **Open:** Exact confirmation wording; what selectable deletion scope means (single snapshot, selected snapshots, or all history); whether a second confirmation is required for broad deletion.
+- **Must preserve:** DEC-01 — deletion only on user direction; cancel/dismiss leaves data unchanged; pause, stop, restart, migration, and recovery do not delete snapshots.
+- **Do not assume:** A deletion scope or UI flow not present in the approved design.
+
+### OTD-10 — Android project and device-test infrastructure
+- **Related criteria:** ASM-06–ASM-27, ASM-35–ASM-46.
+- **Open:** Actual Android module/project path; Gradle configuration; supported Android API range; available emulator/physical-device matrix; instrumentation test setup; Room migration/fault-test setup; WebView runtime security test setup.
+- **Must preserve:** Web/Vitest mocks cannot establish Android API, WorkManager, Room, force-stop, or actual WebView runtime PASS.
+- **Next check:** Re-inspect the live branch before native implementation; earlier branch-tree inspection did not find Kotlin/Gradle/Room/WorkManager implementation files.
+
+## 3. Cross-criterion consistency notes
+
+1. **ASM-05:** The full reconstructed matrix now follows the GitHub placeholder title and separate ASM-01–05 reconstructed draft: consent state survives process restart and remains user-controllable. It distinguishes consent from effective monitoring/scheduler state.
+2. **ASM-16 vs ASM-35:** Keep scheduler/worker scheduling assertions distinct from end-to-end collection/persistence and history-retention assertions.
+3. **ASM-17 vs ASM-20:** Normal explicit Resume and explicit Resume after force-stop remain separately evidenced.
+4. **ASM-25 vs ASM-26:** Recovery behavior and preservation/no-silent-clear guarantees remain distinct.
+5. **ASM-40 vs ASM-42:** Bridge exposure surface and allowlisted operation/payload contract remain distinct.
+6. **ASM-31:** Use the locked M12.4 minimum of 7 valid unique eligible automatic snapshots spanning at least 7 days.
+7. **ASM-33:** Withhold free-space forecast when capacity is unstable; do not automatically discard an otherwise valid used-storage estimate solely for that reason.
+
+## 4. Approval and implementation gates
+
+For each OTD item, record:
+- Owner decision and date.
+- Approved contract wording/value.
+- Affected ASM IDs and any required draft revision.
+- Web/Vitest contract tests, Android Native tests, or both.
+- Required device evidence.
+- Reviewer and approval reference.
+
+Execution sequence remains:
+1. Owner reviews and resolves open decisions.
+2. Acceptance wording is reconciled with the locked source matrix.
+3. Web/Vitest and Android Native test specifications are prepared separately.
+4. Assertions are reviewed before any implementation.
+5. Approved tests run RED on an isolated branch.
+6. Implementation begins only against approved tests and contracts.
+7. Exact-commit GREEN evidence and platform-specific verification are collected.
+8. PR/merge requires separate explicit approval.
+
+## 5. Current status
+
+- ASM-01–ASM-46 IDs/groups: **46 IDs / seven groups preserved**.
+- ASM-05 full-matrix wording: **aligned to Restart and User Control title**.
+- ASM-31 minimum prediction history: **aligned to locked M12.4 7-snapshot / 7-day contract**.
+- ASM-33 capacity behavior: **aligned to locked M12.4 free-space forecast rule**.
+- Open technical decisions: **OTD-01–OTD-10 recorded; owner resolution pending**.
+- Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
+- Executable assertions: **not written**.
+- Tests run / RED-GREEN evidence: **none**.
+- Native ASM implementation: **not changed**.
+- PR / merge: **none**.
+- Main branch: **untouched**.
+
+**Register status:** REVIEW BASELINE — NOT IMPLEMENTATION APPROVAL.
