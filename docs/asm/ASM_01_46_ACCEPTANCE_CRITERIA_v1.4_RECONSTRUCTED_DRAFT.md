@@ -101,15 +101,18 @@ After explicit consent and successful completion of required setup, ASM must att
 - Evidence: state-transition and persistence assertions; Android metric comparison, native logs, and Room record.
 - Device: **Some** — actual native initial collection requires Android.
 
-**ASM-05 — Decline Keeps Monitoring Off and Website Usable**
+**ASM-05 — Consent State Survives App Restart and Remains User-controllable**
 
-If the user declines ASM consent, monitoring must remain disabled, no automatic snapshot or background monitoring work may start, and unrelated website features must remain usable. ASM UI must not falsely display consent granted or monitoring active.
+An explicitly recorded ASM consent decision must persist across application process restart and remain inspectable and user-controllable. Restoring consent must not, by itself, be treated as proof that monitoring is currently active: effective monitoring status must remain distinct from consent, pause/stop state, and actual scheduler/runtime state. The user must be able to withdraw consent through the supported control. A previously declined or withdrawn decision must not silently become granted, and a paused or stopped monitoring state must not silently reactivate after restart.
 
-- Verify declined/not-granted state after setup reopen or reload.
-- Verify no collection, snapshot, or background scheduling.
-- Verify representative unrelated website features remain available.
-- Evidence: consent UI, negative invocation assertions, unrelated-feature regression, Android inactive-state evidence.
-- Device: **Some** — native monitoring state requires Android.
+- Verify an explicitly granted consent decision is restored after application process restart.
+- Verify declined or withdrawn consent remains not granted after restart.
+- Verify missing, corrupt, or unreadable consent storage fails closed and never becomes granted.
+- Verify the user can inspect the recorded consent decision and withdraw it through the supported user control.
+- Verify restored consent is not misreported as active monitoring when monitoring is paused/stopped or the scheduler/runtime is inactive.
+- Verify restart does not silently reactivate paused/stopped monitoring or bypass a withdrawn consent decision.
+- Evidence: before/after consent-state records, restart reproduction steps, UI screenshots, native consent and scheduler/runtime logs.
+- Device: **Some** — deterministic persistence/state-contract cases may be unit-tested; actual Android process-restart and native state reconciliation require device evidence.
 
 ### Group B — Device Storage Collection (ASM-06–ASM-12)
 
@@ -368,13 +371,15 @@ Prediction must include only eligible automatic native monitoring snapshots. Use
 
 **ASM-31 — Prediction Withheld When Minimum History Is Not Met**
 
-Prediction must not be generated unless the approved minimum number, validity, and time-span requirements are met by eligible automatic snapshots. Insufficient history must produce a clear unavailable/insufficient result, not a fabricated estimate.
+Prediction must not be generated unless at least **7 valid, unique, eligible automatic snapshots spanning at least 7 days** are available. These count/span thresholds are taken from the separately locked M12.4 acceptance contract. Insufficient history must produce a clear unavailable/insufficient result, not a fabricated estimate.
 
-- Verify below-minimum count and below-minimum time span.
-- Verify invalid, duplicate, or non-automatic records do not count toward the minimum.
-- Verify UI explains why prediction is unavailable.
-- Evidence: prediction unit assertions and dashboard state.
-- Device: **Some**.
+- Verify 6 eligible snapshots are insufficient.
+- Verify 7 eligible snapshots spanning less than 7 days are insufficient.
+- Verify 7 eligible snapshots spanning at least 7 days satisfy only the count/span gates; all other prediction validity and safety gates still apply.
+- Verify invalid, duplicate, user-provided, browser-derived, missing-provenance, or unknown-provenance records do not count toward the minimum.
+- Verify the UI explains why prediction is unavailable.
+- Evidence: prediction unit assertions and dashboard state, including exact fixture count and elapsed span.
+- Device: **Some** — count/span algorithm cases may be unit-tested; native automatic provenance requires Android integration evidence.
 
 **ASM-32 — Only Approved Prediction Horizons**
 
@@ -386,15 +391,16 @@ The prediction interface and calculation must support only the approved 7-day, 1
 - Evidence: unit assertions and dashboard UI.
 - Device: **Some**.
 
-**ASM-33 — Prediction Withheld When Capacity Is Unstable**
+**ASM-33 — Free-space Forecast Withheld When Capacity Is Unstable**
 
-Free-space prediction must be withheld when the available history indicates that storage capacity is not stable under the approved capacity-stability rule. The system must not produce a misleading free-space estimate from incompatible capacity baselines.
+When storage capacity changes or stability cannot be established, the free-space forecast must be withheld. Under the separately locked M12.4 contract, this does not automatically require withholding an otherwise valid used-storage estimate; capacity itself must not be predicted. The system must not silently normalize capacity changes or produce a misleading free-space estimate from incompatible capacity baselines.
 
-- Verify stable-capacity history can proceed when other requirements are met.
-- Verify capacity changes/instability trigger the defined unavailable result.
-- Verify no silent normalization hides a capacity change.
-- Evidence: prediction assertions with stable/unstable fixtures and UI result.
-- Device: **Some**.
+- Verify stable-capacity history may produce a free-space forecast when all other prediction gates pass.
+- Verify unstable/changed capacity withholds the free-space forecast.
+- Verify the used-storage estimate follows the locked M12.4 behavior and is not incorrectly removed solely because free-space forecasting is withheld.
+- Verify capacity itself is never forecast and no silent normalization hides a capacity change.
+- Evidence: prediction assertions with stable/unstable fixtures and UI result, separately checking used-storage and free-space outputs.
+- Device: **Some** — algorithm behavior may be unit-tested; native capacity data provenance/collection requires Android integration evidence.
 
 **ASM-34 — Dashboard Explains Estimate and Actual Monitoring State**
 
