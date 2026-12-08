@@ -175,3 +175,43 @@ describe("VF-01.7 Android Hindi voice regression matrix — RED before implement
     },
   );
 });
+
+describe("VF-01.7 Android voice → confirmation → real homepage dispatch for normalized variants", () => {
+  it.each([
+    ["पीडीएफ के पेज अलग करो", "pdf-split"],
+    ["पी डी एफ के पेज अलग करो", "pdf-split"],
+    ["पीएफ के पेज अलग करो", "pdf-split"],
+    ["पी एफ के पेज अलग करो", "pdf-split"],
+    ["PDF के पेज अलग करो", "pdf-split"],
+    ["पीडीएफ जोड़ दो", "pdf-merge"],
+    ["पी डी एफ जोड़ दो", "pdf-merge"],
+    ["पीएफ जोड़ दो", "pdf-merge"],
+    ["पी एफ जोड़ दो", "pdf-merge"],
+    ["पीडीएफ मिला दो", "pdf-merge"],
+    ["मजबूत पासवर्ड बनाओ", "password-generate"],
+    ["पासवर्ड मजबूत बनाओ", "password-generate"],
+    ["किलोमीटर को मील में बदलो", "unit-convert"],
+    ["किलोमीटर को माइल में बदलो", "unit-convert"],
+    ["किमी को मील में बदलो", "unit-convert"],
+  ] as const)(
+    "dispatches normalized Android transcript '%s' to %s only after confirmation",
+    (transcript, expectedTool) => {
+      const result = runAndroidTranscript(transcript);
+      expect(result.opened, "no tool opens before confirmation").toEqual([]);
+      expect(result.homepage.hasPendingTranscript).toBe(true);
+      expect(result.homepage.confirmTranscript()).toBe(true);
+      expect(result.opened).toEqual([expectedTool]);
+      expect(result.clarified).not.toHaveBeenCalled();
+      expect(result.memory.get(result.scope)?.selectedTool).toBe(expectedTool);
+    },
+  );
+
+  it("keeps PDF split plus password generation ambiguous at the homepage boundary", () => {
+    const result = runAndroidTranscript("पीडीएफ के पेज अलग करो और मजबूत पासवर्ड बनाओ");
+    expect(result.opened).toEqual([]);
+    expect(result.homepage.hasPendingTranscript).toBe(true);
+    expect(result.homepage.confirmTranscript()).toBe(false);
+    expect(result.opened).toEqual([]);
+    expect(result.clarified).toHaveBeenCalled();
+  });
+});
