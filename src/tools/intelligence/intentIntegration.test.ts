@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { resolveIntentRoute, resolveHomepageCommand, handleHomepageCommandSubmission } from "./intentIntegration";
 import { bindHomepageCommandSubmit, dispatchHomepageTool } from "./homepageCommandBoundary";
 import { createShortTermMemory } from "./shortTermMemory";
