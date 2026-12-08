@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveIntentRoute, resolveHomepageCommand, handleHomepageCommandSubmission } from "./intentIntegration";
+import { dispatchHomepageTool } from "./homepageCommandBoundary";
 import { createShortTermMemory } from "./shortTermMemory";
 
 describe("Mobile Freedom natural-language foundation — tool intent and safe route", () => {
@@ -343,5 +344,47 @@ describe("VF-01.7 Hindi Unit Converter voice routing regression", () => {
     expect(result).toEqual({ kind: "open-tool", toolId: "unit-convert" });
     expect(opened).toEqual(["unit-convert"]);
     expect(clarifications).toBe(0);
+  });
+});
+
+
+describe("VF-01.7 exact kilometer-to-mile homepage dispatch regression", () => {
+  it.each([
+    "किलोमीटर को मील में बदलो",
+    "किलोमीटर से मील में बदलो",
+    "किलोमीटर को माइल में बदलो",
+    "किमी को मील में बदलो",
+  ])("opens Unit Converter through homepage submit and production dispatcher for '%s'", (command) => {
+    const memory = createShortTermMemory(() => 100);
+    const opened: string[] = [];
+    let clarifications = 0;
+    const openUnitConverter = () => { opened.push("openUnitConverter"); };
+    const openers = {
+      "image-compress": () => {},
+      "image-convert": () => {},
+      "image-resize": () => {},
+      "pdf-merge": () => {},
+      "pdf-split": () => {},
+      "qr-generate": () => {},
+      "password-generate": () => {},
+      "unit-convert": openUnitConverter,
+      "text-utilities": () => {},
+      "file-analysis": () => {},
+    };
+
+    const result = handleHomepageCommandSubmission(
+      command,
+      memory,
+      "vf17-kilometer-mile-homepage-dispatch",
+      {
+        clarify: () => { clarifications += 1; },
+        openTool: (toolId) => dispatchHomepageTool(toolId, openers),
+      },
+    );
+
+    expect(result).toEqual({ kind: "open-tool", toolId: "unit-convert" });
+    expect(opened).toEqual(["openUnitConverter"]);
+    expect(clarifications).toBe(0);
+    expect(memory.get("vf17-kilometer-mile-homepage-dispatch")?.selectedTool).toBe("unit-convert");
   });
 });
