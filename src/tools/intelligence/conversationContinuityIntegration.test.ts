@@ -213,7 +213,10 @@ describe("VF-02.8 Conversation Continuity Integration — test-first suite", () 
 
   it("VF28-18 homepage DOM command dispatch is wired through the tested submission boundary", () => {
     const homepageSource = readFileSync(new URL("../../main.ts", import.meta.url), "utf8");
-    expect(homepageSource).toContain("handleHomepageCommandSubmission");
+    expect(homepageSource).toContain("bindHomepageCommandSubmit(");
+    expect(homepageSource).toContain("dispatchHomepageTool(toolId");
+    expect(homepageSource).toContain('"unit-convert": openUnitConverter');
+    expect(homepageSource).toContain("voiceHomepageController.confirmTranscript()");
     expect(homepageSource).not.toContain("resolveHomepageCommand(input.value, shortTermMemory, commandMemoryScope)");
   });
 
