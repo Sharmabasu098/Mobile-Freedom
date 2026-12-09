@@ -20,6 +20,7 @@ public final class DashboardDesign {
     public static final int LIGHT_ASSISTANT_TEXT = 0xFF123B38;
     public static final int DARK_ASSISTANT_TEXT = 0xFFC6E9DF;
     public static final int MIN_TOUCH_TARGET_DP = 48;
+    public static final int NAV_ITEM_MIN_HEIGHT_DP = 64;
 
     private DashboardDesign() { }
 
