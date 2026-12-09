@@ -25,6 +25,7 @@
 | OTD-03 snapshot provenance contract | `ANDROID_AUTOMATIC`, `USER_PROVIDED`, `BROWSER_DERIVED`; unknown/missing provenance ineligible; logical snapshot fields and provenance integrity; only valid unique automatic snapshots count toward locked 7-snapshot/7-day gate; no fabricated metrics. Physical Room schema/migrations deferred to Android project inspection. | Owner approval on 2026-12-09; ASM-22, ASM-30, ASM-31, ASM-33, ASM-45 |
 | OTD-04 WorkManager policy | Stable unique-work identity; daily approximate periodic schedule; duplicate prevention; execution-time recheck of consent/setup/Pause/Stop/effective state; retry only recoverable failures; Pause/Stop preserves history; force-stop requires explicit Resume. Exact name/interval/flex/constraints/backoff/policy deferred to Android review. | Owner approval on 2026-12-09; ASM-13–ASM-20, ASM-35–ASM-36 |
 | OTD-05 Pause race and safe execution boundary | Once Pause is effective, no new collection starts; an in-flight metric read may finish but its result is discarded; recheck effective monitoring state immediately before persistence; no snapshot is saved while paused; existing history is preserved; Resume requires explicit user action. | Owner approval on 2026-12-09; ASM-16, ASM-35 |
+| OTD-06 Trend history and deterministic ordering | Trend requires at least 2 valid snapshots with distinct timestamps; exclude invalid records individually; deduplicate repeated snapshot IDs; same-timestamp records do not count as separate time points and use a deterministic tie-break; sort out-of-order input by capture timestamp without mutating source records; report Unavailable / Insufficient History when too few distinct valid time points remain. Prediction's separate 7-snapshot / 7-day gate is unchanged. | Owner approval on 2026-12-09; ASM-24, ASM-29 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
@@ -63,7 +64,7 @@ The M12.4 lock does not provide a numeric capacity-stability threshold. Do not i
 
 ## 2. Open decisions requiring owner review
 
-OTD-01 through OTD-05 have been resolved and recorded as approved decisions in section 1. The remaining open decisions are OTD-06–OTD-10.
+OTD-01 through OTD-06 have been resolved and recorded as approved decisions in section 1. The remaining open decisions are OTD-07–OTD-10.
 
 ### OTD-02 — Definition of “setup complete”
 <badge color="success">OWNER APPROVED</badge>
@@ -134,10 +135,20 @@ OTD-01 through OTD-05 have been resolved and recorded as approved decisions in s
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-06 — Trend history and deterministic ordering rules
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved exactly as proposed by the owner.
 - **Related criteria:** ASM-24, ASM-29.
-- **Open:** Minimum history required for a trend result; behavior for invalid records (exclude individually versus reject the sequence); equal-timestamp tie-break rule; treatment of duplicate timestamps and out-of-order input.
-- **Must preserve:** Valid chronological history, deterministic results, and explicit insufficient/unavailable states.
-- **Important distinction:** M12.4's 7 snapshots over 7 days is the locked prediction gate; do not automatically reuse it as the trend minimum without approval.
+- **Approved trend contract:**
+  1. A trend result requires at least 2 valid snapshots with distinct capture timestamps.
+  2. Invalid records are excluded individually; the remaining valid records may still be used if the minimum history requirement is met.
+  3. Repeated snapshot IDs are counted only once.
+  4. Snapshots with the same capture timestamp do not count as separate time points. A deterministic tie-break is used to select the record for that timestamp; the selection must be stable for the same input records and must not depend on input order.
+  5. Out-of-order input is sorted by capture timestamp for trend calculation; source records are not mutated.
+  6. If fewer than 2 distinct valid time points remain, trend status is **Unavailable / Insufficient History**.
+- **Prediction boundary:** The locked M12.4 prediction gate of at least 7 valid, unique eligible automatic snapshots spanning at least 7 days remains separate and unchanged. This OTD-06 approval does not relax or redefine prediction eligibility.
+- **Implementation boundary:** The deterministic tie-break key must use stable record data and be documented in the implementation/test specification; no new snapshot fields are authorized by this decision.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-07 — WebView origin allowlist and bridge contract
 - **Related criteria:** ASM-40–ASM-42, ASM-44.
@@ -203,7 +214,7 @@ Execution sequence remains:
 - OTD-02: **OWNER APPROVED** (successful setup gate, persisted marker, separate consent state, fail-closed missing/corrupt state, no invented permissions).
 - OTD-03: **OWNER APPROVED** (provenance values, logical snapshot fields, integrity rules, locked prediction eligibility; physical Room schema deferred to project inspection).
 - OTD-04: **OWNER APPROVED** (stable unique-work identity, daily approximate schedule, execution-time gate checks, retry only for recoverable failures, Pause/Stop history retention, explicit post-force-stop Resume; concrete WorkManager configuration deferred to Android review).
-- Open technical decisions: **OTD-06–OTD-10 pending owner resolution**.
+- Open technical decisions: **OTD-07–OTD-10 pending owner resolution**.
 - Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
 - Executable assertions: **not written**.
 - Tests run / RED-GREEN evidence: **none**.
@@ -211,4 +222,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01–OTD-05 APPROVED; OTD-06–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-06 APPROVED; OTD-07–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
