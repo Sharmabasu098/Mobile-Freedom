@@ -21,6 +21,7 @@
 | Prediction horizons | 7, 14, or 30 days only; maximum 30 days | Locked M12.4 acceptance contract; ASM-32 |
 | Capacity behavior | Do not predict capacity; withhold free-space forecast if capacity stability cannot be established. This does not automatically withhold a valid used-storage estimate. | Locked M12.4 acceptance contract; ASM-33 |
 | OTD-01 consent contract | Approved disclosure copy; five consent-record fields; explicit GRANTED/DECLINED/WITHDRAWN states with initial NOT_GRANTED; fail-closed missing/corrupt/unreadable record; consent remains separate from active monitoring and Pause/Stop. | Owner approval on 2026-12-08; ASM-02, ASM-05, ASM-39 |
+| OTD-02 setup-complete contract | `setupComplete` becomes true only after successful required setup; explicit persisted marker; separate from consent; missing/corrupt/unreadable state fails closed; collection/scheduling also require valid consent and permitted effective monitoring state; no invented extra permissions. | Owner approval on 2026-12-09; ASM-04, ASM-15 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
@@ -59,13 +60,22 @@ The M12.4 lock does not provide a numeric capacity-stability threshold. Do not i
 
 ## 2. Open decisions requiring owner review
 
-OTD-01 has been resolved and moved to the approved-decision record in Section 1. The remaining open decisions are OTD-02–OTD-10.
+OTD-01 and OTD-02 have been resolved and recorded as approved decisions in this section. The remaining open decisions are OTD-03–OTD-10.
 
 ### OTD-02 — Definition of “setup complete”
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved exactly as proposed by the owner.
 - **Related criteria:** ASM-04, ASM-15.
-- **Open:** Exact prerequisites and completion signal that gate initial collection and scheduling.
-- **Must preserve:** Consent alone is insufficient if setup is incomplete; setup alone is insufficient without consent; missing/unreadable prerequisite state fails closed.
-- **Do not assume:** A permission, onboarding step, or configuration flag is required unless the Android design establishes it.
+- **Approved contract:**
+  1. `setupComplete` becomes `true` only after the required ASM setup flow has completed successfully.
+  2. Setup completion has an explicit, persisted state/marker.
+  3. Setup completion and consent remain separate states.
+  4. Missing, corrupt, or unreadable setup state is treated as incomplete (fail closed).
+  5. Initial collection and scheduling are eligible only when setup is complete, valid consent is present, and effective monitoring state permits it.
+  6. Setup completion alone must not request or imply any additional Android permission or unrestricted storage access.
+- **Implementation boundary:** The actual setup-flow steps and storage mechanism must be established by inspecting the Android project/design. This approval does not invent permission requirements, onboarding steps, or a concrete persistence implementation.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-03 — Native automatic snapshot provenance and Room schema
 - **Related criteria:** ASM-22, ASM-30, ASM-31, ASM-33, ASM-45.
@@ -153,7 +163,8 @@ Execution sequence remains:
 - ASM-31 minimum prediction history: **aligned to locked M12.4 7-snapshot / 7-day contract**.
 - ASM-33 capacity behavior: **aligned to locked M12.4 free-space forecast rule**.
 - OTD-01: **OWNER APPROVED** (disclosure, five record fields, consent states, fail-closed rule, separation from monitoring state).
-- Open technical decisions: **OTD-02–OTD-10 pending owner resolution**.
+- OTD-02: **OWNER APPROVED** (successful setup gate, persisted marker, separate consent state, fail-closed missing/corrupt state, no invented permissions).
+- Open technical decisions: **OTD-03–OTD-10 pending owner resolution**.
 - Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
 - Executable assertions: **not written**.
 - Tests run / RED-GREEN evidence: **none**.
@@ -161,4 +172,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01 APPROVED; OTD-02–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-02 APPROVED; OTD-03–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
