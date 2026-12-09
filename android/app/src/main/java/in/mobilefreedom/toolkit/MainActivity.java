@@ -430,7 +430,7 @@ public final class MainActivity extends Activity {
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
             item.setPadding(dp(3), dp(7), dp(3), dp(7));
-            item.setMinimumHeight(dp(64));
+            item.setMinimumHeight(dp(DashboardDesign.NAV_ITEM_MIN_HEIGHT_DP));
             item.setBackground(shape(selected
                     ? (dark ? Color.parseColor("#244765") : Color.parseColor("#E5EDFF"))
                     : Color.TRANSPARENT, 0, 14));
