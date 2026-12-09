@@ -150,7 +150,7 @@ OTD-01 through OTD-09 are OWNER APPROVED and recorded in section 1 and their dec
   5. Out-of-order input is sorted by capture timestamp for trend calculation; source records are not mutated.
   6. If fewer than 2 distinct valid time points remain, trend status is **Unavailable / Insufficient History**.
 - **Prediction boundary:** The locked M12.4 prediction gate of at least 7 valid, unique eligible automatic snapshots spanning at least 7 days remains separate and unchanged. This OTD-06 approval does not relax or redefine prediction eligibility.
-- **Implementation boundary:** The deterministic tie-break key must use stable record data and be documented in the implementation/test specification; no new snapshot fields are authorized by this decision.
+- **Implementation boundary:** The deterministic tie-break key must use stable record data and be documented in the implementation/test specification; no new snapshot fields are authorized by this decision. The concrete stable key and final tie-resolution rule remain deferred and require separate documentation/review before implementation or executable test assertions rely on them.
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-07 — WebView origin allowlist and bridge contract
@@ -171,7 +171,7 @@ OTD-01 through OTD-09 are OWNER APPROVED and recorded in section 1 and their dec
   10. The bridge is limited to dashboard-required read-only status, history, and summary data.
   11. The bridge cannot mutate files, database records, or snapshots, and cannot control monitoring or scheduling (including Start/Pause/Stop/Resume).
   12. Request/response payloads must be documented and versioned; invalid or unsupported requests return explicit errors without exposing sensitive implementation details.
-- **Deferred configuration (not approved or invented here):** Actual production/preview/development domain names; bridge technology/object name; method names; exact payload fields and schema versions; exact error-code catalogue. These require deployment and Android implementation evidence before they can be locked.
+- **Deferred configuration (not approved or invented here):** Actual production/preview/development origin values (including exact hostname and port); bridge technology/object/interface name; method names and operation list; exact request/response payload fields and schema versions; exact error-code catalogue. Production origin may be added to the production allowlist only after verification against the actual published deployment. These details require deployment and Android implementation evidence plus separate review before they can be locked.
 - **Evidence reviewed:** Repository deployment workflow uses GitHub Pages and deploys on pushes to main or manual workflow dispatch, with Vite build base /Mobile-Freedom/. The reviewed branch did not establish a verified published origin or contain an Android Native/WebView bridge implementation. Therefore no concrete origin or bridge API name is recorded by this decision.
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
