@@ -1,4 +1,4 @@
-name: M13 Dashboard Test-First RED
+name: M13 Dashboard Targeted Tests
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   dashboard-acceptance-red:
-    name: Dashboard acceptance baseline (expected RED)
+    name: Dashboard catalogue acceptance tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout isolated test-first branch
@@ -40,6 +40,6 @@ jobs:
         working-directory: android
         run: ./gradlew --version
 
-      - name: Run M13 dashboard acceptance tests (baseline expected to fail)
+      - name: Run M13 dashboard catalogue acceptance tests
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.DashboardCatalogTest"
