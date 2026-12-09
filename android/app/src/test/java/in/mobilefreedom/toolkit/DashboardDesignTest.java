@@ -52,6 +52,7 @@ public final class DashboardDesignTest {
     }
     @Test public void navigationTouchTargetMeetsMinimum() throws Exception {
         assertTrue(color("MIN_TOUCH_TARGET_DP")>=48);
+        assertTrue(color("NAV_ITEM_MIN_HEIGHT_DP")>=64);
     }
     @Test public void toolIconsAreProvidedForEveryCatalogueEntry() throws Exception {
         Method m=design().getMethod("toolIcon",String.class);
