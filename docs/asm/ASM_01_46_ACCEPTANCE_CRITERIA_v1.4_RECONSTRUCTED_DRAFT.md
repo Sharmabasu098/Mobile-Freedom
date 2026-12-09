@@ -299,10 +299,10 @@ The persistence layer must reject or safely resolve a duplicate snapshot identif
 
 **ASM-24 — Deterministic Chronological History Retrieval**
 
-Snapshot history must be returned in deterministic chronological order using the approved timestamp semantics. Equal timestamps and invalid records must be handled deterministically according to the documented query/validation policy.
+Snapshot history must be returned in deterministic chronological order using the approved timestamp semantics. Equal timestamps and invalid records must be handled deterministically according to the documented query/validation policy. The deterministic tie-break principle is approved under OTD-06; the concrete stable key and final tie-resolution rule remain deferred and must be documented and separately reviewed before implementation or executable test assertions rely on them. No new snapshot field or key is authorized by this criterion.
 
 - Verify ascending/descending order as required by each consuming API.
-- Verify stable ordering for equal timestamps using an approved tie-breaker.
+- Verify stable ordering for equal timestamps using a deterministic tie-break independent of input order. The concrete stable key and final tie-resolution rule remain deferred under OTD-06 and must be separately documented/reviewed before implementation or executable assertions rely on them.
 - Verify invalid records do not silently distort valid history.
 - Evidence: unit and Room query tests.
 - Device: **Some**.
@@ -468,7 +468,7 @@ The user must be able to inspect the actual monitoring/consent state and access 
 
 **ASM-40 — WebView Uses Approved Local Read-only Bridge**
 
-The Android WebView dashboard may communicate with the native ASM component only through the approved minimal read-only bridge. Bridge availability must be restricted to the approved dashboard context and must not expose arbitrary native capabilities.
+The Android WebView dashboard may communicate with the native ASM component only through a minimal read-only bridge that satisfies the approved OTD-07 security contract. Bridge availability must be restricted to the approved dashboard context and must not expose arbitrary native capabilities. The concrete bridge technology, object/interface name, and method names remain deferred until the Android implementation is available for review.
 
 - Verify only the approved bridge object/interface is exposed.
 - Verify returned data is limited to dashboard-required read-only status/history/summary.
@@ -478,7 +478,7 @@ The Android WebView dashboard may communicate with the native ASM component only
 
 **ASM-41 — HTTPS Exact-origin Allowlist**
 
-The WebView bridge must accept only the explicitly approved HTTPS origin(s), matching the exact-origin allowlist. Non-HTTPS, unlisted, lookalike, malformed, or origin-confused URLs must be rejected.
+The WebView bridge must enforce the approved HTTPS exact-origin security contract. Non-HTTPS, unlisted, lookalike, malformed, or origin-confused URLs must be rejected. The actual production origin must be verified against the published deployment before it is added to the production allowlist. Preview origins are excluded from the production allowlist; development origins remain denied by default unless separately approved.
 
 - Verify scheme, host, and port are matched according to exact-origin semantics.
 - Verify subdomain/lookalike, alternate port, HTTP, and malformed origin cases are rejected unless individually allowlisted.
@@ -488,7 +488,7 @@ The WebView bridge must accept only the explicitly approved HTTPS origin(s), mat
 
 **ASM-42 — Only Allowlisted Read-only Bridge Operations**
 
-The bridge must expose only explicitly allowlisted read-only operations and validated inputs. Unknown methods, mutation requests, arbitrary method names, malformed arguments, and unexpected payloads must be rejected.
+The bridge must expose only approved read-only dashboard operations and validated inputs. Concrete method names, request/response payload fields, schema versions, and error codes remain deferred until the bridge implementation contract is separately documented and reviewed. Unknown methods, mutation requests, arbitrary method names, malformed arguments, and unexpected payloads must be rejected.
 
 - Verify allowlisted reads return only approved fields.
 - Verify write/delete/scheduler/file operations are unavailable through the bridge.
