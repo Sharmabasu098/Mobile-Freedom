@@ -589,22 +589,29 @@ A committed test file, green CI summary, mock pass, or successful build is not s
 7. Run targeted GREEN tests against the exact commit SHA, then relevant regression, typecheck/build, and native device checks.
 8. Mark PASS only after all required evidence is reviewed. Do not merge without explicit owner approval.
 
-## 9. Known unresolved design details — do not invent
+## 9. Approved contracts and remaining deferred design details
 
-The following details are not fully specified by the inspected source and must be decided/documented before the corresponding implementation assertions are finalized:
+The following contracts have already been approved in the OTD Register and must not be described as unresolved:
 
-- Exact consent disclosure copy and any required consent metadata fields/versioning.
-- Exact definition and completion signal for “setup complete”.
-- Exact automatic provenance enum/value and Room schema.
-- Exact WorkManager unique-work name, policy, constraints, retry/backoff, and status reconciliation implementation.
-- Exact tie-break rule for snapshots with equal timestamps.
-- Exact minimum valid history count/time-span and capacity-stability threshold for prediction (use the already approved prediction contract if separately locked; do not invent a new threshold here).
-- Exact bridge method names, payload schema, approved origin list, and error contract.
-- Exact dashboard freshness/cache policy.
-- Exact user confirmation wording and deletion scope.
-- Actual Android project/module path and available device test infrastructure must be re-checked before implementation.
+- **Consent (OTD-01):** approved disclosure copy, consent-record fields (`consentStatus`, `disclosureVersion`, `decisionTimestamp`, `scope`, `recordVersion`), consent states, and fail-closed behavior.
+- **Setup completion (OTD-02):** a successful setup-complete state/marker, separate from consent, with missing/corrupt/unreadable state treated as incomplete.
+- **Snapshot provenance (OTD-03):** `ANDROID_AUTOMATIC`, `USER_PROVIDED`, and `BROWSER_DERIVED`; only valid, unique eligible automatic snapshots count toward prediction.
+- **WorkManager high-level policy (OTD-04):** stable unique-work identity, daily approximate periodic scheduling, execution-time consent/setup/Pause/Stop checks, duplicate prevention, and retry only for recoverable failures.
+- **Trend history (OTD-06):** at least two valid snapshots with distinct timestamps, individual invalid-record exclusion, snapshot-ID deduplication, deterministic same-timestamp selection, and non-mutating chronological ordering.
+- **WebView security contract (OTD-07):** exact HTTPS origin matching and a minimal read-only main-frame bridge with fail-closed behavior; concrete environment/API configuration remains deferred.
+- **Dashboard freshness/cache (OTD-08):** capture-time freshness, 48-hour Fresh threshold, no persistent native-response cache, session-only last-known response, and distinct Offline / Native Unavailable states.
+- **Deletion scope (OTD-09):** explicit user action plus confirmation; initial scope is full ASM snapshot history only. Single-snapshot and selected-subset deletion are not authorized.
 
-Where these details are unresolved, tests must target an approved interface/contract rather than assume an arbitrary literal or implementation choice.
+The following implementation details remain deferred and must not be invented or treated as approved literals:
+
+- Physical Room tables/entities, SQL column types, schema version, and migrations.
+- Exact WorkManager unique-work name, interval/flex values, constraints, retry/backoff values, and concrete unique-work policy (including KEEP/REPLACE).
+- The exact stable data key used for deterministic equal-timestamp tie-breaking; it must be documented in the implementation/test specification.
+- A numeric capacity-stability threshold; none is currently approved. Apply the locked rule to withhold the free-space forecast when capacity stability cannot be established.
+- Actual production/preview/development origins, bridge technology/object and method names, payload schema/version details, and error-code catalogue.
+- Actual Android project/module path and available device-test infrastructure; re-check repository evidence before implementation.
+
+Where implementation details remain deferred, tests must target only the approved contract and must not assume arbitrary configuration values. The full original ASM v1.4 verbatim wording remains unavailable in the inspected sources; this reconstructed draft must not be represented as the original matrix.
 
 ## 10. Current status and explicit non-actions
 
