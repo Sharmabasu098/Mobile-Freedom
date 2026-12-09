@@ -1,9 +1,10 @@
 # Android Module — Phase 1 Test-First Plan v1.0
 
-**Status:** OWNER-AUTHORIZED PHASE 1 — TEST-FIRST — NOT IMPLEMENTED / NOT PASS
+**Status:** PHASE 1 SCAFFOLD COMMITTED — ANDROID CI/BUILD VERIFICATION PENDING — NOT PASS
 **Repository:** Sharmabasu098/Mobile-Freedom
 **Target branch:** `asm-test-preparation-v1.4`
-**Starting HEAD reviewed:** `12f00c3393cf2beb559f47dfa6ef961ae7cb793d`
+**Fresh RED baseline HEAD:** `2518ab10b7ad0a70f7f37a278e44fc2883a59cfa`  
+**Scaffold commit:** `89ee89450851952004770e339aab286c4d326735`
 **Scope:** Establish verifiable acceptance checks before introducing the first Android project/module files.
 
 ## 1. Safety and authority boundary
@@ -77,4 +78,4 @@ Those require their own test-first slices and must honor the approved OTD contra
 
 Phase 1 may be reported complete only when every AND-P1 assertion has individual evidence on the exact branch HEAD, the Android build and tests pass, existing website CI remains intact, and a changed-file review confirms the exclusions above. A green workflow alone is insufficient.
 
-**Current result:** TOOLCHAIN + IDENTITY LOCKED; Phase 1 scaffold authorized but not started. No Android module created, no implementation, no PR, no merge, no Android build/device tests, and no milestone PASS.
+**Current result:** Phase 1 scaffold committed on the isolated branch. AND-P1-01–06 have structural artifacts in place; AND-P1-07 awaits an actual successful Android CI run; AND-P1-08 requires post-change review and is recorded in the scaffold evidence report. No Android build, unit test, emulator/device test, PR, merge, or milestone PASS is claimed.
