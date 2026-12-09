@@ -79,3 +79,30 @@ Those require their own test-first slices and must honor the approved OTD contra
 Phase 1 may be reported complete only when every AND-P1 assertion has individual evidence on the exact branch HEAD, the Android build and tests pass, existing website CI remains intact, and a changed-file review confirms the exclusions above. A green workflow alone is insufficient.
 
 **Current result:** Phase 1 scaffold committed on the isolated branch. AND-P1-01–06 have structural artifacts in place; AND-P1-07 awaits an actual successful Android CI run; AND-P1-08 requires post-change review and is recorded in the scaffold evidence report. No Android build, unit test, emulator/device test, PR, merge, or milestone PASS is claimed.
+
+
+## 9. Physical device smoke-test update — 2026-12-09
+
+The Android CI and debug APK artifact were verified on Run #4:
+- Run: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/48264768584
+- Exact tested commit: `e4262a99525309b4ca3bd8e3ea26177dacb730a9`
+- Workflow conclusion: SUCCESS.
+- `:app:testDebugUnitTest`: BUILD SUCCESSFUL.
+- `:app:assembleDebug`: BUILD SUCCESSFUL.
+- Artifact `mobile-freedom-debug-apk` uploaded and verified present, not expired.
+
+Owner-provided physical Android screenshots were reviewed and their observations recorded in:
+`docs/asm/ANDROID_PHASE1_DEVICE_TEST_EVIDENCE_2026-12-09.md`.
+
+Limited device smoke-test results:
+- APK installation / launcher entry visible — PASS.
+- First launch and app title visible — PASS.
+- App relaunch observed — PASS.
+- No crash/error screen visible in supplied captures — PASS (visual observation only).
+- Initial-screen UI acceptance — pending; the main content area is blank in both launch captures.
+
+A separate proposed UI acceptance draft is recorded in:
+`docs/asm/M13_INITIAL_SCREEN_UI_ACCEPTANCE_DRAFT_v1.0.md`.
+It is explicitly proposed and requires owner review; it does not authorize code changes.
+
+**Updated conclusion:** CI, unit-test task, debug APK assembly/upload, and limited physical-device install/launch smoke checks have passed. M13 overall remains NOT PASS until the remaining individual acceptance criteria are evidenced, including review/approval and resolution of the initial-screen UI acceptance gap. No feature implementation, code change, PR, or merge is authorized by this evidence update.
