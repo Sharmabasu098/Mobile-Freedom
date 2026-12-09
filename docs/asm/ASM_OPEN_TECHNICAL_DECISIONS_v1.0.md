@@ -215,9 +215,12 @@ OTD-01 through OTD-07 have been resolved and recorded as approved decisions in s
 
 ### OTD-10 — Android project and device-test infrastructure
 - **Related criteria:** ASM-06–ASM-27, ASM-35–ASM-46.
-- **Open:** Actual Android module/project path; Gradle configuration; supported Android API range; available emulator/physical-device matrix; instrumentation test setup; Room migration/fault-test setup; WebView runtime security test setup.
-- **Must preserve:** Web/Vitest mocks cannot establish Android API, WorkManager, Room, force-stop, or actual WebView runtime PASS.
-- **Next check:** Re-inspect the live branch before native implementation; earlier branch-tree inspection did not find Kotlin/Gradle/Room/WorkManager implementation files.
+- **Repository evidence reviewed:** Branch `asm-test-preparation-v1.4`, HEAD `e99a45100ada71296cd3ebdc568a65b9897e18fb` (2026-12-09). The recursive Git tree contained 139 paths. No Android module/project directory, Gradle settings/build files, Gradle Wrapper, Kotlin/Java source, `AndroidManifest.xml`, Room implementation, WorkManager implementation, Android instrumentation tests, emulator/device workflow, or native WebView runtime security tests were present.
+- **Existing CI evidence:** `package.json` defines TypeScript/Vite/Vitest scripts and dependencies. `.github/workflows/build.yml` runs Node.js 22, `npm test`, and `npm run build` on Ubuntu; it does not configure Android SDK, Gradle, or an emulator.
+- **Repository-readiness conclusion:** The inspected branch currently provides a web/TypeScript test and build environment only. It does not yet provide evidence to select or verify Android API levels, Gradle configuration, device/emulator matrix, instrumentation setup, Room migration/fault tests, WorkManager behavior, force-stop behavior, or actual WebView runtime security.
+- **Recommended handling:** Record repository readiness as reviewed, but defer Android-specific configuration choices until an actual Android project/module and its supported test environment are available. Do not invent API levels, device coverage, Gradle settings, or test infrastructure in advance.
+- **Must preserve:** Web/Vitest mocks cannot establish Android API, WorkManager, Room, force-stop, or actual WebView runtime PASS. This review is not implementation authorization and does not approve native code changes.
+- **Next gate:** Revisit the deferred Android-specific decisions after the Android module, build configuration, and available device/emulator environment are present and inspectable.
 
 ## 3. Cross-criterion consistency notes
 
@@ -267,4 +270,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01–OTD-09 APPROVED; OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-09 APPROVED; OTD-10 REPOSITORY EVIDENCE REVIEWED — ANDROID-SPECIFIC DECISIONS DEFERRED; NOT IMPLEMENTATION APPROVAL.
