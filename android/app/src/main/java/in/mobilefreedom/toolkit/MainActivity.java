@@ -48,9 +48,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        dark = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         if (savedInstanceState != null) {
             hindi = savedInstanceState.getBoolean(STATE_HINDI, false);
-            dark = savedInstanceState.getBoolean(STATE_DARK, false);
+            dark = savedInstanceState.getBoolean(STATE_DARK, dark);
             page = savedInstanceState.getString(STATE_PAGE, "home");
             category = savedInstanceState.getString(STATE_CATEGORY, "All");
             query = savedInstanceState.getString(STATE_QUERY, "");
