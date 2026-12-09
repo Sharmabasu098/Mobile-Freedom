@@ -446,7 +446,8 @@ public final class MainActivity extends Activity {
             item.setFocusable(true);
             item.setClickable(true);
             item.setOnClickListener(v -> { page = target; render(); });
-            nav.addView(item, new LinearLayout.LayoutParams(0, dp(58), 1f));
+            nav.addView(item, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         root.addView(nav, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
