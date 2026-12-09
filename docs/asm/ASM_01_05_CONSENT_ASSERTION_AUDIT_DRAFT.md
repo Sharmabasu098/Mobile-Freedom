@@ -208,13 +208,14 @@ The currently available branch test file contains five `it.todo()` titles. The f
 
 Before converting these proposals into executable tests, reviewers must confirm:
 
-- [ ] Exact original ASM-01–ASM-05 wording and any sub-conditions.
-- [ ] Consent UI wording and the precise meaning of “device-wide” scope.
-- [ ] Whether consent, setup completion, pause, stop, and withdrawal are distinct states in the locked design.
-- [ ] Which consent metadata is required by the original matrix (for example, scope/version/time), without inventing fields.
-- [ ] Which cases require Android device evidence under Section 4.
+- [ ] Exact original ASM-01–ASM-05 wording and any sub-conditions. This remains pending because the full original verbatim matrix wording is not available in the inspected sources.
+- [ ] Consent disclosure and the five approved consent-record fields match OTD-01: `consentStatus`, `disclosureVersion`, `decisionTimestamp`, `scope`, and `recordVersion`.
+- [ ] Consent scope is limited to device-wide supported OS storage metrics and does not imply access to other apps' private files or unrestricted storage.
+- [ ] Setup completion is checked against OTD-02 as a separate persisted marker; missing, corrupt, or unreadable setup state fails closed.
+- [ ] Consent, setup completion, Pause, Stop, and withdrawal remain distinct states, with effective monitoring state checked separately.
+- [ ] Individual cases requiring Android device evidence are identified under Section 4.
 - [ ] No test creates real scheduled work or performs collection before explicit approval.
-- [ ] Expected results and negative cases match the original locked acceptance criteria.
+- [ ] Expected results and negative cases are checked against the original locked acceptance criteria when that source wording is available; this draft remains proposed assertion design, not a transcription or amendment of the original matrix.
 - [ ] DEC mappings are only assigned where supported by the locked decisions.
 
 ## Current result
