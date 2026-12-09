@@ -23,6 +23,7 @@
 | OTD-01 consent contract | Approved disclosure copy; five consent-record fields; explicit GRANTED/DECLINED/WITHDRAWN states with initial NOT_GRANTED; fail-closed missing/corrupt/unreadable record; consent remains separate from active monitoring and Pause/Stop. | Owner approval on 2026-12-08; ASM-02, ASM-05, ASM-39 |
 | OTD-02 setup-complete contract | `setupComplete` becomes true only after successful required setup; explicit persisted marker; separate from consent; missing/corrupt/unreadable state fails closed; collection/scheduling also require valid consent and permitted effective monitoring state; no invented extra permissions. | Owner approval on 2026-12-09; ASM-04, ASM-15 |
 | OTD-03 snapshot provenance contract | `ANDROID_AUTOMATIC`, `USER_PROVIDED`, `BROWSER_DERIVED`; unknown/missing provenance ineligible; logical snapshot fields and provenance integrity; only valid unique automatic snapshots count toward locked 7-snapshot/7-day gate; no fabricated metrics. Physical Room schema/migrations deferred to Android project inspection. | Owner approval on 2026-12-09; ASM-22, ASM-30, ASM-31, ASM-33, ASM-45 |
+| OTD-04 WorkManager policy | Stable unique-work identity; daily approximate periodic schedule; duplicate prevention; execution-time recheck of consent/setup/Pause/Stop/effective state; retry only recoverable failures; Pause/Stop preserves history; force-stop requires explicit Resume. Exact name/interval/flex/constraints/backoff/policy deferred to Android review. | Owner approval on 2026-12-09; ASM-13–ASM-20, ASM-35–ASM-36 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
@@ -61,7 +62,7 @@ The M12.4 lock does not provide a numeric capacity-stability threshold. Do not i
 
 ## 2. Open decisions requiring owner review
 
-OTD-01 through OTD-03 have been resolved and recorded as approved decisions in this section. The remaining open decisions are OTD-04–OTD-10.
+OTD-01 through OTD-04 have been resolved and recorded as approved decisions in this section. The remaining open decisions are OTD-05–OTD-10.
 
 ### OTD-02 — Definition of “setup complete”
 <badge color="success">OWNER APPROVED</badge>
@@ -99,10 +100,20 @@ OTD-01 through OTD-03 have been resolved and recorded as approved decisions in t
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-04 — WorkManager identity and scheduling policy
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved exactly as proposed by the owner.
 - **Related criteria:** ASM-13–ASM-20, ASM-35–ASM-36.
-- **Open:** Unique-work name; periodic interval/flex configuration; unique-work policy; constraints; retry/backoff; cancellation/replacement semantics; reconciliation of consent, pause, stop, force-stop, and OS scheduler state.
-- **Must preserve:** Daily periodic scheduling is approximate and may be delayed; no exact clock-time promise; workers re-check current consent and effective monitoring state at execution.
-- **Do not assume:** A KEEP/REPLACE policy, retry duration, or constraint set without implementation review.
+- **Approved contract:**
+  1. Use a stable unique-work identity so repeated setup/reconciliation does not create duplicate daily monitoring work.
+  2. Use daily periodic scheduling; execution is approximate and may be delayed by Android/OS scheduling. No exact clock-time guarantee is made.
+  3. Scheduling policy must prevent unnecessary duplicate work during ordinary restart or repeated setup.
+  4. Every worker execution re-checks current consent, `setupComplete`, Pause/Stop, and effective monitoring state before collection.
+  5. Retry/backoff applies only to recoverable failures; a blocked consent/setup/state gate must not be treated as a transient collection failure to retry around.
+  6. Pause/Stop prevents future collection; existing snapshots/history remain preserved.
+  7. After force-stop, actual status is shown and explicit user Resume is required in accordance with DEC-04.
+- **Implementation boundary:** Exact unique-work name, interval/flex values, constraints, retry/backoff durations, and concrete unique-work policy remain subject to Android project/implementation review. No arbitrary numeric values or KEEP/REPLACE policy is locked by this approval.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-05 — Pause race and safe execution boundary
 - **Related criteria:** ASM-16, ASM-35.
@@ -180,7 +191,8 @@ Execution sequence remains:
 - OTD-01: **OWNER APPROVED** (disclosure, five record fields, consent states, fail-closed rule, separation from monitoring state).
 - OTD-02: **OWNER APPROVED** (successful setup gate, persisted marker, separate consent state, fail-closed missing/corrupt state, no invented permissions).
 - OTD-03: **OWNER APPROVED** (provenance values, logical snapshot fields, integrity rules, locked prediction eligibility; physical Room schema deferred to project inspection).
-- Open technical decisions: **OTD-04–OTD-10 pending owner resolution**.
+- OTD-04: **OWNER APPROVED** (stable unique-work identity, daily approximate schedule, execution-time gate checks, retry only for recoverable failures, Pause/Stop history retention, explicit post-force-stop Resume; concrete WorkManager configuration deferred to Android review).
+- Open technical decisions: **OTD-05–OTD-10 pending owner resolution**.
 - Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
 - Executable assertions: **not written**.
 - Tests run / RED-GREEN evidence: **none**.
@@ -188,4 +200,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01–OTD-03 APPROVED; OTD-04–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-04 APPROVED; OTD-05–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
