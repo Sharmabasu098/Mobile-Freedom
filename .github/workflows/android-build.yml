@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - asm-test-preparation-v1.4
+      - m13-home-dashboard-test-first
   pull_request:
     branches:
       - asm-test-preparation-v1.4
+      - m13-home-dashboard-test-first
   workflow_dispatch:
 
 permissions:
