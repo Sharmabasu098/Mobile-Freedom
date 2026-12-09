@@ -1,0 +1,50 @@
+name: Mobile Freedom Android Build
+
+on:
+  push:
+    branches:
+      - asm-test-preparation-v1.4
+  pull_request:
+    branches:
+      - asm-test-preparation-v1.4
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-build-and-unit-test:
+    name: Android build and local unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify Gradle wrapper
+        working-directory: android
+        run: ./gradlew --version
+
+      - name: Run Android unit tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Assemble Android debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug
