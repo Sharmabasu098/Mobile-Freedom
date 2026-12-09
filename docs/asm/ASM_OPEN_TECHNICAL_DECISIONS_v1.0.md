@@ -1,6 +1,6 @@
 # ASM — Open Technical Decisions Register v1.0
 
-**Status:** OWNER DECISIONS REQUIRED — REVIEW REGISTER ONLY  
+**Status:** OWNER DECISIONS RECORDED — OTD-01–OTD-09 APPROVED; OTD-10 REPOSITORY EVIDENCE REVIEWED — ANDROID-SPECIFIC DECISIONS DEFERRED; REVIEW REGISTER ONLY — NOT IMPLEMENTATION APPROVAL  
 **Branch:** `asm-test-preparation-v1.4`  
 **Related baseline:** ASM Test Matrix v1.4 (46 IDs / seven groups); reconstructed acceptance draft; ASM Snapshot & Test Execution Plan v1.0  
 **Purpose:** Record unresolved implementation contracts without silently choosing values or changing locked acceptance decisions.
@@ -65,9 +65,9 @@ The M12.4 lock does not provide a numeric capacity-stability threshold. Do not i
 - **Implementation note:** The field names above are the approved contract names; they do not claim that a native schema or implementation already exists.
 - **Owner approval:** Explicit approval received in conversation on 2026-12-08.
 
-## 2. Open decisions requiring owner review
+## 2. Remaining open / deferred implementation details
 
-OTD-01 through OTD-07 have been resolved and recorded as approved decisions in section 1. The remaining open decisions are OTD-08–OTD-10.
+OTD-01 through OTD-09 are OWNER APPROVED and recorded in section 1 and their decision entries below. OTD-10 repository evidence has been reviewed; Android-specific decisions remain deferred until an actual Android project and device-test infrastructure are available. This review does not authorize implementation.
 
 ### OTD-02 — Definition of “setup complete”
 <badge color="success">OWNER APPROVED</badge>
