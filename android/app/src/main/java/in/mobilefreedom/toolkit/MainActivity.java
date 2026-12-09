@@ -136,6 +136,11 @@ public final class MainActivity extends Activity {
 
         bottomNavigation();
         setContentView(root);
+        getWindow().setStatusBarColor(bg());
+        getWindow().setNavigationBarColor(surface());
+        int systemUi = dark ? 0 :
+                (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(systemUi);
     }
 
     private void header(LinearLayout parent) {
