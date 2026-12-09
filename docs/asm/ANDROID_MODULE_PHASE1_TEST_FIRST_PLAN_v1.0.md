@@ -1,27 +1,38 @@
 # Android Module — Phase 1 Test-First Plan v1.0
 
-**Status:** TOOLCHAIN LOCK RECORDED — TEST-FIRST PLAN — NOT IMPLEMENTED / NOT PASS  
-**Repository:** Sharmabasu098/Mobile-Freedom  
-**Target branch:** `asm-test-preparation-v1.4`  
-**Starting HEAD reviewed:** `b0d6ef13529124592ce4ec81414b44a1e09161d9`  
+**Status:** OWNER-AUTHORIZED PHASE 1 — TEST-FIRST — NOT IMPLEMENTED / NOT PASS
+**Repository:** Sharmabasu098/Mobile-Freedom
+**Target branch:** `asm-test-preparation-v1.4`
+**Starting HEAD reviewed:** `12f00c3393cf2beb559f47dfa6ef961ae7cb793d`
 **Scope:** Establish verifiable acceptance checks before introducing the first Android project/module files.
 
 ## 1. Safety and authority boundary
 
 - Work must remain on `asm-test-preparation-v1.4`; do not write to `main`.
-- The Android toolchain is now recorded in `docs/asm/ANDROID_TOOLCHAIN_LOCK_v1.0.md`.
-- The toolchain lock does not authorize a PR, merge, release, scaffold, implementation, or milestone PASS.
+- The Android toolchain and identity are recorded in `docs/asm/ANDROID_TOOLCHAIN_LOCK_v1.0.md`.
+- Owner has authorized the Phase 1 scaffold only, subject to fresh per-test RED evidence and all exclusions below.
 - No production implementation, permissions, data collection, background work, Room database, or WebView bridge is included in Phase 1.
 - The detailed ASM-01–ASM-46 document remains a reconstructed draft; this plan does not treat it as recovered verbatim source.
 - OTD-01–OTD-09 approved contracts remain constraints. OTD-10 repository evidence review is not implementation approval.
 
-## 2. Phase 1 objective
+## 2. Locked project identity and layout
 
-Introduce a genuine, buildable Android project/module only after the owner separately authorizes scaffold work and the agreed structural/build acceptance checks have been prepared. The first implementation slice is limited to project scaffolding and a minimal Android test harness. It must not claim that Automatic Storage Monitoring is implemented.
+- Namespace: `in.mobilefreedom.toolkit`
+- Application ID: `in.mobilefreedom.toolkit`
+- Application module: `app`
+- Module directory: `android/app`
+- Gradle project root: `android/`
+- Toolchain versions: use the exact pins in `docs/asm/ANDROID_TOOLCHAIN_LOCK_v1.0.md`.
 
-## 3. Test-first acceptance checks
+Do not change the locked identity or toolchain without a new explicit owner decision.
 
-The following are proposed checks for review. They are not yet executable tests and have not been run.
+## 3. Phase 1 objective
+
+Introduce a genuine, buildable Android project/module. The first implementation slice is limited to project scaffolding and a minimal Android test harness. It must not claim that Automatic Storage Monitoring is implemented.
+
+## 4. Test-first acceptance checks
+
+The following checks are required. They must be executed individually against the exact current branch HEAD before implementation.
 
 | Test ID | Required assertion | Expected failure before scaffold (RED) | Evidence required for PASS |
 |---|---|---|---|
@@ -34,29 +45,22 @@ The following are proposed checks for review. They are not yet executable tests 
 | AND-P1-07 | CI uses the locked JDK/AGP/Gradle/SDK baseline and reports configuration/build/test failures as failures. | Android CI absent. | Successful workflow run tied to exact commit, with build and test task results. |
 | AND-P1-08 | No ASM collection, WorkManager scheduling, Room persistence, WebView bridge, or user-data access is introduced in the scaffolding slice. | No Android module currently exists. | Changed-file review and permission/API inventory. |
 
-## 4. Required RED evidence
+## 5. Required RED evidence
 
-Before implementation, run the agreed structural checks against the current branch and record:
+Before implementation, run the structural checks against the current branch and record:
 - exact branch and HEAD;
 - each AND-P1 test ID and its individual result;
 - command/workflow used;
 - expected versus actual failure;
 - confirmation that no files were changed during RED.
 
-The repository inspection at the previously recorded HEAD established that the Android project/module, Gradle files/wrapper, manifest, Kotlin/Java sources, Android-specific tests, and Android/emulator CI were absent. This is repository-state evidence, not a substitute for a newly executed, per-test RED run.
+The previous repository inspection at HEAD `ab8e8032d5e587538e7e97c3fd977e9f3e611918` reported AND-P1-01–07 RED and AND-P1-08 PASS, but this is historical evidence and not a substitute for a newly executed per-test run on the current HEAD.
 
-## 5. Implementation gate after RED
+## 6. Implementation gate
 
-Do not create the Android project scaffold until the owner separately authorizes that work. Before scaffold, review the still-open project/bootstrap choices:
-- namespace and applicationId;
-- module name and directory layout;
-- signing configuration (only if needed for the chosen slice);
-- exact GitHub Actions action versions and SDK installation implementation;
-- emulator image/API matrix and KVM strategy.
+The owner has authorized Phase 1 scaffold. Proceed only after recording fresh RED evidence. Use the locked project identity and layout above. Resolve the still-open CI details (exact GitHub Actions action versions, SDK installation implementation, emulator image/API matrix and KVM strategy) explicitly in the CI implementation; do not claim emulator coverage unless it actually runs.
 
-The toolchain values themselves are locked in `docs/asm/ANDROID_TOOLCHAIN_LOCK_v1.0.md` and must not be silently changed. Any proposed toolchain upgrade requires a separate compatibility review and owner approval.
-
-## 6. Explicit exclusions
+## 7. Explicit exclusions
 
 Phase 1 does not implement or authorize:
 - storage collection through `StatFs` or `StorageStatsManager`;
@@ -69,8 +73,8 @@ Phase 1 does not implement or authorize:
 
 Those require their own test-first slices and must honor the approved OTD contracts and any still-deferred details.
 
-## 7. Completion reporting
+## 8. Completion reporting
 
 Phase 1 may be reported complete only when every AND-P1 assertion has individual evidence on the exact branch HEAD, the Android build and tests pass, existing website CI remains intact, and a changed-file review confirms the exclusions above. A green workflow alone is insufficient.
 
-**Current result:** TOOLCHAIN LOCK RECORDED ONLY — no Android module created, no implementation, no PR, no merge, no Android build/device tests, and no milestone PASS. Scaffold requires separate explicit owner authorization.
+**Current result:** TOOLCHAIN + IDENTITY LOCKED; Phase 1 scaffold authorized but not started. No Android module created, no implementation, no PR, no merge, no Android build/device tests, and no milestone PASS.
