@@ -1,0 +1,36 @@
+name: M13 Accessibility Test-First
+
+on:
+  push:
+    branches:
+      - m13-a11y-test-first
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-instrumentation:
+    name: M13 Android Accessibility Instrumentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run Android instrumentation tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: cd android && chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest
