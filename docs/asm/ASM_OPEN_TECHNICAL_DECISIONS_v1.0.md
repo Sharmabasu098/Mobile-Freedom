@@ -27,6 +27,7 @@
 | OTD-05 Pause race and safe execution boundary | Once Pause is effective, no new collection starts; an in-flight metric read may finish but its result is discarded; recheck effective monitoring state immediately before persistence; no snapshot is saved while paused; existing history is preserved; Resume requires explicit user action. | Owner approval on 2026-12-09; ASM-16, ASM-35 |
 | OTD-06 Trend history and deterministic ordering | Trend requires at least 2 valid snapshots with distinct timestamps; exclude invalid records individually; deduplicate repeated snapshot IDs; same-timestamp records do not count as separate time points and use a deterministic tie-break; sort out-of-order input by capture timestamp without mutating source records; report Unavailable / Insufficient History when too few distinct valid time points remain. Prediction's separate 7-snapshot / 7-day gate is unchanged. | Owner approval on 2026-12-09; ASM-24, ASM-29 |
 | OTD-07 WebView origin allowlist and bridge security contract | Exact HTTPS scheme/hostname/port matching; no wildcard or lookalike origins; production origin must be verified from actual deployment; preview excluded from production; development origin denied by default unless separately approved; only approved main frame may access a minimal read-only dashboard bridge; subframes denied; revalidate redirects; fail closed on origin verification failure; bridge cannot mutate files/database/snapshots or control monitoring/scheduler; versioned documented payloads and explicit errors. Actual domains, bridge technology/method names and payload schema deferred until deployment/Android implementation evidence exists. | Owner approval on 2026-12-09; ASM-40–ASM-42, ASM-44 |
+| OTD-08 Dashboard freshness and cache policy | Freshness is based on actual snapshot capture timestamp; data age up to 48 hours is Fresh and older data is Stale; do not persistently cache native responses; last-known response may remain in current session only and must retain its timestamp/status; distinguish Offline from Native Unavailable; invalid/unknown timestamp is Unknown; never present stale data as current or silently reconcile native/UI mismatch. | Owner approval on 2026-12-09; ASM-28, ASM-34, ASM-45 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
@@ -174,10 +175,22 @@ OTD-01 through OTD-07 have been resolved and recorded as approved decisions in s
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-08 — Dashboard freshness and cache policy
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved as proposed by the owner on 2026-12-09.
 - **Related criteria:** ASM-28, ASM-34, ASM-45.
-- **Open:** Maximum permitted data age, timestamp semantics for freshness, cache invalidation rules, stale/offline labels, and behavior when native source cannot be reached.
-- **Must preserve:** The UI must not present stale data as current or silently reconcile a native/UI mismatch.
-- **Do not assume:** A 5-minute, 1-hour, or 24-hour freshness window without owner approval.
+- **Approved freshness contract:**
+  1. Freshness age is calculated from the snapshot's actual capture timestamp; dashboard display/refresh time must not be substituted for capture time.
+  2. Data up to and including 48 hours old is labelled **Fresh**. Data older than 48 hours is labelled **Stale**.
+  3. If the capture timestamp is missing, invalid, or cannot be interpreted safely, freshness is **Unknown**; do not guess or label it Fresh.
+  4. Native responses are not persistently cached by the dashboard. A last-known native response may remain in current-session memory only.
+  5. Any last-known response retained in memory must keep its original capture timestamp and Fresh/Stale/Unknown status; refresh attempts must not make old data appear newly captured.
+  6. Show **Offline** when network connectivity is unavailable and **Native Unavailable** when the native source cannot be reached. These are distinct from data freshness and from each other.
+  7. If last-known data is displayed while offline or native-unavailable, visibly retain its freshness label and capture time; never present it as current.
+  8. Do not silently reconcile or overwrite a mismatch between native and dashboard/UI state. Preserve the distinction and expose the unavailable/mismatch condition.
+  9. Cache/session-memory failure is not a successful refresh and must not create a new snapshot or update the capture timestamp.
+- **Implementation boundary:** This decision does not define server caching, persistent browser caching, per-screen freshness windows, or automatic conflict resolution. Those remain out of scope unless separately reviewed and approved.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-09 — User-directed snapshot deletion confirmation and scope
 - **Related criteria:** ASM-27, ASM-39.
@@ -231,7 +244,7 @@ Execution sequence remains:
 - OTD-02: **OWNER APPROVED** (successful setup gate, persisted marker, separate consent state, fail-closed missing/corrupt state, no invented permissions).
 - OTD-03: **OWNER APPROVED** (provenance values, logical snapshot fields, integrity rules, locked prediction eligibility; physical Room schema deferred to project inspection).
 - OTD-04: **OWNER APPROVED** (stable unique-work identity, daily approximate schedule, execution-time gate checks, retry only for recoverable failures, Pause/Stop history retention, explicit post-force-stop Resume; concrete WorkManager configuration deferred to Android review).
-- Open technical decisions: **OTD-08–OTD-10 pending owner resolution**.
+- OTD-08: **OWNER APPROVED** (48-hour Freshness threshold, capture-time semantics, no persistent native-response cache, session-only last-known response, distinct Offline/Native Unavailable states, Unknown invalid timestamp, no silent mismatch reconciliation).
 - Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
 - Executable assertions: **not written**.
 - Tests run / RED-GREEN evidence: **none**.
@@ -239,4 +252,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01–OTD-07 APPROVED; OTD-08–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-08 APPROVED; OTD-09–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
