@@ -1,0 +1,45 @@
+name: M13 Dashboard Test-First RED
+
+on:
+  push:
+    branches:
+      - m13-home-dashboard-test-first
+    paths:
+      - "android/**"
+      - ".github/workflows/m13-dashboard-test-first-red.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-acceptance-red:
+    name: Dashboard acceptance baseline (expected RED)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated test-first branch
+        uses: actions/checkout@v4
+        with:
+          ref: m13-home-dashboard-test-first
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify Gradle wrapper
+        working-directory: android
+        run: ./gradlew --version
+
+      - name: Run M13 dashboard acceptance tests (baseline expected to fail)
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.DashboardCatalogTest"
