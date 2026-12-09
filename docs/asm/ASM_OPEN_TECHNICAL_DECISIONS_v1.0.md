@@ -24,6 +24,7 @@
 | OTD-02 setup-complete contract | `setupComplete` becomes true only after successful required setup; explicit persisted marker; separate from consent; missing/corrupt/unreadable state fails closed; collection/scheduling also require valid consent and permitted effective monitoring state; no invented extra permissions. | Owner approval on 2026-12-09; ASM-04, ASM-15 |
 | OTD-03 snapshot provenance contract | `ANDROID_AUTOMATIC`, `USER_PROVIDED`, `BROWSER_DERIVED`; unknown/missing provenance ineligible; logical snapshot fields and provenance integrity; only valid unique automatic snapshots count toward locked 7-snapshot/7-day gate; no fabricated metrics. Physical Room schema/migrations deferred to Android project inspection. | Owner approval on 2026-12-09; ASM-22, ASM-30, ASM-31, ASM-33, ASM-45 |
 | OTD-04 WorkManager policy | Stable unique-work identity; daily approximate periodic schedule; duplicate prevention; execution-time recheck of consent/setup/Pause/Stop/effective state; retry only recoverable failures; Pause/Stop preserves history; force-stop requires explicit Resume. Exact name/interval/flex/constraints/backoff/policy deferred to Android review. | Owner approval on 2026-12-09; ASM-13–ASM-20, ASM-35–ASM-36 |
+| OTD-05 Pause race and safe execution boundary | Once Pause is effective, no new collection starts; an in-flight metric read may finish but its result is discarded; recheck effective monitoring state immediately before persistence; no snapshot is saved while paused; existing history is preserved; Resume requires explicit user action. | Owner approval on 2026-12-09; ASM-16, ASM-35 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
@@ -62,7 +63,7 @@ The M12.4 lock does not provide a numeric capacity-stability threshold. Do not i
 
 ## 2. Open decisions requiring owner review
 
-OTD-01 through OTD-04 have been resolved and recorded as approved decisions in this section. The remaining open decisions are OTD-05–OTD-10.
+OTD-01 through OTD-05 have been resolved and recorded as approved decisions in section 1. The remaining open decisions are OTD-06–OTD-10.
 
 ### OTD-02 — Definition of “setup complete”
 <badge color="success">OWNER APPROVED</badge>
@@ -116,11 +117,21 @@ OTD-01 through OTD-04 have been resolved and recorded as approved decisions in t
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-05 — Pause race and safe execution boundary
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved exactly as proposed by the owner.
 - **Related criteria:** ASM-16, ASM-35.
-- **Open:** The precise synchronization/transaction boundary when Pause occurs after a worker starts but before collection or snapshot persistence completes.
-- **Must preserve:** Once Pause is effective, no subsequent collection may be accepted and no snapshot may be persisted while paused; existing history remains unchanged.
-- **Owner decision needed:** Define whether an in-flight platform metric read is allowed to finish but discarded, or must be cancelled where safely possible; define the final state check immediately before persistence.
-- **Do not assume:** Cancellation of an OS API call is always possible.
+- **Approved execution contract:**
+  1. When the user activates Pause, Pause becomes effective immediately.
+  2. If a platform metric read is already in progress and cannot safely be cancelled, it may finish.
+  3. Any result from that in-flight read is discarded after Pause becomes effective; it is not accepted as a collection result.
+  4. No new collection may start while paused.
+  5. Re-check effective monitoring state immediately before snapshot persistence.
+  6. No snapshot may be persisted while paused.
+  7. Existing snapshots/history remain unchanged.
+  8. Monitoring resumes only after an explicit user Resume action.
+- **Implementation boundary:** This contract does not assume every OS API call can be cancelled. The implementation must enforce the discard and pre-persistence state check without relying solely on cancellation.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-06 — Trend history and deterministic ordering rules
 - **Related criteria:** ASM-24, ASM-29.
@@ -192,7 +203,7 @@ Execution sequence remains:
 - OTD-02: **OWNER APPROVED** (successful setup gate, persisted marker, separate consent state, fail-closed missing/corrupt state, no invented permissions).
 - OTD-03: **OWNER APPROVED** (provenance values, logical snapshot fields, integrity rules, locked prediction eligibility; physical Room schema deferred to project inspection).
 - OTD-04: **OWNER APPROVED** (stable unique-work identity, daily approximate schedule, execution-time gate checks, retry only for recoverable failures, Pause/Stop history retention, explicit post-force-stop Resume; concrete WorkManager configuration deferred to Android review).
-- Open technical decisions: **OTD-05–OTD-10 pending owner resolution**.
+- Open technical decisions: **OTD-06–OTD-10 pending owner resolution**.
 - Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
 - Executable assertions: **not written**.
 - Tests run / RED-GREEN evidence: **none**.
@@ -200,4 +211,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01–OTD-04 APPROVED; OTD-05–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-05 APPROVED; OTD-06–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
