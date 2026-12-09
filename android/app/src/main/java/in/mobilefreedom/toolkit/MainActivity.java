@@ -252,10 +252,9 @@ public final class MainActivity extends Activity {
                 query = s.toString();
                 if (content != null) {
                     int index = content.indexOfChild(field);
-                    if (index >= 0 && index + 3 < content.getChildCount()) {
-                        View oldList = content.getChildAt(index + 3);
-                        content.removeViewAt(index + 3);
-                        addToolCardsAt(content, query, category, true, index + 3);
+                    if (index >= 0 && index + 4 < content.getChildCount()) {
+                        content.removeViewAt(index + 4);
+                        addToolCardsAt(content, query, category, true, index + 4);
                     }
                 }
             }
