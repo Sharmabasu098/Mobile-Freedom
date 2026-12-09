@@ -1,4 +1,4 @@
-name: M13 Dashboard Targeted Tests
+name: M13 Premium Dashboard Targeted Tests
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   dashboard-acceptance-red:
-    name: Dashboard catalogue acceptance tests
+    name: Dashboard premium design and catalogue tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout isolated test-first branch
@@ -40,6 +40,6 @@ jobs:
         working-directory: android
         run: ./gradlew --version
 
-      - name: Run M13 dashboard catalogue acceptance tests
+      - name: Run M13 dashboard design and catalogue tests
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.DashboardCatalogTest"
+        run: ./gradlew :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.DashboardCatalogTest" --tests "in.mobilefreedom.toolkit.DashboardDesignTest"
