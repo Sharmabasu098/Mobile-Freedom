@@ -28,6 +28,7 @@
 | OTD-06 Trend history and deterministic ordering | Trend requires at least 2 valid snapshots with distinct timestamps; exclude invalid records individually; deduplicate repeated snapshot IDs; same-timestamp records do not count as separate time points and use a deterministic tie-break; sort out-of-order input by capture timestamp without mutating source records; report Unavailable / Insufficient History when too few distinct valid time points remain. Prediction's separate 7-snapshot / 7-day gate is unchanged. | Owner approval on 2026-12-09; ASM-24, ASM-29 |
 | OTD-07 WebView origin allowlist and bridge security contract | Exact HTTPS scheme/hostname/port matching; no wildcard or lookalike origins; production origin must be verified from actual deployment; preview excluded from production; development origin denied by default unless separately approved; only approved main frame may access a minimal read-only dashboard bridge; subframes denied; revalidate redirects; fail closed on origin verification failure; bridge cannot mutate files/database/snapshots or control monitoring/scheduler; versioned documented payloads and explicit errors. Actual domains, bridge technology/method names and payload schema deferred until deployment/Android implementation evidence exists. | Owner approval on 2026-12-09; ASM-40–ASM-42, ASM-44 |
 | OTD-08 Dashboard freshness and cache policy | Freshness is based on actual snapshot capture timestamp; data age up to 48 hours is Fresh and older data is Stale; do not persistently cache native responses; last-known response may remain in current session only and must retain its timestamp/status; distinguish Offline from Native Unavailable; invalid/unknown timestamp is Unknown; never present stale data as current or silently reconcile native/UI mismatch. | Owner approval on 2026-12-09; ASM-28, ASM-34, ASM-45 |
+| OTD-09 User-directed snapshot deletion confirmation and scope | Only an explicit user-directed action followed by clear confirmation may delete ASM history; initial approved scope is full ASM snapshot history only; no single/selected-snapshot deletion is authorized; Cancel/Dismiss leaves all data unchanged; Pause/Stop/Restart/Migration/Recovery never delete snapshots; failure is reported honestly; unrelated app data remains untouched. | Owner approval on 2026-12-09; DEC-01, ASM-27, ASM-39 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
@@ -193,10 +194,24 @@ OTD-01 through OTD-07 have been resolved and recorded as approved decisions in s
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-09 — User-directed snapshot deletion confirmation and scope
-- **Related criteria:** ASM-27, ASM-39.
-- **Open:** Exact confirmation wording; what selectable deletion scope means (single snapshot, selected snapshots, or all history); whether a second confirmation is required for broad deletion.
-- **Must preserve:** DEC-01 — deletion only on user direction; cancel/dismiss leaves data unchanged; pause, stop, restart, migration, and recovery do not delete snapshots.
-- **Do not assume:** A deletion scope or UI flow not present in the approved design.
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved on 2026-12-09, using the recommended narrow initial deletion scope.
+- **Related criteria:** DEC-01, ASM-27, ASM-39.
+- **Approved deletion contract:**
+  1. ASM snapshot deletion may occur only after an explicit user-directed Delete action followed by a clear confirmation.
+  2. The initially authorized deletion scope is **the complete ASM snapshot history only**.
+  3. Single-snapshot deletion and selected-subset deletion are **not authorized** by this decision.
+  4. Confirmation must clearly state that the complete ASM snapshot history will be permanently deleted and that monitoring state and unrelated app data are not affected.
+  5. Cancel, dismiss, or any non-confirming action leaves every ASM snapshot unchanged.
+  6. Pause, Stop, app/process restart, migration, recovery, scheduling, retention, and ordinary maintenance must never trigger ASM snapshot deletion.
+  7. Deletion must be restricted to the dedicated ASM history data; unrelated app data and other storage keys remain untouched.
+  8. If deletion fails, report failure honestly; do not show success or imply the history was deleted.
+  9. The deletion flow must not silently change consent, setup, or monitoring state.
+- **Approved confirmation wording:**
+  > क्या आप Automatic Storage Monitoring की पूरी snapshot history हटाना चाहते हैं? यह कार्रवाई आपकी ASM history को मिटा देगी। Monitoring और अन्य app data इससे प्रभावित नहीं होंगे। यह कार्रवाई वापस नहीं की जा सकेगी।
+- **Implementation boundary:** This approval authorizes the contract and initial full-history-only scope. It does not authorize implementation, executable test changes, a second confirmation step, single/selected-record deletion, or any additional deletion scope.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-10 — Android project and device-test infrastructure
 - **Related criteria:** ASM-06–ASM-27, ASM-35–ASM-46.
@@ -252,4 +267,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01–OTD-08 APPROVED; OTD-09–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-09 APPROVED; OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
