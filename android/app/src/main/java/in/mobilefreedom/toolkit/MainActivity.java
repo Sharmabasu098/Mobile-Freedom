@@ -139,6 +139,12 @@ public final class MainActivity extends Activity {
 
         bottomNavigation();
         setContentView(root);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int bottomInset = insets.getSystemWindowInsetBottom();
+            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                    view.getPaddingRight(), bottomInset);
+            return insets;
+        });
         getWindow().setStatusBarColor(bg());
         getWindow().setNavigationBarColor(surface());
         int systemUi = dark ? 0 :
@@ -412,8 +418,9 @@ public final class MainActivity extends Activity {
 
     private void bottomNavigation() {
         LinearLayout nav = row();
-        nav.setPadding(dp(10), dp(7), dp(10), dp(7));
+        nav.setPadding(dp(10), dp(8), dp(10), dp(8));
         nav.setBackground(shape(surface(), border(), 0));
+        nav.setElevation(dp(10));
         String[] ids = {"home", "tools", "assistant", "settings"};
         String[] en = {"Home", "Tools", "AI", "Settings"};
         String[] hi = {"होम", "टूल्स", "AI", "सेटिंग्स"};
@@ -422,15 +429,15 @@ public final class MainActivity extends Activity {
             boolean selected = page.equals(target);
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
-            item.setPadding(dp(2), dp(5), dp(2), dp(5));
-            item.setMinimumHeight(dp(DashboardDesign.MIN_TOUCH_TARGET_DP));
+            item.setPadding(dp(3), dp(7), dp(3), dp(7));
+            item.setMinimumHeight(dp(64));
             item.setBackground(shape(selected
-                    ? (dark ? Color.parseColor("#203B59") : Color.parseColor("#EAF0FF"))
+                    ? (dark ? Color.parseColor("#244765") : Color.parseColor("#E5EDFF"))
                     : Color.TRANSPARENT, 0, 14));
-            TextView glyph = label(DashboardDesign.navigationIcon(target), 19, true,
+            TextView glyph = label(DashboardDesign.navigationIcon(target), 21, true,
                     DashboardDesign.navigationTextColor(dark, selected));
             glyph.setGravity(Gravity.CENTER);
-            TextView caption = label(hindi ? hi[i] : en[i], 11, selected,
+            TextView caption = label(hindi ? hi[i] : en[i], 13, true,
                     DashboardDesign.navigationTextColor(dark, selected));
             caption.setGravity(Gravity.CENTER);
             item.addView(glyph);
