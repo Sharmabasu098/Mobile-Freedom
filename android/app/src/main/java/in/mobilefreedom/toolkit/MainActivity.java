@@ -38,13 +38,13 @@ public final class MainActivity extends Activity {
     private LinearLayout content;
     private EditText searchField;
 
-    private int bg() { return Color.parseColor(dark ? "#0B1220" : "#F3F6FC"); }
-    private int surface() { return Color.parseColor(dark ? "#151F32" : "#FFFFFF"); }
-    private int text() { return Color.parseColor(dark ? "#F3F7FF" : "#17243B"); }
-    private int muted() { return Color.parseColor(dark ? "#A9B8D0" : "#64748B"); }
-    private int accent() { return Color.parseColor("#55D6B0"); }
-    private int blue() { return Color.parseColor("#356AE6"); }
-    private int border() { return Color.parseColor(dark ? "#2B3A52" : "#E1E8F2"); }
+    private int bg() { return dark ? DashboardDesign.DARK_BACKGROUND : DashboardDesign.LIGHT_BACKGROUND; }
+    private int surface() { return dark ? DashboardDesign.DARK_SURFACE : DashboardDesign.LIGHT_SURFACE; }
+    private int text() { return dark ? DashboardDesign.DARK_TEXT : DashboardDesign.LIGHT_TEXT; }
+    private int muted() { return dark ? DashboardDesign.DARK_MUTED : DashboardDesign.LIGHT_MUTED; }
+    private int accent() { return DashboardDesign.MINT; }
+    private int blue() { return DashboardDesign.ROYAL_BLUE; }
+    private int border() { return Color.parseColor(dark ? "#33445F" : "#D8E1EE"); }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -87,7 +87,7 @@ public final class MainActivity extends Activity {
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Typeface.DEFAULT, bold ? Typeface.BOLD : Typeface.NORMAL);
+        view.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         view.setIncludeFontPadding(true);
         view.setGravity(Gravity.CENTER_VERTICAL);
         return view;
@@ -121,7 +121,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout pageBody = column();
-        pageBody.setPadding(dp(20), dp(18), dp(20), dp(24));
+        pageBody.setPadding(dp(20), dp(22), dp(20), dp(28));
         scroll.addView(pageBody, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(
@@ -149,8 +149,8 @@ public final class MainActivity extends Activity {
     private void header(LinearLayout parent) {
         LinearLayout top = row();
         LinearLayout brand = column();
-        TextView name = label("Mobile Freedom", 22, true, text());
-        TextView tagline = label(hindi ? "आपके ज़रूरी मोबाइल टूल्स" : "Your essential mobile toolkit", 12, false, muted());
+        TextView name = label("Mobile Freedom", 23, true, text());
+        TextView tagline = label(hindi ? "आपके ज़रूरी मोबाइल टूल्स" : "Your essential mobile toolkit", 13, false, muted());
         brand.addView(name);
         brand.addView(tagline);
         top.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -216,18 +216,19 @@ public final class MainActivity extends Activity {
     private void assistantCard() {
         LinearLayout card = column();
         card.setPadding(dp(18), dp(18), dp(18), dp(18));
-        card.setBackground(shape(Color.parseColor(dark ? "#19384A" : "#E8F8F3"), 0, 22));
+        card.setBackground(shape(dark ? DashboardDesign.DARK_ASSISTANT_SURFACE : DashboardDesign.LIGHT_ASSISTANT_SURFACE,
+                dark ? Color.parseColor("#28546A") : Color.parseColor("#D2F0E7"), 24));
         TextView eyebrow = label("✦  " + (hindi ? "स्मार्ट स्टोरेज साथी" : "SMART STORAGE COMPANION"),
-                11, true, Color.parseColor("#187B68"));
+                12, true, DashboardDesign.MINT);
         card.addView(eyebrow);
         gap(card, 8);
-        TextView title = label("AI Storage Assistant", 20, true,
-                Color.parseColor(dark ? "#F0FFFA" : "#123B38"));
+        TextView title = label("AI Storage Assistant", 21, true,
+                dark ? DashboardDesign.DARK_ASSISTANT_TEXT : DashboardDesign.LIGHT_ASSISTANT_TEXT);
         card.addView(title);
         gap(card, 5);
         card.addView(label(hindi ? "अपनी स्टोरेज स्थिति समझने में मदद पाएँ। अभी कोई फ़ाइल स्कैन नहीं हुई है।" :
                 "Understand your storage with clear, evidence-based guidance. No files have been scanned yet.",
-                13, false, Color.parseColor(dark ? "#C6E9DF" : "#42665E")));
+                14, false, dark ? DashboardDesign.DARK_ASSISTANT_TEXT : Color.parseColor("#315F56")));
         gap(card, 12);
         Button open = new Button(this);
         open.setText(hindi ? "Assistant खोलें  →" : "Open Assistant  →");
@@ -330,15 +331,22 @@ public final class MainActivity extends Activity {
             LinearLayout card = row();
             card.setPadding(dp(14), dp(12), dp(12), dp(12));
             card.setBackground(shape(surface(), border(), 16));
+            TextView icon = label(DashboardDesign.toolIcon(tool.id), 23, true, dark ? DashboardDesign.MINT : DashboardDesign.ROYAL_BLUE);
+            icon.setGravity(Gravity.CENTER);
+            icon.setBackground(shape(dark ? Color.parseColor("#20334B") : Color.parseColor("#EDF2FF"), 0, 14));
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+            iconLp.rightMargin = dp(12);
+            card.addView(icon, iconLp);
             LinearLayout info = column();
             String name = hindi ? tool.hindiName : tool.englishName;
-            info.addView(label(name, 15, true, text()));
-            info.addView(label(tool.category, 11, false, muted()));
+            info.addView(label(name, 16, true, text()));
+            info.addView(label(tool.category, 12, false, muted()));
             card.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView status = label(hindi ? "जल्द आ रहा है" : "Coming soon", 10, true, muted());
             status.setGravity(Gravity.CENTER);
-            status.setPadding(dp(8), dp(6), dp(8), dp(6));
-            status.setBackground(shape(bg(), border(), 12));
+            status.setTextSize(11);
+            status.setPadding(dp(9), dp(7), dp(9), dp(7));
+            status.setBackground(shape(dark ? Color.parseColor("#0D1728") : Color.parseColor("#F1F5FC"), border(), 14));
             status.setContentDescription(name + (hindi ? " अभी उपलब्ध नहीं" : " currently unavailable"));
             card.addView(status);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -404,26 +412,34 @@ public final class MainActivity extends Activity {
 
     private void bottomNavigation() {
         LinearLayout nav = row();
-        nav.setPadding(dp(8), dp(8), dp(8), dp(8));
-        nav.setBackgroundColor(surface());
+        nav.setPadding(dp(10), dp(7), dp(10), dp(7));
+        nav.setBackground(shape(surface(), border(), 0));
         String[] ids = {"home", "tools", "assistant", "settings"};
         String[] en = {"Home", "Tools", "AI", "Settings"};
         String[] hi = {"होम", "टूल्स", "AI", "सेटिंग्स"};
         for (int i = 0; i < ids.length; i++) {
             final String target = ids[i];
             boolean selected = page.equals(target);
-            Button item = new Button(this);
-            item.setText(hindi ? hi[i] : en[i]);
-            item.setTextSize(11);
-            item.setAllCaps(false);
-            item.setMinHeight(dp(48));
-            item.setMinWidth(0);
-            item.setPadding(dp(2), 0, dp(2), 0);
-            item.setTextColor(selected ? blue() : muted());
-            item.setBackgroundColor(Color.TRANSPARENT);
+            LinearLayout item = column();
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(dp(2), dp(5), dp(2), dp(5));
+            item.setMinimumHeight(dp(DashboardDesign.MIN_TOUCH_TARGET_DP));
+            item.setBackground(shape(selected
+                    ? (dark ? Color.parseColor("#203B59") : Color.parseColor("#EAF0FF"))
+                    : Color.TRANSPARENT, 0, 14));
+            TextView glyph = label(DashboardDesign.navigationIcon(target), 19, true,
+                    DashboardDesign.navigationTextColor(dark, selected));
+            glyph.setGravity(Gravity.CENTER);
+            TextView caption = label(hindi ? hi[i] : en[i], 11, selected,
+                    DashboardDesign.navigationTextColor(dark, selected));
+            caption.setGravity(Gravity.CENTER);
+            item.addView(glyph);
+            item.addView(caption);
             item.setContentDescription((hindi ? hi[i] : en[i]) + (selected ? (hindi ? ", चुना गया" : ", selected") : ""));
+            item.setFocusable(true);
+            item.setClickable(true);
             item.setOnClickListener(v -> { page = target; render(); });
-            nav.addView(item, new LinearLayout.LayoutParams(0, dp(52), 1f));
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(58), 1f));
         }
         root.addView(nav, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
