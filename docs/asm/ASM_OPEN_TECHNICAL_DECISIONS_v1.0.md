@@ -22,6 +22,7 @@
 | Capacity behavior | Do not predict capacity; withhold free-space forecast if capacity stability cannot be established. This does not automatically withhold a valid used-storage estimate. | Locked M12.4 acceptance contract; ASM-33 |
 | OTD-01 consent contract | Approved disclosure copy; five consent-record fields; explicit GRANTED/DECLINED/WITHDRAWN states with initial NOT_GRANTED; fail-closed missing/corrupt/unreadable record; consent remains separate from active monitoring and Pause/Stop. | Owner approval on 2026-12-08; ASM-02, ASM-05, ASM-39 |
 | OTD-02 setup-complete contract | `setupComplete` becomes true only after successful required setup; explicit persisted marker; separate from consent; missing/corrupt/unreadable state fails closed; collection/scheduling also require valid consent and permitted effective monitoring state; no invented extra permissions. | Owner approval on 2026-12-09; ASM-04, ASM-15 |
+| OTD-03 snapshot provenance contract | `ANDROID_AUTOMATIC`, `USER_PROVIDED`, `BROWSER_DERIVED`; unknown/missing provenance ineligible; logical snapshot fields and provenance integrity; only valid unique automatic snapshots count toward locked 7-snapshot/7-day gate; no fabricated metrics. Physical Room schema/migrations deferred to Android project inspection. | Owner approval on 2026-12-09; ASM-22, ASM-30, ASM-31, ASM-33, ASM-45 |
 
 The M12.4 lock does not provide a numeric capacity-stability threshold. Do not invent one. Apply the locked rule that free-space forecast is withheld when stability cannot be established.
 
@@ -60,7 +61,7 @@ The M12.4 lock does not provide a numeric capacity-stability threshold. Do not i
 
 ## 2. Open decisions requiring owner review
 
-OTD-01 and OTD-02 have been resolved and recorded as approved decisions in this section. The remaining open decisions are OTD-03–OTD-10.
+OTD-01 through OTD-03 have been resolved and recorded as approved decisions in this section. The remaining open decisions are OTD-04–OTD-10.
 
 ### OTD-02 — Definition of “setup complete”
 <badge color="success">OWNER APPROVED</badge>
@@ -78,10 +79,24 @@ OTD-01 and OTD-02 have been resolved and recorded as approved decisions in this 
 - **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-03 — Native automatic snapshot provenance and Room schema
+<badge color="success">OWNER APPROVED</badge>
+
+- **Decision:** Approved exactly as proposed by the owner.
 - **Related criteria:** ASM-22, ASM-30, ASM-31, ASM-33, ASM-45.
-- **Open:** Exact automatic provenance enum/value; Room entity/schema and migration representation; required snapshot fields; how provenance is preserved through retrieval and WebView serialization.
-- **Must preserve:** User-provided and browser-derived records are never relabelled automatic; missing/unknown provenance is ineligible for prediction; only genuine native automatic snapshots count toward the locked 7-snapshot/7-day prediction gate.
-- **Do not assume:** A string literal, schema version, or migration strategy before the native data model is reviewed.
+- **Approved provenance values:**
+  - `ANDROID_AUTOMATIC`: captured automatically by Android Native; eligible for prediction only after all other validation and locked history requirements pass.
+  - `USER_PROVIDED`: supplied by the user; not eligible for automatic prediction.
+  - `BROWSER_DERIVED`: obtained through limited normal-browser capability; not eligible for automatic prediction.
+  - Missing or unknown provenance: ineligible for prediction and must not be silently inferred as automatic.
+- **Approved logical snapshot fields:** unique snapshot ID; capture timestamp; storage capacity and available/used metrics where supported; provenance; record validation/status.
+- **Approved integrity rules:**
+  - Provenance must remain intact through persistence, retrieval, and WebView serialization.
+  - User-provided or browser-derived records must never be relabelled as Android automatic.
+  - Prediction counts only valid, unique, eligible `ANDROID_AUTOMATIC` snapshots.
+  - The locked M12.4 prediction gate remains at least 7 valid, unique eligible automatic snapshots spanning at least 7 days.
+  - Missing/unsupported metrics must not be fabricated to make a record appear complete.
+- **Implementation boundary:** Actual Room table/entity names, SQL column types, schema version, and migration strategy remain to be determined after inspecting the Android project and existing data model. This approval does not claim those native structures already exist.
+- **Owner approval:** Explicit approval received in conversation on 2026-12-09.
 
 ### OTD-04 — WorkManager identity and scheduling policy
 - **Related criteria:** ASM-13–ASM-20, ASM-35–ASM-36.
@@ -164,7 +179,8 @@ Execution sequence remains:
 - ASM-33 capacity behavior: **aligned to locked M12.4 free-space forecast rule**.
 - OTD-01: **OWNER APPROVED** (disclosure, five record fields, consent states, fail-closed rule, separation from monitoring state).
 - OTD-02: **OWNER APPROVED** (successful setup gate, persisted marker, separate consent state, fail-closed missing/corrupt state, no invented permissions).
-- Open technical decisions: **OTD-03–OTD-10 pending owner resolution**.
+- OTD-03: **OWNER APPROVED** (provenance values, logical snapshot fields, integrity rules, locked prediction eligibility; physical Room schema deferred to project inspection).
+- Open technical decisions: **OTD-04–OTD-10 pending owner resolution**.
 - Original full ASM v1.4 verbatim wording: **not available in inspected sources**.
 - Executable assertions: **not written**.
 - Tests run / RED-GREEN evidence: **none**.
@@ -172,4 +188,4 @@ Execution sequence remains:
 - PR / merge: **none**.
 - Main branch: **untouched**.
 
-**Register status:** OTD-01–OTD-02 APPROVED; OTD-03–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
+**Register status:** OTD-01–OTD-03 APPROVED; OTD-04–OTD-10 REVIEW PENDING — NOT IMPLEMENTATION APPROVAL.
