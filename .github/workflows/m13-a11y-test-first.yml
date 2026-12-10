@@ -85,13 +85,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           working-directory: android
-          script: |
-            chmod +x ./gradlew
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0202_largeFont_navigationItemsGrowToFitContent || {
-              mkdir -p m13-large-font-diagnostics
-              adb logcat -d -b all > m13-large-font-diagnostics/logcat.txt
-              exit 1
-            }
+          script: chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0202_largeFont_navigationItemsGrowToFitContent
 
       - name: Upload isolated large-font diagnostics
         if: always()
