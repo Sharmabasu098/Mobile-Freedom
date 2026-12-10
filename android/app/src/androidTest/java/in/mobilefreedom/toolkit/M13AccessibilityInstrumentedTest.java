@@ -20,6 +20,7 @@ import org.junit.rules.TestRule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -42,13 +43,17 @@ public final class M13AccessibilityInstrumentedTest {
                             .getContentResolver(), Settings.System.FONT_SCALE, 1.0f);
         }
 
-        @Override protected void after() throws Throwable {
+        @Override protected void after() {
             // RuleChain closes ActivityScenarioRule first. Restore the device setting
             // only after the Activity is DESTROYED; do not recreate during teardown.
-            InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                    .executeShellCommand("settings put system font_scale " + originalFontScale)
-                    .close();
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            try {
+                InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                        .executeShellCommand("settings put system font_scale " + originalFontScale)
+                        .close();
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            } catch (IOException error) {
+                throw new AssertionError("Unable to restore original font scale", error);
+            }
         }
     };
 
