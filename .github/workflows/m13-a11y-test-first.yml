@@ -34,7 +34,9 @@ jobs:
       - name: Run Android instrumentation tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
+          emulator-boot-timeout: 900
+          verbose: true
           target: google_apis
           arch: x86_64
           profile: pixel_2
