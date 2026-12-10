@@ -209,7 +209,8 @@ public final class M13AccessibilityInstrumentedTest {
         View languageButton = findViewWithContentDescription(
                 activity.getWindow().getDecorView(), "भाषा हिंदी में बदलें");
         assertNotNull("Hindi language toggle must be available", languageButton);
-        languageButton.performClick();
+        scenarioRule.getScenario().onActivity(a -> languageButton.performClick());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         scenarioRule.getScenario().onActivity(a -> {
             for (String label : new String[]{"होम", "टूल्स", "AI", "सेटिंग्स"}) {
                 assertCaptionFullyVisible(a, label);
