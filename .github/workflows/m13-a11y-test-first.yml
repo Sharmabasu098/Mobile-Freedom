@@ -15,7 +15,7 @@ permissions:
 jobs:
   android-instrumentation:
     name: M13 Android Accessibility Instrumentation
-    runs-on: ubuntu-latest
+    runs-on: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,10 +26,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Verify macOS hardware virtualization
+        run: |
+          echo "Runner architecture: $(uname -m)"
+          sysctl -n kern.hv_support
+
       - name: Run Android instrumentation tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           target: google_apis
