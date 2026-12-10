@@ -41,3 +41,25 @@ jobs:
           arch: x86_64
           profile: pixel_2
           script: cd android && chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Print instrumentation test reports
+        if: always()
+        run: |
+          echo "=== Instrumentation XML reports ==="
+          if [ -d android/app/build/outputs/androidTest-results ]; then
+            find android/app/build/outputs/androidTest-results -type f -name '*.xml' -print -exec cat {} \;
+          else
+            echo "No instrumentation XML output directory found."
+          fi
+          echo "=== HTML report files ==="
+          find android/app/build/reports/androidTests -type f -maxdepth 5 -print 2>/dev/null || true
+
+      - name: Upload instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-instrumentation-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+          if-no-files-found: warn
