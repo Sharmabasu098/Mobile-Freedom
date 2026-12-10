@@ -56,6 +56,14 @@ if (!app) {
 const translations = {
   en: {
     tagline: "Useful tools. A little more freedom.",
+    eyebrow: "PRIVATE BY INTENTION",
+    trustLocal: "Works locally where practical",
+    trustData: "Your data stays with you",
+    trustSimple: "Simple and powerful",
+    navHome: "Home",
+    navPrivacy: "Privacy",
+    navAbout: "About",
+    phoneCopy: "Simple tools. More control. Your privacy.",
     description:
       "Everyday tools designed for your phone, with privacy in mind.",
     search: "Search",
@@ -80,6 +88,14 @@ const translations = {
   },
   hi: {
     tagline: "काम के टूल्स। थोड़ी और आज़ादी।",
+    eyebrow: "गोपनीयता हमारी प्राथमिकता",
+    trustLocal: "जहाँ संभव हो, काम आपके डिवाइस पर",
+    trustData: "आपका डेटा आपके पास रहता है",
+    trustSimple: "सरल और शक्तिशाली",
+    navHome: "होम",
+    navPrivacy: "गोपनीयता",
+    navAbout: "परिचय",
+    phoneCopy: "आसान टूल्स। अधिक नियंत्रण। आपकी गोपनीयता।",
     description:
       "आपके मोबाइल के लिए उपयोगी टूल्स, गोपनीयता को ध्यान में रखकर।",
     search: "खोजें",
@@ -209,9 +225,9 @@ app.innerHTML = `
         <span>Mobile Freedom</span>
       </a>
       <nav class="site-nav" aria-label="Main navigation">
-        <a class="site-nav-link is-active" href="#home">Home</a>
-        <a class="site-nav-link" href="#privacy">Privacy</a>
-        <a class="site-nav-link" href="#about">About</a>
+        <a class="site-nav-link is-active" id="nav-home" href="#home">Home</a>
+        <a class="site-nav-link" id="nav-privacy" href="#privacy">Privacy</a>
+        <a class="site-nav-link" id="nav-about" href="#about">About</a>
       </nav>
       <div class="header-actions">
         <button class="control-button" id="language" type="button">
@@ -228,13 +244,13 @@ app.innerHTML = `
     <section class="hero">
       <div class="container hero-layout">
         <div class="hero-copy">
-          <span class="eyebrow"><span aria-hidden="true">✦</span> Private by intention</span>
+          <span class="eyebrow"><span aria-hidden="true">✦</span> <span id="hero-eyebrow">PRIVATE BY INTENTION</span></span>
           <h1 id="hero-title"></h1>
           <p id="hero-description"></p>
           <div class="hero-trust-points" aria-label="Product principles">
-            <span><b aria-hidden="true">✓</b> Works locally where practical</span>
-            <span><b aria-hidden="true">▣</b> Your data stays with you</span>
-            <span><b aria-hidden="true">✦</b> Simple and powerful</span>
+            <span><b aria-hidden="true">✓</b> <span id="trust-local">Works locally where practical</span></span>
+            <span><b aria-hidden="true">▣</b> <span id="trust-data">Your data stays with you</span></span>
+            <span><b aria-hidden="true">✦</b> <span id="trust-simple">Simple and powerful</span></span>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -246,7 +262,7 @@ app.innerHTML = `
           <div class="hero-phone">
             <span class="phone-brand">MF</span>
             <strong>Mobile Freedom</strong>
-            <span>Simple tools.<br/>More control.<br/>Your privacy.</span>
+            <span id="phone-copy">Simple tools.<br/>More control.<br/>Your privacy.</span>
             <span class="phone-home-mark">✦</span>
           </div>
         </div>
@@ -451,6 +467,14 @@ function render(): void {
   document.documentElement.lang = language;
 
   element("hero-title").textContent = t.tagline;
+  element("hero-eyebrow").textContent = t.eyebrow;
+  element("trust-local").textContent = t.trustLocal;
+  element("trust-data").textContent = t.trustData;
+  element("trust-simple").textContent = t.trustSimple;
+  element("nav-home").textContent = t.navHome;
+  element("nav-privacy").textContent = t.navPrivacy;
+  element("nav-about").textContent = t.navAbout;
+  element("phone-copy").textContent = t.phoneCopy;
   element("hero-description").textContent = t.description;
   element<HTMLInputElement>("search-input").placeholder = t.placeholder;
   const commandCopy = getCommandUiCopy(language);
