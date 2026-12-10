@@ -63,3 +63,45 @@ jobs:
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
           if-no-files-found: warn
+
+  large-font-diagnostic:
+    name: M13 Isolated Large-Font Diagnostic
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only the large-font instrumentation test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          verbose: true
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            cd android
+            chmod +x ./gradlew
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0202_largeFont_navigationItemsGrowToFitContent || {
+              mkdir -p ../m13-large-font-diagnostics
+              adb logcat -d -b all > ../m13-large-font-diagnostics/logcat.txt
+              exit 1
+            }
+
+      - name: Upload isolated large-font diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-large-font-isolated-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+            m13-large-font-diagnostics/
+          if-no-files-found: warn
