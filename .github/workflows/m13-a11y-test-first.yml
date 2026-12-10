@@ -36,7 +36,6 @@ jobs:
         with:
           api-level: 34
           emulator-boot-timeout: 900
-          verbose: true
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -86,12 +85,12 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          working-directory: android
           script: |
-            cd android
             chmod +x ./gradlew
             ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0202_largeFont_navigationItemsGrowToFitContent || {
-              mkdir -p ../m13-large-font-diagnostics
-              adb logcat -d -b all > ../m13-large-font-diagnostics/logcat.txt
+              mkdir -p m13-large-font-diagnostics
+              adb logcat -d -b all > m13-large-font-diagnostics/logcat.txt
               exit 1
             }
 
@@ -103,5 +102,5 @@ jobs:
           path: |
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
-            m13-large-font-diagnostics/
+            android/m13-large-font-diagnostics/
           if-no-files-found: warn
