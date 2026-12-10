@@ -208,11 +208,16 @@ app.innerHTML = `
         <span class="brand-mark" aria-hidden="true">MF</span>
         <span>Mobile Freedom</span>
       </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="site-nav-link is-active" href="#home">Home</a>
+        <a class="site-nav-link" href="#privacy">Privacy</a>
+        <a class="site-nav-link" href="#about">About</a>
+      </nav>
       <div class="header-actions">
         <button class="control-button" id="language" type="button">
           हिन्दी
         </button>
-        <button class="control-button" id="theme" type="button">
+        <button class="control-button theme-toggle" id="theme" type="button" aria-label="Toggle color theme">
           Dark theme
         </button>
       </div>
@@ -221,10 +226,30 @@ app.innerHTML = `
 
   <main id="home">
     <section class="hero">
-      <div class="container">
-        <span class="eyebrow">Private by intention</span>
-        <h1 id="hero-title"></h1>
-        <p id="hero-description"></p>
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <span class="eyebrow"><span aria-hidden="true">✦</span> Private by intention</span>
+          <h1 id="hero-title"></h1>
+          <p id="hero-description"></p>
+          <div class="hero-trust-points" aria-label="Product principles">
+            <span><b aria-hidden="true">✓</b> Works locally where practical</span>
+            <span><b aria-hidden="true">▣</b> Your data stays with you</span>
+            <span><b aria-hidden="true">✦</b> Simple and powerful</span>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orbit orbit-one"></div>
+          <div class="hero-orbit orbit-two"></div>
+          <div class="hero-tool-float float-image">▧</div>
+          <div class="hero-tool-float float-pdf">PDF</div>
+          <div class="hero-tool-float float-qr">▦</div>
+          <div class="hero-phone">
+            <span class="phone-brand">MF</span>
+            <strong>Mobile Freedom</strong>
+            <span>Simple tools.<br/>More control.<br/>Your privacy.</span>
+            <span class="phone-home-mark">✦</span>
+          </div>
+        </div>
 
         <form class="search-wrap" id="search-form" role="search">
           <label for="search-input" aria-label="Search tools">⌕</label>
@@ -287,7 +312,7 @@ app.innerHTML = `
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="about">
     <div class="container footer-inner">
       <span>© <span id="year"></span> Mobile Freedom</span>
       <span id="footer-text"></span>
