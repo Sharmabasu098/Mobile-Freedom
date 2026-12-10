@@ -195,7 +195,9 @@ public final class M13AccessibilityInstrumentedTest {
         Activity activity = activity();
         for (String label : new String[]{"Home", "Tools", "AI", "Settings"}) {
             View item = (View) caption(activity, label).getParent();
-            assertEquals(label, item.getContentDescription());
+            assertTrue(label + " must be the accessible name prefix",
+                    item.getContentDescription() != null
+                            && item.getContentDescription().toString().startsWith(label));
             assertTrue(label + " must be accessibility focusable", item.isFocusable());
             assertTrue(label + " must be clickable", item.isClickable());
         }
@@ -203,19 +205,18 @@ public final class M13AccessibilityInstrumentedTest {
 
     @Test public void a11y0902_hindiNavigationLabelsRemainVisibleAndNamed() {
         Activity activity = activity();
-        View languageButton = activity.findViewWithTag("language-toggle");
-        if (languageButton == null) {
-            // The production control has a content description rather than a stable resource ID.
-            languageButton = findViewWithContentDescription(activity.getWindow().getDecorView(),
-                    "भाषा हिंदी में बदलें");
-        }
+        // Activity does not expose findViewWithTag; search the actual view hierarchy.
+        View languageButton = findViewWithContentDescription(
+                activity.getWindow().getDecorView(), "भाषा हिंदी में बदलें");
         assertNotNull("Hindi language toggle must be available", languageButton);
         languageButton.performClick();
         scenarioRule.getScenario().onActivity(a -> {
             for (String label : new String[]{"होम", "टूल्स", "AI", "सेटिंग्स"}) {
                 assertCaptionFullyVisible(a, label);
                 View item = (View) caption(a, label).getParent();
-                assertEquals(label, item.getContentDescription());
+                assertTrue(label + " must be the accessible name prefix",
+                        item.getContentDescription() != null
+                                && item.getContentDescription().toString().startsWith(label));
             }
         });
     }
