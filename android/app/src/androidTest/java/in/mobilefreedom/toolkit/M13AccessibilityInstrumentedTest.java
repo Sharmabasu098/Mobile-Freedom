@@ -222,7 +222,8 @@ public final class M13AccessibilityInstrumentedTest {
     }
 
     private View findViewWithContentDescription(View root, String description) {
-        if (description.contentEquals(root.getContentDescription())) return root;
+        CharSequence actualDescription = root.getContentDescription();
+        if (actualDescription != null && description.contentEquals(actualDescription)) return root;
         if (root instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) root;
             for (int i = 0; i < group.getChildCount(); i++) {
