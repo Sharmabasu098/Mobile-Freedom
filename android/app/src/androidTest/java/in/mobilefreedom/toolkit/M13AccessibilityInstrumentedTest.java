@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import android.app.Activity;
 import android.graphics.Rect;
+import android.os.ParcelFileDescriptor;
 import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +22,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,21 +46,30 @@ public final class M13AccessibilityInstrumentedTest {
         }
 
         @Override protected void after() {
-            // RuleChain closes ActivityScenarioRule first. Restore the device setting
-            // only after the Activity is DESTROYED; do not recreate during teardown.
-            try {
-                InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                        .executeShellCommand("settings put system font_scale " + originalFontScale)
-                        .close();
-                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-            } catch (IOException error) {
-                throw new AssertionError("Unable to restore original font scale", error);
-            }
+            // Restore while instrumentation is still attached and before
+            // ActivityScenarioRule performs its independent DESTROYED transition.
+            runShellCommand("settings put system font_scale " + originalFontScale);
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         }
     };
 
     @Rule public final TestRule lifecycleRules =
-            RuleChain.outerRule(restoreFontScaleRule).around(scenarioRule);
+            RuleChain.outerRule(scenarioRule).around(restoreFontScaleRule);
+
+    private static void runShellCommand(String command) {
+        try {
+            ParcelFileDescriptor descriptor = InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation(0).executeShellCommand(command);
+            try (InputStream output = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
+                byte[] buffer = new byte[1024];
+                while (output.read(buffer) != -1) {
+                    // Drain command output so the shell process can exit cleanly.
+                }
+            }
+        } catch (IOException error) {
+            throw new AssertionError("Shell command failed: " + command, error);
+        }
+    }
 
     private Activity activity() {
         AtomicReference<Activity> result = new AtomicReference<>();
@@ -67,8 +78,7 @@ public final class M13AccessibilityInstrumentedTest {
     }
 
     private void setFontScale(float scale) throws Exception {
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                .executeShellCommand("settings put system font_scale " + scale).close();
+        runShellCommand("settings put system font_scale " + scale);
         scenarioRule.getScenario().recreate();
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
