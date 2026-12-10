@@ -13,9 +13,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Rule;
+import org.junit.rules.ExternalResource;
+import org.junit.rules.RuleChain;
+import org.junit.rules.TestRule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -29,20 +30,30 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @RunWith(AndroidJUnit4.class)
 public final class M13AccessibilityInstrumentedTest {
-    @Rule public final ActivityScenarioRule<MainActivity> scenarioRule =
-            new ActivityScenarioRule<>(MainActivity.class);
-
     private float originalFontScale;
 
-    @Before public void rememberFontScale() {
-        originalFontScale = Settings.System.getFloat(
-                InstrumentationRegistry.getInstrumentation().getTargetContext()
-                        .getContentResolver(), Settings.System.FONT_SCALE, 1.0f);
-    }
+    private final ActivityScenarioRule<MainActivity> scenarioRule =
+            new ActivityScenarioRule<>(MainActivity.class);
 
-    @After public void restoreFontScale() throws Exception {
-        setFontScale(originalFontScale);
-    }
+    private final TestRule restoreFontScaleRule = new ExternalResource() {
+        @Override protected void before() {
+            originalFontScale = Settings.System.getFloat(
+                    InstrumentationRegistry.getInstrumentation().getTargetContext()
+                            .getContentResolver(), Settings.System.FONT_SCALE, 1.0f);
+        }
+
+        @Override protected void after() throws Throwable {
+            // RuleChain closes ActivityScenarioRule first. Restore the device setting
+            // only after the Activity is DESTROYED; do not recreate during teardown.
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .executeShellCommand("settings put system font_scale " + originalFontScale)
+                    .close();
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        }
+    };
+
+    @Rule public final TestRule lifecycleRules =
+            RuleChain.outerRule(restoreFontScaleRule).around(scenarioRule);
 
     private Activity activity() {
         AtomicReference<Activity> result = new AtomicReference<>();
