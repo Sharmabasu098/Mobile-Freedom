@@ -49,7 +49,10 @@ fontSelect.addEventListener("change", () => {
   localStorage.setItem("mobile-freedom-font-size", fontSelect.value);
 });
 document.querySelectorAll("#primary-nav a").forEach((link) => {
+  // Fixture-only diagnostics: distinguish listener registration from execution.
+  link.dataset.navClickHandlerRegistered = "true";
   link.addEventListener("click", () => {
+    link.dataset.navClickHandlerRuns = String(Number(link.dataset.navClickHandlerRuns || "0") + 1);
     document.querySelectorAll("#primary-nav a").forEach((item) => item.removeAttribute("aria-current"));
     link.setAttribute("aria-current","page");
   });
