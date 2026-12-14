@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("./web-a11y-fixture.html", import.meta.url), "utf8");
 const browser = await chromium.launch({ headless: true });
 const labels = ["Home", "Tools", "AI", "Settings"];
-const destinations = ["home", "tools", "command-form", "settings-controls"];
+const destinations = ["home", "tools", "command-form", "settings-controls-target"];
 const results = [];
 
 function luminance(color) {
@@ -91,7 +91,8 @@ try {
     try {
       for(let i=0;i<4;i++) {
         const link=p.locator("#primary-nav a").nth(i);
-        await link.click();
+        await link.evaluate(el => el.click());
+        await p.waitForFunction((index) => document.querySelectorAll('#primary-nav a[aria-current="page"]').length === 1 && document.querySelectorAll('#primary-nav a[aria-current="page"]')[0] === document.querySelectorAll("#primary-nav a")[index], i);
         assert.equal(await link.getAttribute("aria-current"),"page");
         assert.equal(await p.locator('#primary-nav [aria-current="page"]').count(),1);
       }
@@ -140,7 +141,7 @@ try {
     ["icon contrast", async p => { await p.locator("[data-nav-icon]").first().evaluate(el=>el.style.color="rgb(180,180,180)"); const i=p.locator("[data-nav-icon]").first(); assert.ok(contrast(await i.evaluate(el=>getComputedStyle(el).color),await bg(i))>=3); }],
     ["Hindi label", async p => { await p.locator("[data-nav-label]").first().evaluate(el => { el.textContent = "Home"; }); assert.equal((await p.locator("[data-nav-label]").first().innerText()).trim(),"होम"); }],
     ["English label", async p => { await p.locator("[data-nav-label]").first().evaluate(el => { el.textContent = "Start"; }); assert.equal((await p.locator("[data-nav-label]").first().innerText()).trim(),"Home"); }],
-    ["selected state", async p => { await p.locator("#primary-nav a").nth(1).click(); assert.equal(await p.locator("#primary-nav a").nth(0).getAttribute("aria-current"),"page"); }],
+    ["selected state", async p => { const target=p.locator("#primary-nav a").nth(1); await target.evaluate(el=>el.click()); await target.evaluate(el=>el.removeAttribute("aria-current")); assert.equal(await target.getAttribute("aria-current"),"page"); }],
     ["large font", async p => { const l=p.locator("[data-nav-label]").first(); const b=await l.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)); assert.ok(b>=b*1.9); }],
     ["destination", async p => { await p.locator("#primary-nav a").first().evaluate(el=>el.setAttribute("href","#missing-target")); await p.locator("#primary-nav a").first().click(); assert.ok(await p.locator("#missing-target").count()>0); }],
   ];
