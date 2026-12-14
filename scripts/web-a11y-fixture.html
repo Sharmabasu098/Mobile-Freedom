@@ -41,7 +41,12 @@ section { min-height:30vh; scroll-margin-top:1rem; }
 </nav>
 <script>
 const fontSelect = document.querySelector("#font-size");
-const savedFontSize = localStorage.getItem("mobile-freedom-font-size") || "normal";
+let savedFontSize = "normal";
+try {
+  savedFontSize = localStorage.getItem("mobile-freedom-font-size") || "normal";
+} catch {
+  // The fixture may run on an origin where localStorage is unavailable.
+}
 fontSelect.value = ["normal","large","largest"].includes(savedFontSize) ? savedFontSize : "normal";
 document.documentElement.dataset.fontSize = fontSelect.value;
 fontSelect.addEventListener("change", () => {
