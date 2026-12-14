@@ -53,6 +53,14 @@ jobs:
           cat /tmp/web-a11y-preview.log
           exit 1
 
+      - name: Validate real font-size setting tests against fixture
+        run: node scripts/web-font-size-fixture-self-test.mjs
+
+      - name: Run real font-size RED checks against website
+        env:
+          WEB_A11Y_BASE_URL: http://127.0.0.1:4173
+        run: node scripts/web-font-size-browser.mjs
+
       - name: Validate post-implementation tests against fixture
         run: node scripts/web-a11y-fixture-self-test.mjs
 
