@@ -53,6 +53,9 @@ jobs:
           cat /tmp/web-a11y-preview.log
           exit 1
 
+      - name: Validate post-implementation tests against fixture
+        run: node scripts/web-a11y-fixture-self-test.mjs
+
       - name: Run WEB-A11Y rendered acceptance checks
         env:
           WEB_A11Y_BASE_URL: http://127.0.0.1:4173
