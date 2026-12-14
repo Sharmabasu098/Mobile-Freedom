@@ -27,9 +27,9 @@ async function pageFor(theme="light", language="en") {
   if (theme === "dark") await page.locator("html").evaluate(el => el.dataset.theme="dark");
   if (language === "hi") {
     await page.locator("html").evaluate(el => el.lang="hi");
-    await page.locator("[data-nav-label]").nth(0).textContent("होम");
-    await page.locator("[data-nav-label]").nth(1).textContent("टूल्स");
-    await page.locator("[data-nav-label]").nth(3).textContent("सेटिंग्स");
+    await page.locator("[data-nav-label]").nth(0).evaluate(el => { el.textContent = "होम"; });
+    await page.locator("[data-nav-label]").nth(1).evaluate(el => { el.textContent = "टूल्स"; });
+    await page.locator("[data-nav-label]").nth(3).evaluate(el => { el.textContent = "सेटिंग्स"; });
   }
   return page;
 }
@@ -138,8 +138,8 @@ try {
   const negativeChecks = [
     ["contrast", async p => { await p.locator("[data-nav-label]").first().evaluate(el=>el.style.color="rgb(180,180,180)"); assert.ok(await textContrast(p,true)>=4.5); }],
     ["icon contrast", async p => { await p.locator("[data-nav-icon]").first().evaluate(el=>el.style.color="rgb(180,180,180)"); const i=p.locator("[data-nav-icon]").first(); assert.ok(contrast(await i.evaluate(el=>getComputedStyle(el).color),await bg(i))>=3); }],
-    ["Hindi label", async p => { await p.locator("[data-nav-label]").first().textContent("Home"); assert.equal(await p.locator("[data-nav-label]").first().innerText(),"होम"); }],
-    ["English label", async p => { await p.locator("[data-nav-label]").first().textContent("Start"); assert.equal(await p.locator("[data-nav-label]").first().innerText(),"Home"); }],
+    ["Hindi label", async p => { await p.locator("[data-nav-label]").first().evaluate(el => { el.textContent = "Home"; }); assert.equal((await p.locator("[data-nav-label]").first().innerText()).trim(),"होम"); }],
+    ["English label", async p => { await p.locator("[data-nav-label]").first().evaluate(el => { el.textContent = "Start"; }); assert.equal((await p.locator("[data-nav-label]").first().innerText()).trim(),"Home"); }],
     ["selected state", async p => { await p.locator("#primary-nav a").nth(1).click(); assert.equal(await p.locator("#primary-nav a").nth(0).getAttribute("aria-current"),"page"); }],
     ["large font", async p => { const l=p.locator("[data-nav-label]").first(); const b=await l.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)); assert.ok(b>=b*1.9); }],
     ["destination", async p => { await p.locator("#primary-nav a").first().evaluate(el=>el.setAttribute("href","#missing-target")); await p.locator("#primary-nav a").first().click(); assert.ok(await p.locator("#missing-target").count()>0); }],
