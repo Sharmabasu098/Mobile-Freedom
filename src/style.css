@@ -689,3 +689,74 @@ button:active {
 /* VF-01.7 — accessible homepage voice input control */
 .command-mic-button { min-height: 44px; padding: 0.65rem 0.85rem; border: 1px solid var(--border, #d5d9e2); border-radius: 0.65rem; background: var(--surface, #fff); color: var(--text, inherit); font: inherit; cursor: pointer; white-space: nowrap; }
 .command-mic-button:focus-visible { outline: 3px solid var(--accent, #5145cd); outline-offset: 2px; }
+
+
+/* WEB-A11Y v1.0 — fixed primary bottom navigation */
+.primary-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 -4px 18px rgba(18, 28, 48, 0.08);
+}
+
+.primary-bottom-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 5px 2px;
+  border-radius: 10px;
+  color: var(--muted);
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.primary-bottom-nav a[aria-current="page"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.primary-bottom-nav a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.primary-nav-icon {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+
+.primary-nav-label {
+  display: block;
+  max-width: 100%;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+body {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 360px) {
+  .primary-bottom-nav {
+    gap: 1px;
+    padding-inline: 4px;
+  }
+
+  .primary-nav-label {
+    font-size: 0.72rem;
+  }
+}
