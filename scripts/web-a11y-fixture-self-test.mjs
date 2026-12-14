@@ -92,7 +92,13 @@ try {
       for(let i=0;i<4;i++) {
         const link=p.locator("#primary-nav a").nth(i);
         const diagnostic = await link.evaluate(el => {
-          const result = { eventReachedDocument:false, eventReachedTarget:false, ariaCurrentCalls:[] };
+          const result = {
+            listenerRegistered: el.dataset.navClickHandlerRegistered === "true",
+            handlerRunsBefore: Number(el.dataset.navClickHandlerRuns || "0"),
+            eventReachedDocument:false,
+            eventReachedTarget:false,
+            ariaCurrentCalls:[]
+          };
           document.addEventListener("click", event => {
             if (event.target === el) result.eventReachedDocument = true;
           }, { capture:true, once:true });
@@ -107,10 +113,14 @@ try {
           } finally {
             Element.prototype.setAttribute = originalSetAttribute;
           }
+          result.handlerRunsAfter = Number(el.dataset.navClickHandlerRuns || "0");
           result.finalAriaCurrent = el.getAttribute("aria-current");
           return result;
         });
         console.log("WEB-A11Y-08 diagnostic item "+i+": "+JSON.stringify(diagnostic));
+        assert.equal(diagnostic.listenerRegistered,true,"fixture listener was not registered");
+        assert.equal(diagnostic.handlerRunsAfter,diagnostic.handlerRunsBefore+1,"fixture listener did not execute exactly once");
+        assert.equal(diagnostic.finalAriaCurrent,"page","fixture handler did not set aria-current");
         assert.equal(await link.getAttribute("aria-current"),"page");
         assert.equal(await p.locator('#primary-nav [aria-current="page"]').count(),1);
       }
