@@ -29,6 +29,27 @@ html {
   scroll-behavior: smooth;
 }
 
+html[data-font-size="large"] {
+  font-size: 112.5%;
+}
+
+html[data-font-size="largest"] {
+  font-size: 125%;
+}
+
+.font-size-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.font-size-control select {
+  min-width: 108px;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -366,7 +387,18 @@ button:active {
 }
 
 @media (max-width: 420px) {
-  .header-inner,
+  .header-inner {
+    width: calc(100% - 24px);
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
   .container {
     width: calc(100% - 24px);
   }
