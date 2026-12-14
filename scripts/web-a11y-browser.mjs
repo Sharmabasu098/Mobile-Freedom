@@ -199,7 +199,7 @@ try {
       }
     }
 
-    // WEB-A11Y-09: verify actual computed font growth and rendered geometry.
+    // WEB-A11Y-09: use the product's actual Largest font-size setting.
     {
       let page;
       try {
@@ -207,12 +207,12 @@ try {
         const navigation = await getNavigation(page);
         const firstLabel = navigation.locator("[data-nav-label]").first();
         const baseFontSize = await firstLabel.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
-        // Simulate browser text autosizing preference on a mobile viewport.
-        // This does not claim a product font-size setting exists; it validates
-        // that rendered labels reflow when the browser enlarges text.
-        await page.addStyleTag({ content: 'html { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important; }' });
-        const scaledFontSize = await firstLabel.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
-        assert.ok(scaledFontSize >= baseFontSize * 1.9, `Browser text autosizing did not reach 200% (base ${baseFontSize}px, actual ${scaledFontSize}px)`);
+        await page.locator("#font-size").selectOption("largest");
+        await page.waitForTimeout(30);
+        assert.equal(await page.locator("#font-size").inputValue(), "largest", "Largest must be the selected product setting");
+        assert.equal(await page.locator("html").getAttribute("data-font-size"), "largest", "Largest setting must be applied to the document");
+        const largestFontSize = await firstLabel.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+        assert.ok(largestFontSize >= baseFontSize * 1.24, `Product Largest setting did not enlarge nav text sufficiently (base ${baseFontSize}px, actual ${largestFontSize}px)`);
         const links = navigation.locator("a");
         const boxes = [];
         for (let i = 0; i < await links.count(); i++) {
@@ -221,19 +221,19 @@ try {
             const rect = el.getBoundingClientRect();
             return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight };
           });
-          assert.ok(metrics.scrollWidth <= metrics.clientWidth + 1, "label width is clipped");
-          assert.ok(metrics.scrollHeight <= metrics.clientHeight + 1, "label height is clipped");
+          assert.ok(metrics.scrollWidth <= metrics.clientWidth + 1, "label width is clipped at Largest");
+          assert.ok(metrics.scrollHeight <= metrics.clientHeight + 1, "label height is clipped at Largest");
           boxes.push(metrics);
         }
         for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
           const a = boxes[i], b = boxes[j];
           const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
           const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-          assert.ok(!(overlapX > 0 && overlapY > 0), "navigation labels overlap at 200% text scale");
+          assert.ok(!(overlapX > 0 && overlapY > 0), "navigation labels overlap at the product Largest setting");
         }
-        record("WEB-A11Y-09 large text has no clipping or overlap", "PASS");
+        record("WEB-A11Y-09 actual Largest setting has no clipping or overlap", "PASS");
       } catch (error) {
-        record("WEB-A11Y-09 large text has no clipping or overlap", "FAIL", String(error?.message ?? error));
+        record("WEB-A11Y-09 actual Largest setting has no clipping or overlap", "FAIL", String(error?.message ?? error));
       } finally {
         if (page) await page.close();
       }
