@@ -91,7 +91,26 @@ try {
     try {
       for(let i=0;i<4;i++) {
         const link=p.locator("#primary-nav a").nth(i);
-        await link.evaluate(el => el.dispatchEvent(new MouseEvent("click", { bubbles:true, cancelable:true, view:window })));
+        const diagnostic = await link.evaluate(el => {
+          const result = { eventReachedDocument:false, eventReachedTarget:false, ariaCurrentCalls:[] };
+          document.addEventListener("click", event => {
+            if (event.target === el) result.eventReachedDocument = true;
+          }, { capture:true, once:true });
+          el.addEventListener("click", () => { result.eventReachedTarget = true; }, { once:true });
+          const originalSetAttribute = Element.prototype.setAttribute;
+          Element.prototype.setAttribute = function(name, value) {
+            if (this === el && name === "aria-current") result.ariaCurrentCalls.push(value);
+            return originalSetAttribute.call(this, name, value);
+          };
+          try {
+            el.dispatchEvent(new MouseEvent("click", { bubbles:true, cancelable:true, view:window }));
+          } finally {
+            Element.prototype.setAttribute = originalSetAttribute;
+          }
+          result.finalAriaCurrent = el.getAttribute("aria-current");
+          return result;
+        });
+        console.log("WEB-A11Y-08 diagnostic item "+i+": "+JSON.stringify(diagnostic));
         assert.equal(await link.getAttribute("aria-current"),"page");
         assert.equal(await p.locator('#primary-nav [aria-current="page"]').count(),1);
       }
