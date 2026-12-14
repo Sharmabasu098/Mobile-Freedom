@@ -1,0 +1,59 @@
+name: WEB-A11Y Browser Acceptance
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "index.html"
+      - "scripts/web-a11y-browser.mjs"
+      - ".github/workflows/web-a11y-browser.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-acceptance:
+    name: WEB-A11Y rendered browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Build website
+        run: npm run build
+
+      - name: Start Vite preview
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/web-a11y-preview.log 2>&1 &
+          echo $! > /tmp/web-a11y-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/web-a11y-preview.log
+          exit 1
+
+      - name: Run WEB-A11Y rendered acceptance checks
+        env:
+          WEB_A11Y_BASE_URL: http://127.0.0.1:4173
+        run: node scripts/web-a11y-browser.mjs
