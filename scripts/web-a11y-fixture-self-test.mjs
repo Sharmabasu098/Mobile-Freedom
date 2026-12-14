@@ -91,7 +91,7 @@ try {
     try {
       for(let i=0;i<4;i++) {
         const link=p.locator("#primary-nav a").nth(i);
-        await link.dispatchEvent("click");
+        await link.evaluate(el => el.dispatchEvent(new MouseEvent("click", { bubbles:true, cancelable:true, view:window })));
         assert.equal(await link.getAttribute("aria-current"),"page");
         assert.equal(await p.locator('#primary-nav [aria-current="page"]').count(),1);
       }
