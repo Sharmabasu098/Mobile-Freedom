@@ -88,6 +88,10 @@ const translations = {
     dark: "Dark theme",
     light: "Light theme",
     fontSize: "Font size",
+    navHome: "Home",
+    navTools: "Tools",
+    navAI: "AI",
+    navSettings: "Settings",
     normal: "Normal",
     large: "Large",
     largest: "Largest",
@@ -115,6 +119,10 @@ const translations = {
     dark: "डार्क थीम",
     light: "लाइट थीम",
     fontSize: "फ़ॉन्ट आकार",
+    navHome: "होम",
+    navTools: "टूल्स",
+    navAI: "AI",
+    navSettings: "सेटिंग्स",
     normal: "सामान्य",
     large: "बड़ा",
     largest: "सबसे बड़ा",
@@ -279,7 +287,7 @@ app.innerHTML = `
       </div>
     </section>
 
-    <section class="section" aria-labelledby="tools-heading">
+    <section class="section" id="tools" aria-labelledby="tools-heading">
       <div class="container">
         <div class="section-heading">
           <h2 id="tools-heading"></h2>
@@ -321,6 +329,25 @@ app.innerHTML = `
       <span id="footer-text"></span>
     </div>
   </footer>
+
+  <nav class="primary-bottom-nav" aria-label="Primary navigation">
+    <a href="#home" aria-current="page">
+      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">⌂</span>
+      <span class="primary-nav-label" data-nav-label id="nav-home-label"></span>
+    </a>
+    <a href="#tools">
+      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">▦</span>
+      <span class="primary-nav-label" data-nav-label id="nav-tools-label"></span>
+    </a>
+    <a href="#command-form">
+      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">✧</span>
+      <span class="primary-nav-label" data-nav-label id="nav-ai-label"></span>
+    </a>
+    <a href="#settings-controls">
+      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">⚙</span>
+      <span class="primary-nav-label" data-nav-label id="nav-settings-label"></span>
+    </a>
+  </nav>
 `;
 
 function element<T extends HTMLElement>(id: string): T {
@@ -473,6 +500,10 @@ function render(): void {
   element("privacy-text").textContent = t.privacyText;
   element("footer-text").textContent = t.footer;
   element("language").textContent = t.language;
+  element("nav-home-label").textContent = t.navHome;
+  element("nav-tools-label").textContent = t.navTools;
+  element("nav-ai-label").textContent = t.navAI;
+  element("nav-settings-label").textContent = t.navSettings;
 
   element("theme").textContent = darkMode ? t.light : t.dark;
   element("font-size-label").textContent = t.fontSize;
@@ -617,6 +648,17 @@ element<HTMLSelectElement>("font-size").addEventListener("change", (event) => {
 element("year").textContent = String(new Date().getFullYear());
 
 document.documentElement.dataset["fontSize"] = fontSize;
+
+const primaryNavigation = document.querySelector<HTMLElement>(".primary-bottom-nav");
+primaryNavigation?.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const link = target.closest<HTMLAnchorElement>("a[href^=\"#\"]");
+  if (!link || !primaryNavigation.contains(link)) return;
+  primaryNavigation.querySelectorAll("a[aria-current]").forEach((item) => item.removeAttribute("aria-current"));
+  link.setAttribute("aria-current", "page");
+});
+
 render();
 
 console.info("Mobile Freedom: M4 homepage initialized.");
