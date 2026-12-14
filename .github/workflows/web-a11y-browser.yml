@@ -8,6 +8,9 @@ on:
       - "src/**"
       - "index.html"
       - "scripts/web-a11y-browser.mjs"
+      - "scripts/web-font-size-browser.mjs"
+      - "scripts/web-font-size-fixture-self-test.mjs"
+      - "scripts/web-a11y-fixture.html"
       - ".github/workflows/web-a11y-browser.yml"
   workflow_dispatch:
 
