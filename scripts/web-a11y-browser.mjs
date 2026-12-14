@@ -118,10 +118,14 @@ try {
         try {
           page = await openPage(browser, combo.theme, combo.language);
           const navigation = await getNavigation(page);
-          const activeLabel = labels[combo.language][state];
-          const link = navigation.getByRole("link", { name: activeLabel, exact: true });
-          await link.click();
-          const measured = await measureContrast(link.locator("[data-nav-label]"));
+          // Always select Home first. Measure Home for selected and Tools
+          // while Home remains selected for the unselected case.
+          const selectedLink = navigation.getByRole("link", { name: labels[combo.language][0], exact: true });
+          await selectedLink.click();
+          const measuredLink = selected
+            ? selectedLink
+            : navigation.getByRole("link", { name: labels[combo.language][1], exact: true });
+          const measured = await measureContrast(measuredLink.locator("[data-nav-label]"));
           assert.ok(measured.ratio >= 4.5, `Contrast ${measured.ratio.toFixed(2)}:1 below 4.5:1 (fg ${measured.foreground}, bg ${measured.background})`);
           record(name, "PASS");
         } catch (error) {
@@ -203,13 +207,12 @@ try {
         const navigation = await getNavigation(page);
         const firstLabel = navigation.locator("[data-nav-label]").first();
         const baseFontSize = await firstLabel.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
-        await page.evaluate(() => {
-          const root = document.documentElement;
-          const current = Number.parseFloat(getComputedStyle(root).fontSize);
-          root.style.fontSize = `${current * 2}px`;
-        });
+        // Simulate browser text autosizing preference on a mobile viewport.
+        // This does not claim a product font-size setting exists; it validates
+        // that rendered labels reflow when the browser enlarges text.
+        await page.addStyleTag({ content: 'html { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important; }' });
         const scaledFontSize = await firstLabel.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
-        assert.ok(scaledFontSize >= baseFontSize * 1.9, `Text did not reach 200% (base ${baseFontSize}px, actual ${scaledFontSize}px)`);
+        assert.ok(scaledFontSize >= baseFontSize * 1.9, `Browser text autosizing did not reach 200% (base ${baseFontSize}px, actual ${scaledFontSize}px)`);
         const links = navigation.locator("a");
         const boxes = [];
         for (let i = 0; i < await links.count(); i++) {
