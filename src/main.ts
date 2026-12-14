@@ -40,6 +40,17 @@ import { resetStorageAssistantEvidence, isCurrentStorageAssistantSelection } fro
 
 type Language = "en" | "hi";
 type Category = "all" | "image" | "document" | "utility";
+type FontSize = "normal" | "large" | "largest";
+const FONT_SIZE_STORAGE_KEY = "mobile-freedom-font-size";
+
+function readSavedFontSize(): FontSize {
+  try {
+    const saved = localStorage.getItem(FONT_SIZE_STORAGE_KEY);
+    return saved === "large" || saved === "largest" ? saved : "normal";
+  } catch {
+    return "normal";
+  }
+}
 
 // VF-02.2 — Short-Term Memory wired into the homepage command workflow.
 const shortTermMemory = createShortTermMemory();
@@ -76,6 +87,10 @@ const translations = {
     language: "हिन्दी",
     dark: "Dark theme",
     light: "Light theme",
+    fontSize: "Font size",
+    normal: "Normal",
+    large: "Large",
+    largest: "Largest",
     footer: "Built for mobile. Designed with privacy in mind.",
   },
   hi: {
@@ -99,6 +114,10 @@ const translations = {
     language: "English",
     dark: "डार्क थीम",
     light: "लाइट थीम",
+    fontSize: "फ़ॉन्ट आकार",
+    normal: "सामान्य",
+    large: "बड़ा",
+    largest: "सबसे बड़ा",
     footer: "मोबाइल के लिए बनाया गया, गोपनीयता को ध्यान में रखकर।",
   },
 } as const;
@@ -200,6 +219,7 @@ let language: Language = "en";
 let category: Category = "all";
 let query = "";
 let darkMode = false;
+let fontSize: FontSize = readSavedFontSize();
 
 app.innerHTML = `
   <header class="site-header">
@@ -208,13 +228,21 @@ app.innerHTML = `
         <span class="brand-mark" aria-hidden="true">MF</span>
         <span>Mobile Freedom</span>
       </a>
-      <div class="header-actions">
+      <div class="header-actions" id="settings-controls">
         <button class="control-button" id="language" type="button">
           हिन्दी
         </button>
         <button class="control-button" id="theme" type="button">
           Dark theme
         </button>
+        <label class="font-size-control" for="font-size">
+          <span id="font-size-label">Font size</span>
+          <select class="control-button" id="font-size" name="font-size">
+            <option value="normal">Normal</option>
+            <option value="large">Large</option>
+            <option value="largest">Largest</option>
+          </select>
+        </label>
       </div>
     </div>
   </header>
@@ -447,6 +475,12 @@ function render(): void {
   element("language").textContent = t.language;
 
   element("theme").textContent = darkMode ? t.light : t.dark;
+  element("font-size-label").textContent = t.fontSize;
+  const fontSizeControl = element<HTMLSelectElement>("font-size");
+  fontSizeControl.options[0].textContent = t.normal;
+  fontSizeControl.options[1].textContent = t.large;
+  fontSizeControl.options[2].textContent = t.largest;
+  fontSizeControl.value = fontSize;
 
   const labels: Record<Category, string> = {
     all: t.all,
@@ -569,8 +603,20 @@ element("theme").addEventListener("click", () => {
   render();
 });
 
+element<HTMLSelectElement>("font-size").addEventListener("change", (event) => {
+  const selected = (event.currentTarget as HTMLSelectElement).value;
+  fontSize = selected === "large" || selected === "largest" ? selected : "normal";
+  document.documentElement.dataset["fontSize"] = fontSize;
+  try {
+    localStorage.setItem(FONT_SIZE_STORAGE_KEY, fontSize);
+  } catch {
+    // Keep the selected size active for this page even when storage is unavailable.
+  }
+});
+
 element("year").textContent = String(new Date().getFullYear());
 
+document.documentElement.dataset["fontSize"] = fontSize;
 render();
 
 console.info("Mobile Freedom: M4 homepage initialized.");
