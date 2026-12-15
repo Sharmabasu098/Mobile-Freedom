@@ -143,6 +143,42 @@ try {
     }
     return p;
   });
+  await run("WEB-A11Y-13 voice playback controls use modern themed button styling",async()=>{
+    const p=await openPage(browser,"light","en");
+    for(const id of ["command-speak","command-stop-speech"]){
+      const el=p.locator(`#${id}`);
+      const style=await el.evaluate(node=>({
+        radius:parseFloat(getComputedStyle(node).borderTopLeftRadius),
+        height:node.getBoundingClientRect().height,
+        border:getComputedStyle(node).borderTopWidth,
+        background:getComputedStyle(node).backgroundColor,
+        display:getComputedStyle(node).display,
+      }));
+      assert.ok(style.radius>=10,`${id} should have rounded corners`);
+      assert.ok(style.height>=44,`${id} touch target below 44px`);
+      assert.notEqual(style.background,"rgba(0, 0, 0, 0)",`${id} should have a visible themed surface`);
+      assert.notEqual(style.border,"0px",`${id} should have a visible border`);
+    }
+    return p;
+  });
+  await run("WEB-A11Y-14 responsive tool grid uses two columns at 390px and one at 320px",async()=>{
+    const p=await openPage(browser,"light","en",390);
+    const grid=p.locator("#tool-grid");
+    const columns390=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    assert.equal(columns390,2,"390px viewport should use two tool columns");
+    await p.setViewportSize({width:320,height:844});
+    const columns320=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    assert.equal(columns320,1,"320px viewport should use one tool column");
+    const dims=await p.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
+    assert.ok(dims.scroll<=dims.client+1,"tool grid causes horizontal page overflow at 320px");
+    const cards=await grid.locator(".tool-card").evaluateAll(nodes=>nodes.map(node=>{
+      const r=node.getBoundingClientRect();
+      return {width:r.width,scroll:node.scrollWidth,client:node.clientWidth};
+    }));
+    assert.ok(cards.length===10,"all ten tool cards must remain rendered");
+    assert.ok(cards.every(card=>card.width>0&&card.scroll<=card.client+1),"a tool card is clipped");
+    return p;
+  });
   await run("WEB-A11Y-12 header and open Settings panel usable at 320px",async()=>{
     const p=await openPage(browser,"light","en",320);
     await p.locator("#settings-toggle").click();
