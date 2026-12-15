@@ -1250,6 +1250,26 @@ body {
   }
 }
 
+@media (max-width: 360px) {
+  .brand > span:last-child {
+    display: none;
+  }
+
+  .header-inner {
+    justify-content: space-between;
+  }
+
+  .header-action-nav {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+
+  .header-action-link {
+    flex: 0 0 auto;
+    min-width: 44px;
+  }
+}
+
 @media (max-width: 340px) {
   .header-inner {
     width: calc(100% - 12px);
