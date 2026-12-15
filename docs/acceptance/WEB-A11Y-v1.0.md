@@ -28,6 +28,8 @@
 - AI heading, command input, Run Command, Speak, confirmation/cancel, and speech controls remain present and usable.
 - There is exactly one settings control panel; no standalone lower Settings section remains.
 - No bottom navigation landmark, fixed bottom navigation element, or reserved bottom-nav padding remains.
+- Voice status and stop controls use the same visual language as primary controls: rounded corners, theme-aware border/background/text, visible focus, and comfortable spacing.
+- Tool grid uses two columns on compact mobile widths around 390 CSS px and one column at 320 CSS px, with no card clipping or horizontal overflow.
 
 ## 3. Test matrix
 
