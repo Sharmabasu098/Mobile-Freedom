@@ -244,7 +244,16 @@ app.innerHTML = `
         <span class="brand-mark" aria-hidden="true">MF</span>
         <span>Mobile Freedom</span>
       </a>
-
+      <nav class="header-action-nav" aria-label="Header actions">
+        <a class="header-action-link" href="#ai">
+          <span class="header-action-icon" aria-hidden="true">✧</span>
+          <span data-header-label="ai">AI</span>
+        </a>
+        <a class="header-action-link" href="#settings">
+          <span class="header-action-icon" aria-hidden="true">⚙</span>
+          <span data-header-label="settings">Settings</span>
+        </a>
+      </nav>
     </div>
   </header>
 
@@ -356,24 +365,6 @@ app.innerHTML = `
     </div>
   </footer>
 
-  <nav class="primary-bottom-nav" aria-label="Primary navigation">
-    <a href="#home" aria-current="page">
-      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">⌂</span>
-      <span class="primary-nav-label" data-nav-label id="nav-home-label"></span>
-    </a>
-    <a href="#tools">
-      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">▦</span>
-      <span class="primary-nav-label" data-nav-label id="nav-tools-label"></span>
-    </a>
-    <a href="#ai">
-      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">✧</span>
-      <span class="primary-nav-label" data-nav-label id="nav-ai-label"></span>
-    </a>
-    <a href="#settings">
-      <span class="primary-nav-icon" data-nav-icon aria-hidden="true">⚙</span>
-      <span class="primary-nav-label" data-nav-label id="nav-settings-label"></span>
-    </a>
-  </nav>
 `;
 
 function element<T extends HTMLElement>(id: string): T {
@@ -530,10 +521,6 @@ function render(): void {
   element("privacy-text").textContent = t.privacyText;
   element("footer-text").textContent = t.footer;
   element("language").textContent = t.language;
-  element("nav-home-label").textContent = t.navHome;
-  element("nav-tools-label").textContent = t.navTools;
-  element("nav-ai-label").textContent = t.navAI;
-  element("nav-settings-label").textContent = t.navSettings;
 
   element("theme").textContent = darkMode ? t.light : t.dark;
   element("font-size-label").textContent = t.fontSize;
@@ -679,19 +666,24 @@ element("year").textContent = String(new Date().getFullYear());
 
 document.documentElement.dataset["fontSize"] = fontSize;
 
-const primaryNavigation = document.querySelector<HTMLElement>(".primary-bottom-nav");
-primaryNavigation?.addEventListener("click", (event) => {
+const headerNavigation = document.querySelector<HTMLElement>(".header-action-nav");
+headerNavigation?.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
-  const link = target.closest<HTMLAnchorElement>("a[href^=\"#\"]");
-  if (!link || !primaryNavigation.contains(link)) return;
+  const link = target.closest<HTMLAnchorElement>('a[href^="#"]');
+  if (!link || !headerNavigation.contains(link)) return;
   const destination = document.querySelector<HTMLElement>(link.getAttribute("href") ?? "");
   if (!destination) return;
   event.preventDefault();
-  primaryNavigation.querySelectorAll("a[aria-current]").forEach((item) => item.removeAttribute("aria-current"));
+  headerNavigation.querySelectorAll("a[aria-current]").forEach((item) => item.removeAttribute("aria-current"));
   link.setAttribute("aria-current", "page");
   if (window.location.hash !== link.hash) history.pushState(null, "", link.hash);
   destination.scrollIntoView({ behavior: "instant", block: "start" });
+});
+window.addEventListener("hashchange", () => {
+  headerNavigation?.querySelectorAll("a[aria-current]").forEach((item) => item.removeAttribute("aria-current"));
+  const active = headerNavigation?.querySelector<HTMLAnchorElement>(`a[href="${window.location.hash}"]`);
+  active?.setAttribute("aria-current", "page");
 });
 
 render();
