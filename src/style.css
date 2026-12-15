@@ -1497,3 +1497,118 @@ body {
     font-size: .94rem;
   }
 }
+
+
+
+/* WEB-A11Y v1.3 — polished voice controls and deliberate mobile grid breakpoints. */
+#ai .voice-playback-controls,
+#ai .voice-confirm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#ai .voice-playback-controls button,
+#ai .voice-confirm-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 112px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .94rem;
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: 0 3px 10px rgba(30, 41, 59, .07);
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+#ai .voice-playback-controls #command-speak {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: var(--soft);
+  color: var(--text);
+}
+
+#ai .voice-playback-controls #command-stop-speech {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+#ai .voice-playback-controls button:hover,
+#ai .voice-confirm-controls button:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+#ai .voice-playback-controls button:focus-visible,
+#ai .voice-confirm-controls button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#ai .voice-playback-controls button:active,
+#ai .voice-confirm-controls button:active {
+  transform: translateY(0);
+}
+
+@media (min-width: 361px) and (max-width: 480px) {
+  #tools .tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  #tools .tool-card {
+    min-height: 0;
+    padding: 14px;
+  }
+
+  #tools .tool-card h3 {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  #tools .tool-card p {
+    font-size: .88rem;
+    overflow-wrap: anywhere;
+  }
+
+  #tools .tool-status.compressor-open,
+  #tools .tool-card button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  #tools .tool-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tools .tool-card {
+    min-height: 0;
+    padding: 16px;
+  }
+
+  #ai .voice-playback-controls,
+  #ai .voice-confirm-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #ai .voice-playback-controls button,
+  #ai .voice-confirm-controls button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
