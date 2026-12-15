@@ -653,16 +653,24 @@ element("theme").addEventListener("click", () => {
   render();
 });
 
-element<HTMLSelectElement>("font-size").addEventListener("change", (event) => {
-  const selected = (event.currentTarget as HTMLSelectElement).value;
+function applyFontSizeSelection(control: HTMLSelectElement): void {
+  const selected = control.value;
   fontSize = selected === "large" || selected === "largest" ? selected : "normal";
+  control.value = fontSize;
   document.documentElement.dataset["fontSize"] = fontSize;
+
   try {
     localStorage.setItem(FONT_SIZE_STORAGE_KEY, fontSize);
   } catch {
     // Keep the selected size active for this page even when storage is unavailable.
   }
-});
+}
+
+const fontSizeControl = element<HTMLSelectElement>("font-size");
+// Persist on both native selection events. Some mobile/browser combinations
+// dispatch input before change; handling both keeps the preference durable.
+fontSizeControl.addEventListener("input", () => applyFontSizeSelection(fontSizeControl));
+fontSizeControl.addEventListener("change", () => applyFontSizeSelection(fontSizeControl));
 
 element("year").textContent = String(new Date().getFullYear());
 
