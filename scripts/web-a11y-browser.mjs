@@ -287,7 +287,6 @@ try {
       }
     }
   }
-}
 
 /*
  * Supplemental mobile positioning regressions from Android Preview review.
