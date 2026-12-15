@@ -67,6 +67,10 @@ if (!app) {
 const translations = {
   en: {
     tagline: "Useful tools. A little more freedom.",
+    aiHeading: "AI Assistant",
+    aiDescription: "Enter a command or use voice input to work with available tools.",
+    settingsHeading: "Settings",
+    settingsDescription: "Choose your language, theme, and text size.",
     description:
       "Everyday tools designed for your phone, with privacy in mind.",
     search: "Search",
@@ -99,6 +103,10 @@ const translations = {
   },
   hi: {
     tagline: "काम के टूल्स। थोड़ी और आज़ादी।",
+    aiHeading: "AI सहायक",
+    aiDescription: "उपलब्ध टूल्स के साथ काम करने के लिए कमांड लिखें या आवाज़ से बोलें।",
+    settingsHeading: "सेटिंग्स",
+    settingsDescription: "अपनी भाषा, थीम और अक्षरों का आकार चुनें।",
     description:
       "आपके मोबाइल के लिए उपयोगी टूल्स, गोपनीयता को ध्यान में रखकर।",
     search: "खोजें",
@@ -307,7 +315,7 @@ app.innerHTML = `
 
     <section class="section destination-section" id="settings" aria-labelledby="settings-heading">
       <div class="container">
-              <div class="settings-panel" id="settings">
+              <div class="settings-panel">
                 <div class="section-heading">
                   <h2 id="settings-heading">Settings</h2>
                   <p id="settings-description">Choose your language, theme, and text size.</p>
@@ -499,6 +507,10 @@ function render(): void {
   document.documentElement.lang = language;
 
   element("hero-title").textContent = t.tagline;
+  element("ai-heading").textContent = t.aiHeading;
+  element("ai-description").textContent = t.aiDescription;
+  element("settings-heading").textContent = t.settingsHeading;
+  element("settings-description").textContent = t.settingsDescription;
   element("hero-description").textContent = t.description;
   element<HTMLInputElement>("search-input").placeholder = t.placeholder;
   const commandCopy = getCommandUiCopy(language);
