@@ -7,9 +7,8 @@ const browser = await chromium.launch({ headless: true });
 
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const eventTrace = [];
 
-  // Install observers before application scripts. Original storage behavior is preserved.
+  // Install observers before application scripts. Original DOM/storage behavior is preserved.
   await page.addInitScript(({ storageKey }) => {
     const trace = [];
     Object.defineProperty(window, "__fontSizeDiagnosticTrace", {
@@ -29,6 +28,30 @@ try {
           });
         }
       }, true);
+    }
+
+    // Trace JavaScript writes to the select's value, including the call stack.
+    const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+    if (valueDescriptor?.get && valueDescriptor?.set) {
+      Object.defineProperty(HTMLSelectElement.prototype, "value", {
+        configurable: valueDescriptor.configurable,
+        enumerable: valueDescriptor.enumerable,
+        get: valueDescriptor.get,
+        set(value) {
+          if (this.id === "font-size") {
+            trace.push({
+              kind: "select.value:set",
+              requestedValue: String(value),
+              previousValue: valueDescriptor.get.call(this),
+              stack: new Error("font-size value assignment").stack,
+              time: performance.now(),
+            });
+          }
+          valueDescriptor.set.call(this, value);
+        },
+      });
+    } else {
+      trace.push({ kind: "instrumentation-warning", message: "HTMLSelectElement.value descriptor unavailable" });
     }
 
     const originalSetItem = Storage.prototype.setItem;
@@ -71,13 +94,21 @@ try {
   const control = page.locator("#font-size");
   assert.equal(await control.count(), 1, "Font Size control must exist exactly once");
 
+  const afterInitialLoad = await page.evaluate(key => ({
+    selectValue: document.querySelector("#font-size")?.value ?? null,
+    localStorageValue: localStorage.getItem(key),
+    dataFontSize: document.documentElement.getAttribute("data-font-size"),
+    trace: window.__fontSizeDiagnosticTrace,
+  }), storageKey);
+  console.log("DIAGNOSTIC after initial load:", JSON.stringify(afterInitialLoad));
+
   await control.selectOption("largest");
 
   const immediatelyAfterSelection = await page.evaluate(key => ({
     selectValue: document.querySelector("#font-size")?.value ?? null,
     localStorageValue: localStorage.getItem(key),
     dataFontSize: document.documentElement.getAttribute("data-font-size"),
-    events: window.__fontSizeDiagnosticTrace,
+    trace: window.__fontSizeDiagnosticTrace,
   }), storageKey);
   console.log("DIAGNOSTIC immediately after selectOption:", JSON.stringify(immediatelyAfterSelection));
 
@@ -85,7 +116,7 @@ try {
     selectValue: document.querySelector("#font-size")?.value ?? null,
     localStorageValue: localStorage.getItem(key),
     dataFontSize: document.documentElement.getAttribute("data-font-size"),
-    events: window.__fontSizeDiagnosticTrace,
+    trace: window.__fontSizeDiagnosticTrace,
   }), storageKey);
   console.log("DIAGNOSTIC immediately before reload:", JSON.stringify(beforeReload));
 
@@ -95,19 +126,22 @@ try {
     localStorageValue: localStorage.getItem(key),
     dataFontSize: document.documentElement.getAttribute("data-font-size"),
     selectValue: document.querySelector("#font-size")?.value ?? null,
-    events: window.__fontSizeDiagnosticTrace,
+    trace: window.__fontSizeDiagnosticTrace,
   }), storageKey);
   console.log("DIAGNOSTIC after reload:", JSON.stringify(afterReload));
 
   if (beforeReload.localStorageValue !== "largest") {
     console.log("DIAGNOSTIC RESULT: storage was not 'largest' before reload; inspect event trace and setItem outcome.");
-  } else if (afterReload.localStorageValue === "largest" && afterReload.dataFontSize === "normal") {
-    console.log("DIAGNOSTIC RESULT: storage persisted, but app initialization did not apply the saved value.");
   } else if (afterReload.localStorageValue !== "largest") {
     console.log("DIAGNOSTIC RESULT: storage value was lost or changed during reload.");
+  } else if (afterReload.dataFontSize !== "largest") {
+    console.log("DIAGNOSTIC RESULT: saved storage was not applied to html[data-font-size].");
+  } else if (afterReload.selectValue !== "largest") {
+    console.log("DIAGNOSTIC RESULT: storage and html font size persisted, BUT the dropdown value mismatched. Inspect select.value:set stack in the after-reload trace.");
   } else {
-    console.log("DIAGNOSTIC RESULT: storage and applied font size both persisted.");
+    console.log("DIAGNOSTIC RESULT: storage, html font size, and dropdown value all persisted.");
   }
+
   await page.close();
 } finally {
   await browser.close();
