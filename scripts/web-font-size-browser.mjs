@@ -22,9 +22,13 @@ async function withFreshPage(test) {
 }
 
 async function requireFontControl(page) {
+  const toggle = page.locator("#settings-toggle");
+  assert.equal(await toggle.count(), 1, "Header Settings toggle must exist exactly once");
+  if (!(await toggle.getAttribute("aria-expanded") === "true")) await toggle.click();
   const settings = page.locator("#settings-controls");
   const control = page.locator("#font-size");
-  assert.equal(await settings.count(), 1, "Settings container #settings-controls must exist exactly once");
+  assert.equal(await settings.count(), 1, "Header Settings panel #settings-controls must exist exactly once");
+  assert.equal(await settings.evaluate(el => el.closest(".site-header") !== null), true, "Settings panel must be inside the header");
   assert.equal(await control.count(), 1, "Font Size control #font-size must exist exactly once");
   return control;
 }
