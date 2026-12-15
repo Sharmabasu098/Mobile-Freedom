@@ -86,7 +86,9 @@ try {
   });
   await run("WEB-A11Y-07 Largest font Settings panel no clipping or overflow",async()=>{
     const p=await openPage(browser,"light","hi");
-    await p.locator("#settings-toggle").click();
+    if (await p.locator("#settings-toggle").getAttribute("aria-expanded") !== "true") {
+      await p.locator("#settings-toggle").click();
+    }
     await p.locator("#font-size").selectOption("largest");
     const dims=await p.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
     assert.ok(dims.sw<=dims.cw+1,"page horizontal overflow at Largest");
