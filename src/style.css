@@ -771,6 +771,13 @@ body {
   scroll-margin-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 }
 
+/* The sticky site header is about 69px tall on mobile.
+   Give Tools and AI enough scroll offset to keep their headings visible. */
+#tools,
+#ai {
+  scroll-margin-top: 48px;
+}
+
 .destination-section,
 #settings {
   min-height: 42vh;
