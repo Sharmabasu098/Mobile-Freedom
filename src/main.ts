@@ -236,22 +236,7 @@ app.innerHTML = `
         <span class="brand-mark" aria-hidden="true">MF</span>
         <span>Mobile Freedom</span>
       </a>
-      <div class="header-actions" id="settings-controls">
-        <button class="control-button" id="language" type="button">
-          हिन्दी
-        </button>
-        <button class="control-button" id="theme" type="button">
-          Dark theme
-        </button>
-        <label class="font-size-control" for="font-size">
-          <span id="font-size-label">Font size</span>
-          <select class="control-button" id="font-size" name="font-size">
-            <option value="normal">Normal</option>
-            <option value="large">Large</option>
-            <option value="largest">Largest</option>
-          </select>
-        </label>
-      </div>
+
     </div>
   </header>
 
@@ -269,21 +254,7 @@ app.innerHTML = `
         </form>
         <p id="search-status" role="status" aria-live="polite"></p>
 
-        <form class="command-wrap" id="command-form" aria-label="Command input">
-          <label id="command-label" for="command-input"></label>
-          <input id="command-input" type="text" autocomplete="off" />
-          <button id="command-button" type="submit"></button>
-          <button id="command-mic" class="command-mic-button" type="button" aria-label="Start voice input">🎙️</button>
-        </form>
-        <div class="voice-confirm-controls" id="voice-confirm-controls" hidden>
-          <button id="command-confirm" type="button">Confirm voice command</button>
-          <button id="command-cancel" type="button">Cancel</button>
-        </div>
-        <div class="voice-playback-controls">
-          <button id="command-speak" type="button">🔊 Speak status</button>
-          <button id="command-stop-speech" type="button">Stop speech</button>
-        </div>
-        <p id="command-status" role="status" aria-live="polite"></p>
+
       </div>
     </section>
 
@@ -307,6 +278,53 @@ app.innerHTML = `
 
         <div class="tool-grid" id="tool-grid"></div>
         <p class="empty-state" id="empty-state" hidden></p>
+      </div>
+    </section>
+
+    <section class="section destination-section" id="ai" aria-labelledby="ai-heading">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="ai-heading">AI Assistant</h2>
+          <p id="ai-description">Enter a command or use voice input to work with available tools.</p>
+        </div>
+                <form class="command-wrap" id="command-form" aria-label="Command input">
+                  <label id="command-label" for="command-input"></label>
+                  <input id="command-input" type="text" autocomplete="off" />
+                  <button id="command-button" type="submit"></button>
+                  <button id="command-mic" class="command-mic-button" type="button" aria-label="Start voice input">🎙️</button>
+                </form>
+                <div class="voice-confirm-controls" id="voice-confirm-controls" hidden>
+                  <button id="command-confirm" type="button">Confirm voice command</button>
+                  <button id="command-cancel" type="button">Cancel</button>
+                </div>
+                <div class="voice-playback-controls">
+                  <button id="command-speak" type="button">🔊 Speak status</button>
+                  <button id="command-stop-speech" type="button">Stop speech</button>
+                </div>
+                <p id="command-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="section destination-section" id="settings" aria-labelledby="settings-heading">
+      <div class="container">
+              <div class="settings-panel" id="settings">
+                <div class="section-heading">
+                  <h2 id="settings-heading">Settings</h2>
+                  <p id="settings-description">Choose your language, theme, and text size.</p>
+                </div>
+                <div class="header-actions" id="settings-controls">
+                  <button class="control-button" id="language" type="button">हिन्दी</button>
+                  <button class="control-button" id="theme" type="button">Dark theme</button>
+                  <label class="font-size-control" for="font-size">
+                    <span id="font-size-label">Font size</span>
+                    <select class="control-button" id="font-size" name="font-size">
+                      <option value="normal">Normal</option>
+                      <option value="large">Large</option>
+                      <option value="largest">Largest</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
       </div>
     </section>
 
@@ -339,11 +357,11 @@ app.innerHTML = `
       <span class="primary-nav-icon" data-nav-icon aria-hidden="true">▦</span>
       <span class="primary-nav-label" data-nav-label id="nav-tools-label"></span>
     </a>
-    <a href="#command-form">
+    <a href="#ai">
       <span class="primary-nav-icon" data-nav-icon aria-hidden="true">✧</span>
       <span class="primary-nav-label" data-nav-label id="nav-ai-label"></span>
     </a>
-    <a href="#settings-controls">
+    <a href="#settings">
       <span class="primary-nav-icon" data-nav-icon aria-hidden="true">⚙</span>
       <span class="primary-nav-label" data-nav-label id="nav-settings-label"></span>
     </a>
@@ -655,8 +673,13 @@ primaryNavigation?.addEventListener("click", (event) => {
   if (!(target instanceof Element)) return;
   const link = target.closest<HTMLAnchorElement>("a[href^=\"#\"]");
   if (!link || !primaryNavigation.contains(link)) return;
+  const destination = document.querySelector<HTMLElement>(link.getAttribute("href") ?? "");
+  if (!destination) return;
+  event.preventDefault();
   primaryNavigation.querySelectorAll("a[aria-current]").forEach((item) => item.removeAttribute("aria-current"));
   link.setAttribute("aria-current", "page");
+  if (window.location.hash !== link.hash) history.pushState(null, "", link.hash);
+  destination.scrollIntoView({ behavior: "instant", block: "start" });
 });
 
 render();
