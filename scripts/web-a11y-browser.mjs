@@ -357,7 +357,8 @@ try {
   }
 }
 
-finally {
+  }
+} finally {
   if (baselinePage) await baselinePage.close();
   await browser.close();
 }
