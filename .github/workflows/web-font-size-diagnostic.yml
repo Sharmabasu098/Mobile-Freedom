@@ -1,6 +1,14 @@
 name: WEB-A11Y Font Size Diagnostic
 
 on:
+  push:
+    branches:
+      - web-a11y-v1.0-test-first
+    paths:
+      - ".github/workflows/web-font-size-diagnostic.yml"
+      - "scripts/web-font-size-diagnostic.mjs"
+      - "src/**"
+      - "index.html"
   workflow_dispatch:
 
 permissions:
