@@ -74,3 +74,24 @@ jobs:
         env:
           WEB_A11Y_BASE_URL: http://127.0.0.1:4173
         run: node scripts/web-a11y-browser.mjs
+
+      - name: Wait for Cloudflare branch preview
+        env:
+          PREVIEW_URL: https://web-a11y-v1-0-test-first.mobile-freedom-rp02.pages.dev
+        run: |
+          for attempt in $(seq 1 48); do
+            if curl --fail --silent --show-error "$PREVIEW_URL/" -o /tmp/cloudflare-preview.html 2>/dev/null; then
+              echo "Cloudflare branch preview is responding: $PREVIEW_URL"
+              break
+            fi
+            if [ "$attempt" -eq 48 ]; then
+              echo "Cloudflare branch preview did not become available in 4 minutes."
+              exit 1
+            fi
+            sleep 5
+          done
+
+      - name: Run WEB-A11Y checks against Cloudflare branch preview
+        env:
+          WEB_A11Y_BASE_URL: https://web-a11y-v1-0-test-first.mobile-freedom-rp02.pages.dev
+        run: node scripts/web-a11y-browser.mjs
