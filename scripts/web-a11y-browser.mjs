@@ -164,10 +164,29 @@ try {
   await run("WEB-A11Y-14 responsive tool grid uses two columns at 390px and one at 320px",async()=>{
     const p=await openPage(browser,"light","en",390);
     const grid=p.locator("#tool-grid");
-    const columns390=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    const readGridDiagnostics=()=>p.evaluate(()=>{
+      const grid=document.querySelector("#tool-grid");
+      const style=getComputedStyle(grid);
+      const media=[];
+      for(const sheet of [...document.styleSheets]){
+        try{
+          for(const rule of [...sheet.cssRules]){
+            if(rule instanceof CSSMediaRule && matchMedia(rule.conditionText).matches && rule.cssText.includes("#tools .tool-grid"))
+              media.push(rule.conditionText);
+          }
+        }catch{}
+      }
+      return {innerWidth,clientWidth:document.documentElement.clientWidth,visualViewportWidth:visualViewport?.width??null,devicePixelRatio,
+        gridTemplateColumns:style.gridTemplateColumns,computedColumnCount:style.gridTemplateColumns.split(" ").length,matchingGridMediaRules:media};
+    });
+    const diag390=await readGridDiagnostics();
+    process.stdout.write(`GRID_DIAGNOSTIC 390px ${JSON.stringify(diag390)}\\n`);
+    const columns390=diag390.computedColumnCount;
     assert.equal(columns390,2,"390px viewport should use two tool columns");
     await p.setViewportSize({width:320,height:844});
-    const columns320=await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    const diag320=await readGridDiagnostics();
+    process.stdout.write(`GRID_DIAGNOSTIC 320px ${JSON.stringify(diag320)}\\n`);
+    const columns320=diag320.computedColumnCount;
     assert.equal(columns320,1,"320px viewport should use one tool column");
     const dims=await p.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
     assert.ok(dims.scroll<=dims.client+1,"tool grid causes horizontal page overflow at 320px");
