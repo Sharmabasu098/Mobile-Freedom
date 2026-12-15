@@ -244,16 +244,31 @@ app.innerHTML = `
         <span class="brand-mark" aria-hidden="true">MF</span>
         <span>Mobile Freedom</span>
       </a>
-      <nav class="header-action-nav" aria-label="Header actions">
-        <a class="header-action-link" href="#ai">
-          <span class="header-action-icon" aria-hidden="true">✧</span>
-          <span data-header-label="ai">AI</span>
-        </a>
-        <a class="header-action-link" href="#settings">
-          <span class="header-action-icon" aria-hidden="true">⚙</span>
-          <span data-header-label="settings">Settings</span>
-        </a>
-      </nav>
+      <div class="header-settings">
+        <button class="settings-toggle" id="settings-toggle" type="button"
+          aria-expanded="false" aria-controls="settings-controls">
+          <span class="settings-toggle-icon" aria-hidden="true">⚙</span>
+          <span id="settings-toggle-label">Settings</span>
+        </button>
+        <section class="settings-popover" id="settings-controls" aria-labelledby="settings-heading" hidden>
+          <div class="section-heading">
+            <h2 id="settings-heading">Settings</h2>
+            <p id="settings-description">Choose your language, theme, and text size.</p>
+          </div>
+          <div class="settings-controls-grid">
+            <button class="control-button" id="language" type="button">हिन्दी</button>
+            <button class="control-button" id="theme" type="button">Dark theme</button>
+            <label class="font-size-control" for="font-size">
+              <span id="font-size-label">Font size</span>
+              <select class="control-button" id="font-size" name="font-size">
+                <option value="normal">Normal</option>
+                <option value="large">Large</option>
+                <option value="largest">Largest</option>
+              </select>
+            </label>
+          </div>
+        </section>
+      </div>
     </div>
   </header>
 
@@ -272,29 +287,6 @@ app.innerHTML = `
         <p id="search-status" role="status" aria-live="polite"></p>
 
 
-      </div>
-    </section>
-
-    <section class="section" id="tools" aria-labelledby="tools-heading">
-      <div class="container">
-        <div class="section-heading">
-          <h2 id="tools-heading"></h2>
-          <p id="tools-subtitle"></p>
-        </div>
-
-        <nav class="category-list" aria-label="Tool categories">
-          <button class="category-button" data-category="all"
-            aria-pressed="true" type="button"></button>
-          <button class="category-button" data-category="image"
-            aria-pressed="false" type="button"></button>
-          <button class="category-button" data-category="document"
-            aria-pressed="false" type="button"></button>
-          <button class="category-button" data-category="utility"
-            aria-pressed="false" type="button"></button>
-        </nav>
-
-        <div class="tool-grid" id="tool-grid"></div>
-        <p class="empty-state" id="empty-state" hidden></p>
       </div>
     </section>
 
@@ -322,28 +314,32 @@ app.innerHTML = `
       </div>
     </section>
 
-    <section class="section destination-section" id="settings" aria-labelledby="settings-heading">
+    <section class="section" id="tools" aria-labelledby="tools-heading">
       <div class="container">
-              <div class="settings-panel">
-                <div class="section-heading">
-                  <h2 id="settings-heading">Settings</h2>
-                  <p id="settings-description">Choose your language, theme, and text size.</p>
-                </div>
-                <div class="header-actions" id="settings-controls">
-                  <button class="control-button" id="language" type="button">हिन्दी</button>
-                  <button class="control-button" id="theme" type="button">Dark theme</button>
-                  <label class="font-size-control" for="font-size">
-                    <span id="font-size-label">Font size</span>
-                    <select class="control-button" id="font-size" name="font-size">
-                      <option value="normal">Normal</option>
-                      <option value="large">Large</option>
-                      <option value="largest">Largest</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
+        <div class="section-heading">
+          <h2 id="tools-heading"></h2>
+          <p id="tools-subtitle"></p>
+        </div>
+
+        <nav class="category-list" aria-label="Tool categories">
+          <button class="category-button" data-category="all"
+            aria-pressed="true" type="button"></button>
+          <button class="category-button" data-category="image"
+            aria-pressed="false" type="button"></button>
+          <button class="category-button" data-category="document"
+            aria-pressed="false" type="button"></button>
+          <button class="category-button" data-category="utility"
+            aria-pressed="false" type="button"></button>
+        </nav>
+
+        <div class="tool-grid" id="tool-grid"></div>
+        <p class="empty-state" id="empty-state" hidden></p>
       </div>
     </section>
+
+
+
+
 
     <section class="section">
       <div class="container">
@@ -498,15 +494,7 @@ function render(): void {
   document.documentElement.lang = language;
 
   element("hero-title").textContent = t.tagline;
-  const aiHeaderLabel = document.querySelector<HTMLElement>('[data-header-label="ai"]');
-  const settingsHeaderLabel = document.querySelector<HTMLElement>('[data-header-label="settings"]');
-
-  if (!aiHeaderLabel || !settingsHeaderLabel) {
-    throw new Error("Required header navigation labels were not found.");
-  }
-
-  aiHeaderLabel.textContent = t.navAI;
-  settingsHeaderLabel.textContent = t.navSettings;
+  element("settings-toggle-label").textContent = t.navSettings;
   element("ai-heading").textContent = t.aiHeading;
   element("ai-description").textContent = t.aiDescription;
   element("settings-heading").textContent = t.settingsHeading;
@@ -683,24 +671,30 @@ element("year").textContent = String(new Date().getFullYear());
 
 document.documentElement.dataset["fontSize"] = fontSize;
 
-const headerNavigation = document.querySelector<HTMLElement>(".header-action-nav");
-headerNavigation?.addEventListener("click", (event) => {
-  const target = event.target;
-  if (!(target instanceof Element)) return;
-  const link = target.closest<HTMLAnchorElement>('a[href^="#"]');
-  if (!link || !headerNavigation.contains(link)) return;
-  const destination = document.querySelector<HTMLElement>(link.getAttribute("href") ?? "");
-  if (!destination) return;
-  event.preventDefault();
-  headerNavigation.querySelectorAll("a[aria-current]").forEach((item) => item.removeAttribute("aria-current"));
-  link.setAttribute("aria-current", "page");
-  if (window.location.hash !== link.hash) history.pushState(null, "", link.hash);
-  destination.scrollIntoView({ behavior: "instant", block: "start" });
+const settingsToggle = element<HTMLButtonElement>("settings-toggle");
+const settingsPanel = element<HTMLElement>("settings-controls");
+
+function setSettingsPanelOpen(open: boolean): void {
+  settingsPanel.hidden = !open;
+  settingsToggle.setAttribute("aria-expanded", String(open));
+}
+
+settingsToggle.addEventListener("click", () => {
+  setSettingsPanelOpen(settingsPanel.hidden);
 });
-window.addEventListener("hashchange", () => {
-  headerNavigation?.querySelectorAll("a[aria-current]").forEach((item) => item.removeAttribute("aria-current"));
-  const active = headerNavigation?.querySelector<HTMLAnchorElement>(`a[href="${window.location.hash}"]`);
-  active?.setAttribute("aria-current", "page");
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !settingsPanel.hidden) {
+    setSettingsPanelOpen(false);
+    settingsToggle.focus();
+  }
+});
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Node)) return;
+  if (!settingsPanel.contains(event.target) && !settingsToggle.contains(event.target)) {
+    setSettingsPanelOpen(false);
+  }
 });
 
 render();
