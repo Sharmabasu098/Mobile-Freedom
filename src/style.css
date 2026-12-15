@@ -760,3 +760,58 @@ body {
     font-size: 0.72rem;
   }
 }
+
+
+/* WEB-A11Y navigation destinations — keep headings clear of fixed chrome. */
+#home,
+#tools,
+#ai,
+#settings {
+  scroll-margin-top: 16px;
+  scroll-margin-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.destination-section,
+#settings {
+  min-height: 42vh;
+  padding-block: 28px 36px;
+}
+
+.destination-section .section-heading,
+#settings .section-heading {
+  margin-bottom: 18px;
+}
+
+.settings-panel {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.settings-panel .header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.primary-bottom-nav {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 520px) {
+  .settings-panel .header-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .settings-panel .control-button,
+  .settings-panel .font-size-control {
+    width: 100%;
+    min-height: 44px;
+  }
+}
