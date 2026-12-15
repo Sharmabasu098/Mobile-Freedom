@@ -498,6 +498,8 @@ function render(): void {
   document.documentElement.lang = language;
 
   element("hero-title").textContent = t.tagline;
+  element<HTMLElement>('[data-header-label="ai"]').textContent = t.navAI;
+  element<HTMLElement>('[data-header-label="settings"]').textContent = t.navSettings;
   element("ai-heading").textContent = t.aiHeading;
   element("ai-description").textContent = t.aiDescription;
   element("settings-heading").textContent = t.settingsHeading;
