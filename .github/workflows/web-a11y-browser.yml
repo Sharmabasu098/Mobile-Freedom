@@ -40,6 +40,9 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
 
+      - name: Validate browser test JavaScript syntax
+        run: node --check scripts/web-a11y-browser.mjs
+
       - name: Build website
         run: npm run build
 
