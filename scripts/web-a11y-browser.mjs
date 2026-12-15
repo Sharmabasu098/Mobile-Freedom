@@ -292,6 +292,77 @@ try {
   await browser.close();
 }
 
+
+/*
+ * Supplemental mobile positioning regressions from Android Preview review.
+ * These are intentionally separate from the locked WEB-A11Y-01..10 matrix.
+ * Keep this block test-only until all three RED results are recorded.
+ */
+{
+  const cases = [
+    {
+      name: "MOBILE-POS-01 Tools heading clears sticky header",
+      destination: "tools",
+      heading: "#tools-heading",
+      check: ({ heading, header }) => heading.top >= header.bottom,
+      failure: "Tools heading is overlapped by the sticky site header",
+    },
+    {
+      name: "MOBILE-POS-02 AI heading clears sticky header",
+      destination: "ai",
+      heading: "#ai-heading",
+      check: ({ heading, header }) => heading.top >= header.bottom,
+      failure: "AI heading is overlapped by the sticky site header",
+    },
+    {
+      name: "MOBILE-POS-03 Settings heading and controls are positioned together",
+      destination: "settings",
+      heading: "#settings-heading",
+      check: ({ heading, header, controls, bottomNav, viewportHeight }) =>
+        heading.top >= header.bottom &&
+        heading.top <= header.bottom + 80 &&
+        controls.bottom <= bottomNav.top &&
+        controls.top >= heading.bottom &&
+        bottomNav.top <= viewportHeight,
+      failure: "Settings heading is not near the top of the content viewport or its controls are not fully visible above bottom navigation",
+    },
+  ];
+
+  for (const testCase of cases) {
+    let page;
+    try {
+      page = await openPage(browser);
+      const navigation = await getNavigation(page);
+      await navigation.getByRole("link", { name: testCase.destination === "ai" ? "AI" : testCase.destination[0].toUpperCase() + testCase.destination.slice(1), exact: true }).tap();
+      const geometry = await page.evaluate(({ headingSelector }) => {
+        const heading = document.querySelector(headingSelector);
+        const header = document.querySelector(".site-header");
+        const bottomNav = document.querySelector(".primary-bottom-nav");
+        const controls = document.querySelector("#settings-controls");
+        if (!heading || !header || !bottomNav) return null;
+        const rect = (element) => {
+          const value = element.getBoundingClientRect();
+          return { top: value.top, bottom: value.bottom };
+        };
+        return {
+          heading: rect(heading),
+          header: rect(header),
+          bottomNav: rect(bottomNav),
+          controls: controls ? rect(controls) : null,
+          viewportHeight: window.innerHeight,
+        };
+      }, { headingSelector: testCase.heading });
+      assert.ok(geometry, "positioning landmarks must exist");
+      assert.ok(testCase.check(geometry), testCase.failure + ": " + JSON.stringify(geometry));
+      record(testCase.name, "PASS");
+    } catch (error) {
+      record(testCase.name, "FAIL", String(error?.message ?? error));
+    } finally {
+      if (page) await page.close();
+    }
+  }
+}
+
 const failures = results.filter((item) => item.status === "FAIL");
 const passes = results.filter((item) => item.status === "PASS");
 process.stdout.write(`\nWEB-A11Y browser results: ${passes.length} passed, ${failures.length} failed.\n`);
