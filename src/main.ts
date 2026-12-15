@@ -40,6 +40,17 @@ import { resetStorageAssistantEvidence, isCurrentStorageAssistantSelection } fro
 
 type Language = "en" | "hi";
 type Category = "all" | "image" | "document" | "utility";
+type FontSize = "normal" | "large" | "largest";
+const FONT_SIZE_STORAGE_KEY = "mobile-freedom-font-size";
+
+function readSavedFontSize(): FontSize {
+  try {
+    const saved = localStorage.getItem(FONT_SIZE_STORAGE_KEY);
+    return saved === "large" || saved === "largest" ? saved : "normal";
+  } catch {
+    return "normal";
+  }
+}
 
 // VF-02.2 — Short-Term Memory wired into the homepage command workflow.
 const shortTermMemory = createShortTermMemory();
@@ -56,6 +67,10 @@ if (!app) {
 const translations = {
   en: {
     tagline: "Useful tools. A little more freedom.",
+    aiHeading: "AI Assistant",
+    aiDescription: "Enter a command or use voice input to work with available tools.",
+    settingsHeading: "Settings",
+    settingsDescription: "Choose your language, theme, and text size.",
     description:
       "Everyday tools designed for your phone, with privacy in mind.",
     search: "Search",
@@ -76,10 +91,22 @@ const translations = {
     language: "हिन्दी",
     dark: "Dark theme",
     light: "Light theme",
+    fontSize: "Font size",
+    navHome: "Home",
+    navTools: "Tools",
+    navAI: "AI",
+    navSettings: "Settings",
+    normal: "Normal",
+    large: "Large",
+    largest: "Largest",
     footer: "Built for mobile. Designed with privacy in mind.",
   },
   hi: {
     tagline: "काम के टूल्स। थोड़ी और आज़ादी।",
+    aiHeading: "AI सहायक",
+    aiDescription: "उपलब्ध टूल्स के साथ काम करने के लिए कमांड लिखें या आवाज़ से बोलें।",
+    settingsHeading: "सेटिंग्स",
+    settingsDescription: "अपनी भाषा, थीम और अक्षरों का आकार चुनें।",
     description:
       "आपके मोबाइल के लिए उपयोगी टूल्स, गोपनीयता को ध्यान में रखकर।",
     search: "खोजें",
@@ -99,6 +126,14 @@ const translations = {
     language: "English",
     dark: "डार्क थीम",
     light: "लाइट थीम",
+    fontSize: "फ़ॉन्ट आकार",
+    navHome: "होम",
+    navTools: "टूल्स",
+    navAI: "AI",
+    navSettings: "सेटिंग्स",
+    normal: "सामान्य",
+    large: "बड़ा",
+    largest: "सबसे बड़ा",
     footer: "मोबाइल के लिए बनाया गया, गोपनीयता को ध्यान में रखकर।",
   },
 } as const;
@@ -200,6 +235,7 @@ let language: Language = "en";
 let category: Category = "all";
 let query = "";
 let darkMode = false;
+let fontSize: FontSize = readSavedFontSize();
 
 app.innerHTML = `
   <header class="site-header">
@@ -208,13 +244,30 @@ app.innerHTML = `
         <span class="brand-mark" aria-hidden="true">MF</span>
         <span>Mobile Freedom</span>
       </a>
-      <div class="header-actions">
-        <button class="control-button" id="language" type="button">
-          हिन्दी
+      <div class="header-settings">
+        <button class="settings-toggle" id="settings-toggle" type="button"
+          aria-expanded="false" aria-controls="settings-controls">
+          <span class="settings-toggle-icon" aria-hidden="true">⚙</span>
+          <span id="settings-toggle-label">Settings</span>
         </button>
-        <button class="control-button" id="theme" type="button">
-          Dark theme
-        </button>
+        <section class="settings-popover" id="settings-controls" aria-labelledby="settings-heading" hidden>
+          <div class="section-heading">
+            <h2 id="settings-heading">Settings</h2>
+            <p id="settings-description">Choose your language, theme, and text size.</p>
+          </div>
+          <div class="settings-controls-grid">
+            <button class="control-button" id="language" type="button">हिन्दी</button>
+            <button class="control-button" id="theme" type="button">Dark theme</button>
+            <label class="font-size-control" for="font-size">
+              <span id="font-size-label">Font size</span>
+              <select class="control-button" id="font-size" name="font-size">
+                <option value="normal">Normal</option>
+                <option value="large">Large</option>
+                <option value="largest">Largest</option>
+              </select>
+            </label>
+          </div>
+        </section>
       </div>
     </div>
   </header>
@@ -233,25 +286,35 @@ app.innerHTML = `
         </form>
         <p id="search-status" role="status" aria-live="polite"></p>
 
-        <form class="command-wrap" id="command-form" aria-label="Command input">
-          <label id="command-label" for="command-input"></label>
-          <input id="command-input" type="text" autocomplete="off" />
-          <button id="command-button" type="submit"></button>
-          <button id="command-mic" class="command-mic-button" type="button" aria-label="Start voice input">🎙️</button>
-        </form>
-        <div class="voice-confirm-controls" id="voice-confirm-controls" hidden>
-          <button id="command-confirm" type="button">Confirm voice command</button>
-          <button id="command-cancel" type="button">Cancel</button>
-        </div>
-        <div class="voice-playback-controls">
-          <button id="command-speak" type="button">🔊 Speak status</button>
-          <button id="command-stop-speech" type="button">Stop speech</button>
-        </div>
-        <p id="command-status" role="status" aria-live="polite"></p>
+
       </div>
     </section>
 
-    <section class="section" aria-labelledby="tools-heading">
+    <section class="section destination-section" id="ai" aria-labelledby="ai-heading">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="ai-heading">AI Assistant</h2>
+          <p id="ai-description">Enter a command or use voice input to work with available tools.</p>
+        </div>
+                <form class="command-wrap" id="command-form" aria-label="Command input">
+                  <label id="command-label" for="command-input"></label>
+                  <input id="command-input" type="text" autocomplete="off" />
+                  <button id="command-button" type="submit"></button>
+                  <button id="command-mic" class="command-mic-button" type="button" aria-label="Start voice input">🎙️</button>
+                </form>
+                <div class="voice-confirm-controls" id="voice-confirm-controls" hidden>
+                  <button id="command-confirm" type="button">Confirm voice command</button>
+                  <button id="command-cancel" type="button">Cancel</button>
+                </div>
+                <div class="voice-playback-controls">
+                  <button id="command-speak" type="button">🔊 Speak status</button>
+                  <button id="command-stop-speech" type="button">Stop speech</button>
+                </div>
+                <p id="command-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="section" id="tools" aria-labelledby="tools-heading">
       <div class="container">
         <div class="section-heading">
           <h2 id="tools-heading"></h2>
@@ -274,6 +337,10 @@ app.innerHTML = `
       </div>
     </section>
 
+
+
+
+
     <section class="section">
       <div class="container">
         <aside class="privacy-banner">
@@ -293,6 +360,7 @@ app.innerHTML = `
       <span id="footer-text"></span>
     </div>
   </footer>
+
 `;
 
 function element<T extends HTMLElement>(id: string): T {
@@ -426,6 +494,11 @@ function render(): void {
   document.documentElement.lang = language;
 
   element("hero-title").textContent = t.tagline;
+  element("settings-toggle-label").textContent = t.navSettings;
+  element("ai-heading").textContent = t.aiHeading;
+  element("ai-description").textContent = t.aiDescription;
+  element("settings-heading").textContent = t.settingsHeading;
+  element("settings-description").textContent = t.settingsDescription;
   element("hero-description").textContent = t.description;
   element<HTMLInputElement>("search-input").placeholder = t.placeholder;
   const commandCopy = getCommandUiCopy(language);
@@ -447,6 +520,12 @@ function render(): void {
   element("language").textContent = t.language;
 
   element("theme").textContent = darkMode ? t.light : t.dark;
+  element("font-size-label").textContent = t.fontSize;
+  const fontSizeControl = element<HTMLSelectElement>("font-size");
+  fontSizeControl.options[0].textContent = t.normal;
+  fontSizeControl.options[1].textContent = t.large;
+  fontSizeControl.options[2].textContent = t.largest;
+  fontSizeControl.value = fontSize;
 
   const labels: Record<Category, string> = {
     all: t.all,
@@ -569,7 +648,54 @@ element("theme").addEventListener("click", () => {
   render();
 });
 
+function applyFontSizeSelection(control: HTMLSelectElement): void {
+  const selected = control.value;
+  fontSize = selected === "large" || selected === "largest" ? selected : "normal";
+  control.value = fontSize;
+  document.documentElement.dataset["fontSize"] = fontSize;
+
+  try {
+    localStorage.setItem(FONT_SIZE_STORAGE_KEY, fontSize);
+  } catch {
+    // Keep the selected size active for this page even when storage is unavailable.
+  }
+}
+
+const fontSizeControl = element<HTMLSelectElement>("font-size");
+// Persist on both native selection events. Some mobile/browser combinations
+// dispatch input before change; handling both keeps the preference durable.
+fontSizeControl.addEventListener("input", () => applyFontSizeSelection(fontSizeControl));
+fontSizeControl.addEventListener("change", () => applyFontSizeSelection(fontSizeControl));
+
 element("year").textContent = String(new Date().getFullYear());
+
+document.documentElement.dataset["fontSize"] = fontSize;
+
+const settingsToggle = element<HTMLButtonElement>("settings-toggle");
+const settingsPanel = element<HTMLElement>("settings-controls");
+
+function setSettingsPanelOpen(open: boolean): void {
+  settingsPanel.hidden = !open;
+  settingsToggle.setAttribute("aria-expanded", String(open));
+}
+
+settingsToggle.addEventListener("click", () => {
+  setSettingsPanelOpen(settingsPanel.hidden);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !settingsPanel.hidden) {
+    setSettingsPanelOpen(false);
+    settingsToggle.focus();
+  }
+});
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Node)) return;
+  if (!settingsPanel.contains(event.target) && !settingsToggle.contains(event.target)) {
+    setSettingsPanelOpen(false);
+  }
+});
 
 render();
 
