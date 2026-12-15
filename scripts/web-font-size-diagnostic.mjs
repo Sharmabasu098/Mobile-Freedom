@@ -102,7 +102,7 @@ try {
         }
       }
     });
-    observer.observe(initialDocumentElement, {
+    observer.observe(document, {
       subtree: true,
       childList: true,
       attributes: true,
@@ -170,6 +170,7 @@ try {
     trace.push({
       kind: "document:observer-installed",
       documentElementNodeId: identify(initialDocumentElement),
+      initialSelect: describeSelect(document.querySelector("#font-size")),
       time: performance.now(),
     });
   }, { storageKey });
