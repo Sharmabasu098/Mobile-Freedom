@@ -6,7 +6,7 @@ const labels = {
   en: ["Home", "Tools", "AI", "Settings"],
   hi: ["होम", "टूल्स", "AI", "सेटिंग्स"],
 };
-const destinations = ["home", "tools", "command-form", "settings-controls"];
+const destinations = ["home", "tools", "ai", "settings"];
 const combinations = [
   { theme: "light", language: "en" },
   { theme: "light", language: "hi" },
@@ -31,7 +31,7 @@ function contrastRatio(foreground, background) {
 }
 
 async function openPage(browser, theme = "light", language = "en") {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   await page.goto(baseURL, { waitUntil: "networkidle" });
   if (language === "hi") await page.locator("#language").click();
   if (theme === "dark") await page.locator("#theme").click();
@@ -239,23 +239,49 @@ try {
       }
     }
 
-    // WEB-A11Y-10: actual click, fragment navigation, and destination visibility.
+    // WEB-A11Y-10: real mobile taps must reach four distinct, visible destinations.
     {
       let page;
       try {
         page = await openPage(browser);
         const navigation = await getNavigation(page);
+        const expectedTargets = ["home", "tools", "ai", "settings"];
         for (let i = 0; i < labels.en.length; i++) {
           const link = navigation.getByRole("link", { name: labels.en[i], exact: true });
-          assert.equal(await link.getAttribute("href"), `#${destinations[i]}`);
-          await link.click();
-          const target = page.locator(`#${destinations[i]}`);
-          await target.waitFor({ state: "attached" });
-          assert.equal(new URL(page.url()).hash, `#${destinations[i]}`);
+          assert.equal(await link.getAttribute("href"), `#${expectedTargets[i]}`);
+          await link.tap();
+          const target = page.locator(`#${expectedTargets[i]}`);
+          await target.waitFor({ state: "visible" });
+          assert.equal(new URL(page.url()).hash, `#${expectedTargets[i]}`);
+          assert.equal(await link.getAttribute("aria-current"), "page", `${labels.en[i]} must become selected after tap`);
+          assert.equal(await navigation.locator('[aria-current="page"]').count(), 1, "exactly one navigation item must be selected");
+          const geometry = await page.evaluate((id) => {
+            const target = document.getElementById(id);
+            const nav = document.querySelector(".primary-bottom-nav");
+            if (!target || !nav) return null;
+            const targetRect = target.getBoundingClientRect();
+            const navRect = nav.getBoundingClientRect();
+            return {
+              targetTop: targetRect.top,
+              targetBottom: targetRect.bottom,
+              navTop: navRect.top,
+              viewportHeight: window.innerHeight,
+              scrollY: window.scrollY,
+              targetVisible: targetRect.bottom > 0 && targetRect.top < navRect.top,
+              targetHeadingVisible: (() => {
+                const heading = target.querySelector("h1,h2,h3") ?? target;
+                const rect = heading.getBoundingClientRect();
+                return rect.top >= 0 && rect.bottom <= navRect.top;
+              })(),
+            };
+          }, expectedTargets[i]);
+          assert.ok(geometry, `${labels.en[i]} destination must exist`);
+          assert.ok(geometry.targetVisible, `${labels.en[i]} destination must be in the visible mobile viewport`);
+          assert.ok(geometry.targetHeadingVisible, `${labels.en[i]} destination heading must not be hidden behind bottom navigation`);
         }
-        record("WEB-A11Y-10 each item opens its mapped website target", "PASS");
+        record("WEB-A11Y-10 mobile taps open four distinct visible destinations without bottom-nav obstruction", "PASS");
       } catch (error) {
-        record("WEB-A11Y-10 each item opens its mapped website target", "FAIL", String(error?.message ?? error));
+        record("WEB-A11Y-10 mobile taps open four distinct visible destinations without bottom-nav obstruction", "FAIL", String(error?.message ?? error));
       } finally {
         if (page) await page.close();
       }
