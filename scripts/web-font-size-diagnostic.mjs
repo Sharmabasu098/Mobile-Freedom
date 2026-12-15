@@ -7,6 +7,10 @@ const browser = await chromium.launch({ headless: true });
 
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on("pageerror", error => console.log("DIAGNOSTIC PAGEERROR:", error.stack ?? String(error)));
+  page.on("console", message => {
+    if (message.type() === "error") console.log("DIAGNOSTIC CONSOLE ERROR:", message.text());
+  });
 
   // Install observers before application scripts. Original DOM/storage behavior is preserved.
   await page.addInitScript(({ storageKey }) => {
@@ -36,6 +40,23 @@ try {
       value: trace,
       configurable: false,
       writable: false,
+    });
+    Object.defineProperty(window, "__fontSizeDiagnosticDescribeSelect", {
+      value: () => describeSelect(document.querySelector("#font-size")),
+      configurable: false,
+      writable: false,
+    });
+    window.addEventListener("error", event => {
+      trace.push({ kind: "window:error", message: event.message, filename: event.filename, line: event.lineno, time: performance.now() });
+    });
+    window.addEventListener("unhandledrejection", event => {
+      trace.push({ kind: "window:unhandledrejection", reason: String(event.reason), time: performance.now() });
+    });
+    document.addEventListener("DOMContentLoaded", () => {
+      trace.push({ kind: "document:DOMContentLoaded", readyState: document.readyState, time: performance.now() });
+    });
+    window.addEventListener("load", () => {
+      trace.push({ kind: "window:load", readyState: document.readyState, time: performance.now() });
     });
 
     const initialDocumentElement = document.documentElement;
@@ -158,18 +179,7 @@ try {
   assert.equal(await control.count(), 1, "Font Size control must exist exactly once");
 
   const afterInitialLoad = await page.evaluate(key => ({
-    select: (() => {
-      const node = document.querySelector("#font-size");
-      return node ? {
-        value: node.value,
-        selectedIndex: node.selectedIndex,
-        options: Array.from(node.options, option => ({
-          value: option.value, selected: option.selected, defaultSelected: option.defaultSelected,
-        })),
-        outerHTML: node.outerHTML,
-        parentId: node.parentElement?.id ?? null,
-      } : null;
-    })(),
+    select: window.__fontSizeDiagnosticDescribeSelect(),
     localStorageValue: localStorage.getItem(key),
     dataFontSize: document.documentElement.getAttribute("data-font-size"),
     trace: window.__fontSizeDiagnosticTrace,
