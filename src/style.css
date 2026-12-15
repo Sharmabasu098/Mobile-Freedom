@@ -1296,3 +1296,204 @@ body {
     font-size: .82rem;
   }
 }
+
+
+/* WEB-A11Y v1.2 — one prominent header Settings control and early AI section. */
+.site-header {
+  z-index: 20;
+}
+
+.header-inner {
+  position: relative;
+}
+
+.header-settings {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 112px;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 0 4px 14px rgba(30, 41, 59, .08);
+  cursor: pointer;
+}
+
+.settings-toggle-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 1.2em;
+  line-height: 1;
+}
+
+.settings-toggle:focus-visible,
+.settings-popover :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  width: min(360px, calc(100vw - 24px));
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, .20);
+}
+
+.settings-popover[hidden] {
+  display: none;
+}
+
+.settings-popover .section-heading {
+  margin-bottom: 16px;
+}
+
+.settings-popover .section-heading h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.settings-popover .section-heading p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: .92rem;
+}
+
+.settings-controls-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.settings-controls-grid .control-button,
+.settings-controls-grid .font-size-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.settings-controls-grid .font-size-control select {
+  max-width: 58%;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+#ai.destination-section {
+  min-height: 0;
+  padding-block: 24px 28px;
+  background: var(--soft);
+}
+
+#ai .section-heading {
+  margin-bottom: 14px;
+}
+
+#ai .section-heading h2 {
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  letter-spacing: -.02em;
+}
+
+#ai .command-wrap,
+#ai .voice-confirm-controls,
+#ai .voice-playback-controls {
+  max-width: 760px;
+}
+
+#ai .command-wrap {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(30, 41, 59, .06);
+}
+
+#ai .command-wrap input {
+  min-height: 46px;
+}
+
+#ai .command-wrap button,
+#ai .voice-confirm-controls button,
+#ai .voice-playback-controls button {
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  .header-inner {
+    gap: 8px;
+  }
+
+  .settings-toggle {
+    min-width: 116px;
+    min-height: 50px;
+    padding: 9px 13px;
+    font-size: 1rem;
+  }
+
+  .settings-popover {
+    right: -2px;
+    width: min(340px, calc(100vw - 20px));
+    padding: 16px;
+  }
+
+  #ai.destination-section {
+    padding-block: 20px 24px;
+  }
+
+  #ai .command-wrap {
+    gap: 9px;
+  }
+}
+
+@media (max-width: 340px) {
+  .header-inner {
+    width: calc(100% - 16px);
+  }
+
+  .brand {
+    font-size: .84rem;
+  }
+
+  .brand-mark {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .settings-toggle {
+    min-width: 104px;
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: .94rem;
+  }
+}
