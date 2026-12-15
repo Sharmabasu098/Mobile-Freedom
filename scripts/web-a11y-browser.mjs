@@ -286,7 +286,6 @@ try {
         if (page) await page.close();
       }
     }
-  }
 
 /*
  * Supplemental mobile positioning regressions from Android Preview review.
