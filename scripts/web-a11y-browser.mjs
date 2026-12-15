@@ -287,11 +287,7 @@ try {
       }
     }
   }
-} finally {
-  if (baselinePage) await baselinePage.close();
-  await browser.close();
 }
-
 
 /*
  * Supplemental mobile positioning regressions from Android Preview review.
@@ -362,6 +358,12 @@ try {
     }
   }
 }
+
+finally {
+  if (baselinePage) await baselinePage.close();
+  await browser.close();
+}
+
 
 const failures = results.filter((item) => item.status === "FAIL");
 const passes = results.filter((item) => item.status === "PASS");
