@@ -22,12 +22,17 @@ function ratio(fg,bg) { const a=luminance(fg), b=luminance(bg); return (Math.max
 async function openPage(browser, theme="light", language="en", width=390) {
   const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true});
   await page.goto(baseURL,{waitUntil:"networkidle"});
+  const openSettings = async () => {
+    if (await page.locator("#settings-toggle").getAttribute("aria-expanded") !== "true") {
+      await page.locator("#settings-toggle").click();
+    }
+  };
   if(language==="hi") {
-    await page.locator("#settings-toggle").click();
+    await openSettings();
     await page.locator("#language").click();
   }
   if(theme==="dark") {
-    await page.locator("#settings-toggle").click();
+    await openSettings();
     await page.locator("#theme").click();
   }
   assert.equal(await page.locator("html").getAttribute("lang"),language);
@@ -108,8 +113,7 @@ try {
   await run("WEB-A11Y-09 AI Assistant is before Tools and retains command/voice controls",async()=>{
     const p=await openPage(browser);
     const order=await p.evaluate(()=>{
-      const ids=["hero","ai","tools"].map(id=>document.getElementById(id)?.compareDocumentPosition(document.getElementById("ai")));
-      const hero=document.getElementById("hero").compareDocumentPosition(document.getElementById("ai"));
+      const hero=document.querySelector(".hero").compareDocumentPosition(document.getElementById("ai"));
       const tools=document.getElementById("ai").compareDocumentPosition(document.getElementById("tools"));
       return {heroBeforeAI:Boolean(hero&Node.DOCUMENT_POSITION_FOLLOWING),aiBeforeTools:Boolean(tools&Node.DOCUMENT_POSITION_FOLLOWING)};
     });
