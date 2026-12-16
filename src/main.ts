@@ -631,7 +631,8 @@ bindHomepageCommandSubmit(
         "image-convert": openImageConverter,
         "image-resize": openImageResizer,
         "pdf-merge": openPdfMerger,
-        "pdf-split": openPdfSplitter,\n        "image-pdf-convert": openImagePdfConverter,
+        "pdf-split": openPdfSplitter,
+        "image-pdf-convert": openImagePdfConverter,
         "qr-generate": openQrGenerator,
         "password-generate": openPasswordGenerator,
         "unit-convert": openUnitConverter,
@@ -1087,7 +1088,12 @@ document.addEventListener("click", (event) => {
   openPdfMerger();
   }
 
-  if (target.closest("[data-open-image-pdf-converter]")) {\n    openImagePdfConverter();\n    return;\n  }\n\n  if (target.closest("[data-open-pdf-splitter]")) {
+  if (target.closest("[data-open-image-pdf-converter]")) {
+    openImagePdfConverter();
+    return;
+  }
+
+  if (target.closest("[data-open-pdf-splitter]")) {
   openPdfSplitter();
   return;
   }
