@@ -135,7 +135,14 @@ describe("Image ↔ PDF Converter — acceptance tests", () => {
       promise: Promise.resolve({ numPages: 3, getPage, cleanup: documentCleanup, destroy: documentDestroy }),
     }));
     const pdfJs = { getDocument };
-    const outputs = await convertPdfToImages(file, { format: "png", pdfJs } as never);
+    const canvas = { width: 0, height: 0, getContext: () => ({}), toBlob: (callback: (blob: Blob | null) => void) => callback(new Blob(["page"], { type: "image/png" })) };
+    vi.stubGlobal("document", { createElement: () => canvas });
+    let outputs;
+    try {
+      outputs = await convertPdfToImages(file, { format: "png", pdfJs });
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(outputs).toHaveLength(3);
     expect(getDocument).toHaveBeenCalledTimes(1);
     expect(getPage).toHaveBeenCalledTimes(3);
@@ -157,8 +164,14 @@ describe("Image ↔ PDF Converter — acceptance tests", () => {
     const getDocument = vi.fn(() => ({
       promise: Promise.resolve({ numPages: 1, getPage: async () => page, destroy: documentDestroy }),
     }));
-    await expect(convertPdfToImages(file, { format: "png", pdfJs: { getDocument } } as never))
-      .rejects.toThrow("render failed");
+    const canvas = { width: 0, height: 0, getContext: () => ({}), toBlob: (callback: (blob: Blob | null) => void) => callback(new Blob(["page"], { type: "image/png" })) };
+    vi.stubGlobal("document", { createElement: () => canvas });
+    try {
+      await expect(convertPdfToImages(file, { format: "png", pdfJs: { getDocument } }))
+        .rejects.toThrow("render failed");
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(getDocument).toHaveBeenCalledTimes(1);
     expect(page.cleanup).toHaveBeenCalledTimes(1);
     expect(documentDestroy).toHaveBeenCalledTimes(1);
