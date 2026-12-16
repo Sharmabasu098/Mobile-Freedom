@@ -430,7 +430,11 @@ function renderTools(): void {
       ? `<button class="tool-status compressor-open" type="button" data-open-pdf-merger>
           ${language === "en" ? "Open tool" : "टूल खोलें"}
         </button>`
-  : tool.en === "Image ↔ PDF Converter"\n     ? `<button class="tool-status compressor-open" type="button" data-open-image-pdf-converter>\n        ${language === "en" ? "Open tool" : "टूल खोलें"}\n       </button>`\n  : tool.en === "QR Code Generator"
+  : tool.en === "Image ↔ PDF Converter"
+     ? `<button class="tool-status compressor-open" type="button" data-open-image-pdf-converter>
+        ${language === "en" ? "Open tool" : "टूल खोलें"}
+       </button>`
+  : tool.en === "QR Code Generator"
      ? `<button
         class="tool-status compressor-open"
         type="button"
