@@ -53,6 +53,7 @@ describe("VF-01.7 actual homepage submit boundary regression", () => {
       "image-resize": () => { calls.push("openImageResizer"); },
       "pdf-merge": () => { calls.push("openPdfMerger"); },
       "pdf-split": () => { calls.push("openPdfSplitter"); },
+      "image-pdf-convert": () => { calls.push("openImagePdfConverter"); },
       "qr-generate": () => { calls.push("openQrGenerator"); },
       "password-generate": () => { calls.push("openPasswordGenerator"); },
       "unit-convert": () => { calls.push("openUnitConverter"); },
