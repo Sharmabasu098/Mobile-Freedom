@@ -1,10 +1,10 @@
 import { handleHomepageCommandSubmission, type HomepageCommandMemory, type HomepageCommandHandler, type IntentToolId } from "./intentIntegration";
 
-export type HomepageToolOpeners = Record<IntentToolId, () => void>;
+export type HomepageToolOpeners = Partial<Record<IntentToolId, () => void>>;
 
 /** Shared production dispatcher: the real homepage and tests use the same tool mapping. */
 export function dispatchHomepageTool(toolId: IntentToolId, openers: HomepageToolOpeners): void {
-  openers[toolId]();
+  openers[toolId]?.();
 }
 
 /** Binds the actual homepage form-submit boundary and keeps its event behavior testable. */
