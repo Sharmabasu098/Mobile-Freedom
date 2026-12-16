@@ -100,14 +100,14 @@ type PdfJsPage = {
   render: (options: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void> };
 };
 type PdfJsDocument = { numPages: number; getPage: (page: number) => Promise<PdfJsPage> };
-type PdfJsModule = { getDocument: (options: { data: Uint8Array }) => { promise: Promise<PdfJsDocument> } };
+type PdfJsModule = { getDocument: (options: { data: Uint8Array }) => { promise: Promise<PdfJsDocument> }; GlobalWorkerOptions?: { workerSrc: string } };
 
 let pdfJsPromise: Promise<PdfJsModule> | undefined;
 async function loadPdfJs(): Promise<PdfJsModule> {
   if (!pdfJsPromise) {
     // The renderer is code-only; PDF bytes are passed locally and never uploaded.
     const moduleUrl = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
-    pdfJsPromise = import(/* @vite-ignore */ moduleUrl) as Promise<PdfJsModule>;
+    pdfJsPromise = import(/* @vite-ignore */ moduleUrl).then((module: PdfJsModule) => {\n      if (module.GlobalWorkerOptions) {\n        module.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";\n      }\n      return module;\n    });
   }
   return pdfJsPromise;
 }
