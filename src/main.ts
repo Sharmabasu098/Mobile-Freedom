@@ -18,6 +18,7 @@ import {
 } from "./tools/image/imageEngine";
 import { mergePdfFiles } from "./tools/pdf/pdfMerger";
 import { splitPdfFile } from "./tools/pdf/pdfSplitter";
+import { convertImagesToPdf, convertPdfToImages } from "./tools/pdf/imagePdfConverter";
 import QRCode from "qrcode";
 
 import {
@@ -183,6 +184,15 @@ const tools = [
     descriptionEn: "Split PDF documents.",
     descriptionHi: "PDF दस्तावेज़ बाँटें।",
     keywords: "pdf split pages",
+  },
+  {
+    icon: "🔄",
+    category: "document",
+    en: "Image ↔ PDF Converter",
+    hi: "इमेज ↔ PDF कन्वर्टर",
+    descriptionEn: "Convert images to PDF and PDF pages to images.",
+    descriptionHi: "इमेज से PDF और PDF पेज से इमेज बनाएँ।",
+    keywords: "image pdf jpg png webp screenshot convert",
   },
   {
     icon: "▦",
@@ -420,7 +430,7 @@ function renderTools(): void {
       ? `<button class="tool-status compressor-open" type="button" data-open-pdf-merger>
           ${language === "en" ? "Open tool" : "टूल खोलें"}
         </button>`
-  : tool.en === "QR Code Generator"
+  : tool.en === "Image ↔ PDF Converter"\n     ? `<button class="tool-status compressor-open" type="button" data-open-image-pdf-converter>\n        ${language === "en" ? "Open tool" : "टूल खोलें"}\n       </button>`\n  : tool.en === "QR Code Generator"
      ? `<button
         class="tool-status compressor-open"
         type="button"
@@ -617,7 +627,7 @@ bindHomepageCommandSubmit(
         "image-convert": openImageConverter,
         "image-resize": openImageResizer,
         "pdf-merge": openPdfMerger,
-        "pdf-split": openPdfSplitter,
+        "pdf-split": openPdfSplitter,\n        "image-pdf-convert": openImagePdfConverter,
         "qr-generate": openQrGenerator,
         "password-generate": openPasswordGenerator,
         "unit-convert": openUnitConverter,
