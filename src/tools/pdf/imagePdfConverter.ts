@@ -38,7 +38,7 @@ async function imageBytes(file: File): Promise<{ bytes: Uint8Array; kind: "jpg" 
 
   // WebP is decoded by the browser and re-encoded as PNG for PDF compatibility.
   const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
+  const canvas = globalThis.document.createElement("canvas");
   try {
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
@@ -114,8 +114,8 @@ async function loadPdfJs(): Promise<PdfJsModule> {
 
 async function renderPdfPage(file: File, pageNumber: number, format: PdfImageOutputFormat, scale: number): Promise<Blob> {
   const pdfjs = await loadPdfJs();
-  const document = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const page = await document.getPage(pageNumber);
+  const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const page = await pdfDocument.getPage(pageNumber);
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
