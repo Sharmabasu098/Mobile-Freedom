@@ -107,7 +107,12 @@ async function loadPdfJs(): Promise<PdfJsModule> {
   if (!pdfJsPromise) {
     // The renderer is code-only; PDF bytes are passed locally and never uploaded.
     const moduleUrl = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
-    pdfJsPromise = import(/* @vite-ignore */ moduleUrl).then((module: PdfJsModule) => {\n      if (module.GlobalWorkerOptions) {\n        module.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";\n      }\n      return module;\n    });
+    pdfJsPromise = import(/* @vite-ignore */ moduleUrl).then((module: PdfJsModule) => {
+      if (module.GlobalWorkerOptions) {
+        module.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+      }
+      return module;
+    });
   }
   return pdfJsPromise;
 }
