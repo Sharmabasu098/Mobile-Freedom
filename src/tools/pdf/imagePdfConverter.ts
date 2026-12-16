@@ -100,8 +100,14 @@ export async function convertImagesToPdf(
 type PdfJsPage = {
   getViewport: (options: { scale: number }) => { width: number; height: number };
   render: (options: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void> };
+  cleanup: () => void;
 };
-type PdfJsDocument = { numPages: number; getPage: (page: number) => Promise<PdfJsPage> };
+type PdfJsDocument = {
+  numPages: number;
+  getPage: (page: number) => Promise<PdfJsPage>;
+  cleanup?: () => void | Promise<void>;
+  destroy: () => void | Promise<void>;
+};
 type PdfJsModule = { getDocument: (options: { data: Uint8Array }) => { promise: Promise<PdfJsDocument> }; GlobalWorkerOptions?: { workerSrc: string } };
 
 let pdfJsPromise: Promise<PdfJsModule> | undefined;
@@ -119,26 +125,31 @@ async function loadPdfJs(): Promise<PdfJsModule> {
   return pdfJsPromise;
 }
 
-async function renderPdfPage(file: File, pageNumber: number, format: PdfImageOutputFormat, scale: number, injectedPdfJs?: PdfJsModule): Promise<Blob> {
-  const pdfjs = injectedPdfJs ?? await loadPdfJs();
-  const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+async function renderPdfPage(pdfDocument: PdfJsDocument, pageNumber: number, format: PdfImageOutputFormat, scale: number): Promise<Blob> {
   const page = await pdfDocument.getPage(pageNumber);
-  const viewport = page.getViewport({ scale });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
+  let canvas: HTMLCanvasElement | undefined;
   try {
+    const viewport = page.getViewport({ scale });
+    canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d");
     if (!context) throw new Error("This browser cannot render PDF pages.");
     await page.render({ canvas, canvasContext: context, viewport }).promise;
-    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+    return await new Promise<Blob>((resolve, reject) => canvas!.toBlob(
       blob => blob ? resolve(blob) : reject(new Error(`Could not export PDF page ${pageNumber}.`)),
       format === "jpg" ? "image/jpeg" : "image/png",
       format === "jpg" ? 0.9 : undefined,
     ));
   } finally {
-    canvas.width = 0;
-    canvas.height = 0;
+    try {
+      page.cleanup();
+    } finally {
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
   }
 }
 
@@ -155,21 +166,39 @@ export async function convertPdfToImages(
   if (!Number.isFinite(scale) || scale < 0.5 || scale > MAX_RENDER_SCALE) {
     throw new Error("Image resolution scale must be between 0.5 and 3.");
   }
-  const baseName = file.name.replace(/\.pdf$/i, "") || "document";
-  const pdfjs = options.renderPage ? undefined : options.pdfJs ?? await loadPdfJs();
-  const doc = pdfjs ? await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise : undefined;
-  const render = options.renderPage ?? ((source, pageNumber, format, renderScale) =>
-    renderPdfPage(source, pageNumber, format, renderScale, pdfjs));
-  const pageCount = doc?.numPages ?? (await PDFDocument.load(await file.arrayBuffer())).getPageCount();
-  if (pageCount > 200) throw new Error("For device memory safety, convert PDFs with up to 200 pages at a time.");
-  const outputs: PdfPageImage[] = [];
-  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-    const blob = await render(file, pageNumber, options.format, scale);
-    outputs.push({
-      blob,
-      pageNumber,
-      fileName: `${baseName}-page-${pageNumber}.${options.format}`,
-    });
+  const baseName = file.name.replace(/\\.pdf$/i, "") || "document";
+  if (options.renderPage) {
+    const pageCount = (await PDFDocument.load(await file.arrayBuffer())).getPageCount();
+    if (pageCount > 200) throw new Error("For device memory safety, convert PDFs with up to 200 pages at a time.");
+    const outputs: PdfPageImage[] = [];
+    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+      const blob = await options.renderPage(file, pageNumber, options.format, scale);
+      outputs.push({ blob, pageNumber, fileName: `${baseName}-page-${pageNumber}.${options.format}` });
+    }
+    return outputs;
   }
-  return outputs;
+
+  const pdfjs = options.pdfJs ?? await loadPdfJs();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  try {
+    if (doc.numPages > 200) {
+      throw new Error("For device memory safety, convert PDFs with up to 200 pages at a time.");
+    }
+    const outputs: PdfPageImage[] = [];
+    for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
+      const blob = await renderPdfPage(doc, pageNumber, options.format, scale);
+      outputs.push({
+        blob,
+        pageNumber,
+        fileName: `${baseName}-page-${pageNumber}.${options.format}`,
+      });
+    }
+    return outputs;
+  } finally {
+    try {
+      await doc.cleanup?.();
+    } finally {
+      await doc.destroy();
+    }
+  }
 }
