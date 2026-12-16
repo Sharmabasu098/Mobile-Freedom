@@ -18,12 +18,16 @@ describe("Image ↔ PDF Converter — acceptance tests", () => {
   });
 
   it("accepts WebP and screenshot-selected image files through their actual MIME type", async () => {
-    const webpBytes = new Uint8Array([82, 73, 70, 70, 4, 0, 0, 0, 87, 69, 66, 80]);
     const screenshot = new File([PNG_1PX], "Screenshot_2026-12-16.png", { type: "image/png" });
-    const webp = new File([webpBytes], "photo.webp", { type: "image/webp" });
-    const bytes = await convertImagesToPdf([screenshot, webp]);
-    const pdf = await PDFDocument.load(bytes);
-    expect(pdf.getPageCount()).toBe(2);
+    const webp = new File([new Uint8Array([1, 2, 3])], "photo.webp", { type: "image/webp" });
+    const canvas = { width: 0, height: 0, getContext: () => ({ drawImage: vi.fn() }), toBlob: (callback: (blob: Blob | null) => void) => callback(new Blob([PNG_1PX], { type: "image/png" })) };
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 1, height: 1, close: vi.fn() }));
+    vi.stubGlobal("document", { createElement: () => canvas });
+    try {
+      const bytes = await convertImagesToPdf([screenshot, webp]);
+      const pdf = await PDFDocument.load(bytes);
+      expect(pdf.getPageCount()).toBe(2);
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it("rejects an empty selection and unsupported files", async () => {
