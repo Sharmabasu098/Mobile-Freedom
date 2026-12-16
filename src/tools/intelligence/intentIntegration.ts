@@ -3,7 +3,7 @@ import { understandIntent, understandIntentWithContext, type IntelligenceIntent 
 
 export type IntentToolId =
   | "image-compress" | "image-convert" | "image-resize"
-  | "pdf-merge" | "pdf-split" | "qr-generate" | "password-generate"
+  | "pdf-merge" | "pdf-split" | "image-pdf-convert" | "qr-generate" | "password-generate"
   | "unit-convert" | "text-utilities" | "file-analysis";
 
 export type IntentRoute =
@@ -13,7 +13,7 @@ export type IntentRoute =
 const intentToTool: Partial<Record<IntelligenceIntent, IntentToolId>> = {
   "image-compress": "image-compress", "image-convert": "image-convert",
   "image-resize": "image-resize", "pdf-merge": "pdf-merge",
-  "pdf-split": "pdf-split", "qr-generate": "qr-generate",
+  "pdf-split": "pdf-split", "image-pdf-convert": "image-pdf-convert", "qr-generate": "qr-generate",
   "password-generate": "password-generate", "unit-convert": "unit-convert",
   "text-utilities": "text-utilities", "file-analysis": "file-analysis",
 };
