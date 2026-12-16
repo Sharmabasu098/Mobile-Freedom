@@ -59,4 +59,61 @@ describe("Image ↔ PDF Converter — acceptance tests", () => {
     const file = new File([await validPdf.save()], "one-page.pdf", { type: "application/pdf" });
     await expect(convertPdfToImages(file, { format: "gif" as "png", renderPage: vi.fn() })).rejects.toThrow(/format/i);
   });
+  it("rejects zero-byte image files with a clear validation error", async () => {
+    const empty = new File([], "empty.png", { type: "image/png" });
+    await expect(convertImagesToPdf([empty])).rejects.toThrow(/empty|unsupported/i);
+  });
+
+  it("accepts exactly 100 images and creates 100 PDF pages", async () => {
+    const files = Array.from({ length: 100 }, (_, index) =>
+      new File([PNG_1PX], `image-${index + 1}.png`, { type: "image/png" })
+    );
+    const bytes = await convertImagesToPdf(files);
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getPageCount()).toBe(100);
+  });
+
+  it("rejects 101 images before processing image contents", async () => {
+    const files = Array.from({ length: 101 }, (_, index) =>
+      new File([PNG_1PX], `image-${index + 1}.png`, { type: "image/png" })
+    );
+    await expect(convertImagesToPdf(files)).rejects.toThrow(/no more than 100/i);
+  });
+
+  it("rejects an empty PDF file", async () => {
+    const empty = new File([], "empty.pdf", { type: "application/pdf" });
+    await expect(convertPdfToImages(empty, { format: "png" })).rejects.toThrow(/non-empty/i);
+  });
+
+  it("rejects a PDF larger than 100 MiB before parsing it", async () => {
+    const oversized = new File(["small"], "oversized.pdf", { type: "application/pdf" });
+    Object.defineProperty(oversized, "size", { value: 100 * 1024 * 1024 + 1 });
+    await expect(convertPdfToImages(oversized, { format: "png" })).rejects.toThrow(/100 MiB/i);
+  });
+
+  it("rejects a valid PDF with more than 200 pages before rendering", async () => {
+    const source = await PDFDocument.create();
+    for (let index = 0; index < 201; index += 1) source.addPage([10, 10]);
+    const file = new File([await source.save()], "many-pages.pdf", { type: "application/pdf" });
+    const renderPage = vi.fn(async () => new Blob(["page"], { type: "image/png" }));
+    await expect(convertPdfToImages(file, { format: "png", renderPage })).rejects.toThrow(/up to 200 pages/i);
+    expect(renderPage).not.toHaveBeenCalled();
+  });
+
+  it.each([0.49, 3.01, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid PDF render scale %s",
+    async scale => {
+      const source = await PDFDocument.create();
+      source.addPage([10, 10]);
+      const file = new File([await source.save()], "scale.pdf", { type: "application/pdf" });
+      await expect(convertPdfToImages(file, { format: "png", scale, renderPage: vi.fn() }))
+        .rejects.toThrow(/scale/i);
+    },
+  );
+
+  it("rejects a non-PDF file even when its name ends in .pdf", async () => {
+    const fake = new File(["not a PDF"], "fake.pdf", { type: "text/plain" });
+    await expect(convertPdfToImages(fake, { format: "png", renderPage: vi.fn() })).rejects.toThrow();
+  });
+
 });
