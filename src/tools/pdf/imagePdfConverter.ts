@@ -12,6 +12,8 @@ export type PdfRenderOptions = {
   format: PdfImageOutputFormat;
   scale?: number;
   renderPage?: (file: File, pageNumber: number, format: PdfImageOutputFormat, scale: number) => Promise<Blob>;
+  /** Test seam for deterministic PDF.js lifecycle coverage; production callers omit this. */
+  pdfJs?: PdfJsModule;
 };
 
 const SUPPORTED_IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -117,8 +119,8 @@ async function loadPdfJs(): Promise<PdfJsModule> {
   return pdfJsPromise;
 }
 
-async function renderPdfPage(file: File, pageNumber: number, format: PdfImageOutputFormat, scale: number): Promise<Blob> {
-  const pdfjs = await loadPdfJs();
+async function renderPdfPage(file: File, pageNumber: number, format: PdfImageOutputFormat, scale: number, injectedPdfJs?: PdfJsModule): Promise<Blob> {
+  const pdfjs = injectedPdfJs ?? await loadPdfJs();
   const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   const page = await pdfDocument.getPage(pageNumber);
   const viewport = page.getViewport({ scale });
@@ -153,10 +155,11 @@ export async function convertPdfToImages(
   if (!Number.isFinite(scale) || scale < 0.5 || scale > MAX_RENDER_SCALE) {
     throw new Error("Image resolution scale must be between 0.5 and 3.");
   }
-  const render = options.renderPage ?? renderPdfPage;
   const baseName = file.name.replace(/\.pdf$/i, "") || "document";
-  const pdfjs = options.renderPage ? undefined : await loadPdfJs();
+  const pdfjs = options.renderPage ? undefined : options.pdfJs ?? await loadPdfJs();
   const doc = pdfjs ? await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise : undefined;
+  const render = options.renderPage ?? ((source, pageNumber, format, renderScale) =>
+    renderPdfPage(source, pageNumber, format, renderScale, pdfjs));
   const pageCount = doc?.numPages ?? (await PDFDocument.load(await file.arrayBuffer())).getPageCount();
   if (pageCount > 200) throw new Error("For device memory safety, convert PDFs with up to 200 pages at a time.");
   const outputs: PdfPageImage[] = [];
