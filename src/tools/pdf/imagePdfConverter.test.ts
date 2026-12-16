@@ -116,4 +116,52 @@ describe("Image ↔ PDF Converter — acceptance tests", () => {
     await expect(convertPdfToImages(fake, { format: "png", renderPage: vi.fn() })).rejects.toThrow();
   });
 
+  it("loads one PDF.js document for all pages and cleans page/document resources", async () => {
+    const source = await PDFDocument.create();
+    source.addPage([10, 10]);
+    source.addPage([20, 20]);
+    source.addPage([30, 30]);
+    const file = new File([await source.save()], "lifecycle.pdf", { type: "application/pdf" });
+    const pageCleanup = vi.fn();
+    const page = {
+      getViewport: ({ scale }: { scale: number }) => ({ width: 10 * scale, height: 10 * scale }),
+      render: () => ({ promise: Promise.resolve() }),
+      cleanup: pageCleanup,
+    };
+    const documentCleanup = vi.fn(async () => undefined);
+    const documentDestroy = vi.fn(async () => undefined);
+    const getPage = vi.fn(async () => page);
+    const getDocument = vi.fn(() => ({
+      promise: Promise.resolve({ numPages: 3, getPage, cleanup: documentCleanup, destroy: documentDestroy }),
+    }));
+    const pdfJs = { getDocument };
+    const outputs = await convertPdfToImages(file, { format: "png", pdfJs } as never);
+    expect(outputs).toHaveLength(3);
+    expect(getDocument).toHaveBeenCalledTimes(1);
+    expect(getPage).toHaveBeenCalledTimes(3);
+    expect(pageCleanup).toHaveBeenCalledTimes(3);
+    expect(documentCleanup).toHaveBeenCalledTimes(1);
+    expect(documentDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("destroys the loaded PDF.js document when page rendering fails", async () => {
+    const source = await PDFDocument.create();
+    source.addPage([10, 10]);
+    const file = new File([await source.save()], "render-failure.pdf", { type: "application/pdf" });
+    const documentDestroy = vi.fn(async () => undefined);
+    const page = {
+      getViewport: () => ({ width: 10, height: 10 }),
+      render: () => ({ promise: Promise.reject(new Error("render failed")) }),
+      cleanup: vi.fn(),
+    };
+    const getDocument = vi.fn(() => ({
+      promise: Promise.resolve({ numPages: 1, getPage: async () => page, destroy: documentDestroy }),
+    }));
+    await expect(convertPdfToImages(file, { format: "png", pdfJs: { getDocument } } as never))
+      .rejects.toThrow("render failed");
+    expect(getDocument).toHaveBeenCalledTimes(1);
+    expect(page.cleanup).toHaveBeenCalledTimes(1);
+    expect(documentDestroy).toHaveBeenCalledTimes(1);
+  });
+
 });
