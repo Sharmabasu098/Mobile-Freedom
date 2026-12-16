@@ -166,7 +166,7 @@ export async function convertPdfToImages(
   if (!Number.isFinite(scale) || scale < 0.5 || scale > MAX_RENDER_SCALE) {
     throw new Error("Image resolution scale must be between 0.5 and 3.");
   }
-  const baseName = file.name.replace(/\\.pdf$/i, "") || "document";
+  const baseName = file.name.replace(/\.pdf$/i, "") || "document";
   if (options.renderPage) {
     const pageCount = (await PDFDocument.load(await file.arrayBuffer())).getPageCount();
     if (pageCount > 200) throw new Error("For device memory safety, convert PDFs with up to 200 pages at a time.");
