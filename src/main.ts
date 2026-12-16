@@ -4477,16 +4477,23 @@ function openImagePdfConverter(): void {
     const file = element<HTMLInputElement>("pdf-image-file").files?.[0];
     const status = element("pdf-image-status");
     const output = element("pdf-image-download");
-    output.innerHTML = ""; releaseImagePdfUrls();
+    output.replaceChildren(); releaseImagePdfUrls();
     try {
       if (!file) throw new Error(language === "en" ? "Choose a PDF first." : "पहले PDF चुनें।");
       status.textContent = language === "en" ? "Rendering pages locally…" : "पेज डिवाइस पर तैयार हो रहे हैं…";
       const format = element<HTMLSelectElement>("pdf-image-format").value as "png" | "jpg";
       const results = await convertPdfToImages(file, { format, scale: Number(element<HTMLSelectElement>("pdf-image-scale").value) });
-      output.innerHTML = results.map((item, index) => {
-        const url = URL.createObjectURL(item.blob); imagePdfUrls.push(url);
-        return `<p><a href="${url}" download="${item.fileName}">${language === "en" ? "Download page" : "पेज डाउनलोड करें"} ${index + 1} (${format.toUpperCase()})</a></p>`;
-      }).join("");
+      results.forEach((item, index) => {
+        const url = URL.createObjectURL(item.blob);
+        imagePdfUrls.push(url);
+        const paragraph = document.createElement("p");
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = item.fileName;
+        link.textContent = `${language === "en" ? "Download page" : "पेज डाउनलोड करें"} ${index + 1} (${format.toUpperCase()})`;
+        paragraph.append(link);
+        output.append(paragraph);
+      });
       status.textContent = language === "en" ? `${results.length} page(s) converted.` : `${results.length} पेज इमेज में बदल गए।`;
     } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); }
   });
