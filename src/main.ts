@@ -1083,7 +1083,7 @@ document.addEventListener("click", (event) => {
   openPdfMerger();
   }
 
-  if (target.closest("[data-open-pdf-splitter]")) {
+  if (target.closest("[data-open-image-pdf-converter]")) {\n    openImagePdfConverter();\n    return;\n  }\n\n  if (target.closest("[data-open-pdf-splitter]")) {
   openPdfSplitter();
   return;
   }
@@ -4389,4 +4389,99 @@ function openFileAnalysis(): void {
     behavior: "auto",
     block: "start",
   });
+}
+
+
+// M5.8 — Image ↔ PDF Converter (browser-local)
+let imagePdfUrls: string[] = [];
+
+function releaseImagePdfUrls(): void {
+  imagePdfUrls.forEach(url => URL.revokeObjectURL(url));
+  imagePdfUrls = [];
+}
+
+function openImagePdfConverter(): void {
+  const home = element<HTMLElement>("home");
+  document.getElementById("image-pdf-converter-screen")?.remove();
+  releaseImagePdfUrls();
+  const screen = document.createElement("section");
+  screen.id = "image-pdf-converter-screen";
+  screen.className = "section";
+  screen.innerHTML = `
+    <div class="container"><div class="tool-card">
+      <h2>${language === "en" ? "Image ↔ PDF Converter" : "इमेज ↔ PDF कन्वर्टर"}</h2>
+      <p>${language === "en" ? "Convert images to one PDF, or export every PDF page as an image. Files stay on this device." : "कई इमेज को एक PDF में बदलें या PDF के हर पेज को अलग इमेज बनाएँ। फाइलें इसी डिवाइस पर रहेंगी।"}</p>
+      <button class="control-button" id="image-pdf-back" type="button">${language === "en" ? "← Back" : "← वापस जाएँ"}</button>
+      <div style="margin-top:20px">
+        <h3>${language === "en" ? "Images → PDF" : "इमेज → PDF"}</h3>
+        <label for="image-pdf-files">${language === "en" ? "Choose JPG, PNG, WebP or screenshots" : "JPG, PNG, WebP या स्क्रीनशॉट चुनें"}</label>
+        <input id="image-pdf-files" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple style="display:block;width:100%;margin-top:10px" />
+        <p id="image-pdf-selection" role="status"></p>
+        <label for="image-pdf-page-size">${language === "en" ? "PDF page size" : "PDF पेज आकार"}</label>
+        <select id="image-pdf-page-size"><option value="a4">A4</option><option value="image">${language === "en" ? "Fit image size" : "इमेज के अनुसार"}</option></select>
+        <label for="image-pdf-orientation">${language === "en" ? "Orientation" : "दिशा"}</label>
+        <select id="image-pdf-orientation"><option value="auto">${language === "en" ? "Auto" : "ऑटो"}</option><option value="portrait">${language === "en" ? "Portrait" : "पोर्ट्रेट"}</option><option value="landscape">${language === "en" ? "Landscape" : "लैंडस्केप"}</option></select>
+        <button class="control-button" id="image-pdf-create" type="button" style="margin-top:12px;background:var(--accent);color:white">${language === "en" ? "Create PDF" : "PDF बनाएँ"}</button>
+        <p id="image-pdf-status" role="status"></p><div id="image-pdf-download"></div>
+      </div>
+      <hr style="margin:24px 0;border-color:var(--border)" />
+      <div>
+        <h3>${language === "en" ? "PDF → Images" : "PDF → इमेज"}</h3>
+        <label for="pdf-image-file">${language === "en" ? "Choose a PDF" : "PDF चुनें"}</label>
+        <input id="pdf-image-file" type="file" accept="application/pdf,.pdf" style="display:block;width:100%;margin-top:10px" />
+        <label for="pdf-image-format">${language === "en" ? "Image format" : "इमेज फॉर्मेट"}</label>
+        <select id="pdf-image-format"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+        <label for="pdf-image-scale">${language === "en" ? "Resolution" : "रिज़ॉल्यूशन"}</label>
+        <select id="pdf-image-scale"><option value="1">Standard</option><option value="1.5" selected>High</option><option value="2.5">Very high</option></select>
+        <button class="control-button" id="pdf-image-create" type="button" style="margin-top:12px;background:var(--accent);color:white">${language === "en" ? "Convert PDF pages" : "PDF पेज बदलें"}</button>
+        <p id="pdf-image-status" role="status"></p><div id="pdf-image-download"></div>
+      </div>
+    </div></div>`;
+  home.hidden = true;
+  home.after(screen);
+  const imageInput = element<HTMLInputElement>("image-pdf-files");
+  imageInput.addEventListener("change", () => {
+    element("image-pdf-selection").textContent = language === "en" ? `${imageInput.files?.length ?? 0} image(s) selected` : `${imageInput.files?.length ?? 0} इमेज चुनी गईं`;
+  });
+  element<HTMLButtonElement>("image-pdf-create").addEventListener("click", async () => {
+    const files = Array.from(imageInput.files ?? []);
+    const status = element("image-pdf-status");
+    const output = element("image-pdf-download");
+    output.innerHTML = ""; releaseImagePdfUrls();
+    try {
+      status.textContent = language === "en" ? "Creating PDF locally…" : "डिवाइस पर PDF बन रही है…";
+      const bytes = await convertImagesToPdf(files, {
+        pageSize: element<HTMLSelectElement>("image-pdf-page-size").value as "a4" | "image",
+        orientation: element<HTMLSelectElement>("image-pdf-orientation").value as "auto" | "portrait" | "landscape",
+      });
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      imagePdfUrls.push(url);
+      output.innerHTML = `<a class="control-button" href="${url}" download="images.pdf">${language === "en" ? "Download PDF" : "PDF डाउनलोड करें"}</a>`;
+      status.textContent = language === "en" ? "PDF created successfully." : "PDF सफलतापूर्वक बन गई।";
+    } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); }
+  });
+  element<HTMLInputElement>("pdf-image-file").addEventListener("change", () => {
+    element("pdf-image-status").textContent = "";
+  });
+  element<HTMLButtonElement>("pdf-image-create").addEventListener("click", async () => {
+    const file = element<HTMLInputElement>("pdf-image-file").files?.[0];
+    const status = element("pdf-image-status");
+    const output = element("pdf-image-download");
+    output.innerHTML = ""; releaseImagePdfUrls();
+    try {
+      if (!file) throw new Error(language === "en" ? "Choose a PDF first." : "पहले PDF चुनें।");
+      status.textContent = language === "en" ? "Rendering pages locally…" : "पेज डिवाइस पर तैयार हो रहे हैं…";
+      const format = element<HTMLSelectElement>("pdf-image-format").value as "png" | "jpg";
+      const results = await convertPdfToImages(file, { format, scale: Number(element<HTMLSelectElement>("pdf-image-scale").value) });
+      output.innerHTML = results.map((item, index) => {
+        const url = URL.createObjectURL(item.blob); imagePdfUrls.push(url);
+        return `<p><a href="${url}" download="${item.fileName}">${language === "en" ? "Download page" : "पेज डाउनलोड करें"} ${index + 1} (${format.toUpperCase()})</a></p>`;
+      }).join("");
+      status.textContent = language === "en" ? `${results.length} page(s) converted.` : `${results.length} पेज इमेज में बदल गए।`;
+    } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); }
+  });
+  element<HTMLButtonElement>("image-pdf-back").addEventListener("click", () => {
+    releaseImagePdfUrls(); screen.remove(); home.hidden = false; home.scrollIntoView({ behavior: "auto", block: "start" });
+  });
+  screen.scrollIntoView({ behavior: "auto", block: "start" });
 }
