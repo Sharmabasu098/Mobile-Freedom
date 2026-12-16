@@ -194,7 +194,7 @@ try {
       const r=node.getBoundingClientRect();
       return {width:r.width,scroll:node.scrollWidth,client:node.clientWidth};
     }));
-    assert.ok(cards.length===10,"all ten tool cards must remain rendered");
+    assert.equal(cards.length,11,"all eleven tool cards, including Image ↔ PDF Converter, must remain rendered");
     assert.ok(cards.every(card=>card.width>0&&card.scroll<=card.client+1),"a tool card is clipped");
     return p;
   });
