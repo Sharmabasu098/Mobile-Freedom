@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mobile-freedom-rp02.pages.dev/sitemap.xml
