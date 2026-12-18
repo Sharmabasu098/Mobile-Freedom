@@ -1,0 +1,99 @@
+name: M13 Accessibility Test-First
+
+on:
+  push:
+    branches:
+      - m13-a11y-test-first
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-instrumentation:
+    name: M13 Android Accessibility Instrumentation
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify macOS hardware virtualization
+        run: |
+          echo "Runner architecture: $(uname -m)"
+          sysctl -n kern.hv_support
+
+      - name: Run Android instrumentation tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: cd android && chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Print instrumentation test reports
+        if: always()
+        run: |
+          echo "=== Instrumentation XML reports ==="
+          if [ -d android/app/build/outputs/androidTest-results ]; then
+            find android/app/build/outputs/androidTest-results -type f -name '*.xml' -print -exec cat {} \;
+          else
+            echo "No instrumentation XML output directory found."
+          fi
+          echo "=== HTML report files ==="
+          find android/app/build/reports/androidTests -type f -maxdepth 5 -print 2>/dev/null || true
+
+      - name: Upload instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-instrumentation-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+          if-no-files-found: warn
+
+  large-font-diagnostic:
+    name: M13 Isolated Large-Font Diagnostic
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only the large-font instrumentation test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          working-directory: android
+          script: chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0202_largeFont_navigationItemsGrowToFitContent
+
+      - name: Upload isolated large-font diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-large-font-isolated-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+            android/m13-large-font-diagnostics/
+          if-no-files-found: warn
