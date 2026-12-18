@@ -13,14 +13,22 @@ describe("homepage SEO metadata", () => {
     expect(headEnd, "document head must have a closing tag").toBeGreaterThan(headStart);
 
     const headHtml = indexHtml.slice(headStart, headEnd);
-    const metaStart = headHtml.indexOf("<meta");
-    expect(metaStart, "document head must contain a meta tag").toBeGreaterThanOrEqual(0);
+    const metaTags = headHtml.split("<meta").slice(1);
 
-    const metaEnd = headHtml.indexOf(">", metaStart);
-    expect(metaEnd, "verification meta tag must be closed").toBeGreaterThan(metaStart);
+    const verificationMeta = metaTags.find((tag) => {
+      const tagEnd = tag.indexOf(">");
+      if (tagEnd < 0) return false;
 
-    const metaTag = headHtml.slice(metaStart, metaEnd + 1);
-    expect(metaTag).toContain('name="google-site-verification"');
-    expect(metaTag).toContain('content="Lae4iLwLLdjKouc4lvr82H9uTerikahQPpOrc2Kp4o0"');
+      const metaTag = tag.slice(0, tagEnd + 1);
+      return (
+        metaTag.includes('name="google-site-verification"') &&
+        metaTag.includes('content="Lae4iLwLLdjKouc4lvr82H9uTerikahQPpOrc2Kp4o0"')
+      );
+    });
+
+    expect(
+      verificationMeta,
+      "Google verification meta tag with the exact name and content must exist inside document head",
+    ).toBeDefined();
   });
 });
