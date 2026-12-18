@@ -18,11 +18,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
 
@@ -34,6 +32,9 @@ jobs:
 
       - name: Run production build
         run: npm run build
+
+      - name: Verify SEO build output
+        run: node scripts/verifySeoBuildOutput.mjs
 
       - name: Verify build artifact
         run: test -s dist/index.html
