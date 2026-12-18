@@ -1,6 +1,6 @@
 export type IntelligenceIntent =
   | "image-compress" | "image-convert" | "image-resize"
-  | "pdf-merge" | "pdf-split" | "qr-generate" | "password-generate"
+  | "pdf-merge" | "pdf-split" | "image-pdf-convert" | "qr-generate" | "password-generate"
   | "unit-convert" | "text-utilities" | "file-analysis"
   | "general-help" | "unknown";
 
@@ -21,6 +21,7 @@ const intentRules: IntentRule[] = [
   { intent: "image-convert", tool: "Image Converter", terms: ["convert image", "image format", "jpg to png", "png to jpg", "फोटो format", "इमेज convert", "फोटो का format बदल"] },
   { intent: "image-resize", tool: "Image Resizer", terms: ["resize image", "resize photo", "resize this photo", "image ko resize", "image ko resize kar", "image resize kar do", "image resize karo", "photo ko resize", "photo resize kar do", "image dimensions", "photo resize", "फोटो resize", "फोटो का आकार बदल", "इमेज resize", "फोटो का size बदल", "image ko chhota", "image ko chota", "photo ko chhota", "photo ko chota", "इस फोटो को छोटा करना है", "इमेज रीसाइजर", "मुझे इमेज रीसाइजर चाहिए", "इमेज रीसाइजर खोलो", "इमेज रिसाइजर", "मुझे इमेज रिसाइजर चाहिए", "इमेज रिसाइजर खोलो", "इमेज रिसाइज़र", "इमेज रिसाइज़र खोलो", "इमेज रिजाइजर खोलो", "इमेज रिजाइज़र खोलो", "मुझे इमेज रिजाइजर चाहिए", "image resizer kholo", "image resizer khol do", "image resizer खोलो", "image resizer खोल दो"] },
   { intent: "pdf-merge", tool: "PDF Merger", terms: ["merge pdf", "combine pdf", "join pdf", "pdf merge", "pdf merge कर", "pdf merge kar", "pdf ek saath", "pdf ek sath", "pdf एक साथ", "pdf जोड़", "pdf जोड़", "pdf मिलाकर", "pdf मिला दो", "पीडीएफ मिला दो", "दो pdf मिला दो", "दो पीडीएफ मिला दो", "दो pdf जोड़", "दो pdf मिला", "दो pdf files जोड़", "दो pdf file जोड़", "do pdf combine", "do pdf files jod"] },
+  { intent: "image-pdf-convert", tool: "Image ↔ PDF Converter", terms: ["image to pdf", "images to pdf", "jpg to pdf", "png to pdf", "webp to pdf", "pdf to image", "pdf to jpg", "pdf to png", "screenshot to pdf", "इमेज से पीडीएफ", "फोटो से पीडीएफ", "फोटो को पीडीएफ में बदल", "इमेज को पीडीएफ में बदल", "पीडीएफ को इमेज में बदल", "पीडीएफ से फोटो", "स्क्रीनशॉट से पीडीएफ", "image ko pdf", "photo ko pdf", "pdf ko image", "pdf se photo"] },
   { intent: "pdf-split", tool: "PDF Splitter", terms: ["split pdf", "separate pdf", "pdf अलग", "pdf के पेज अलग", "pdf पेज अलग", "pdf के पेज अलग करो", "pdf पेज अलग करो", "pdf बांट", "pdf बाँट", "pdf split", "pdf splitter खोलो", "pdf splitter खोल दो"] },
   { intent: "qr-generate", tool: "QR Code Generator", terms: ["qr code", "क्यूआर कोड", "qr बनाना", "qr generate", "qr code बना"] },
   { intent: "password-generate", tool: "Password Generator", terms: ["generate password", "strong password", "password बनाना", "पासवर्ड बनाना", "पासवर्ड बनाओ", "मजबूत पासवर्ड", "पासवर्ड मजबूत बनाओ", "पासवर्ड तैयार करो", "पासवर्ड बना दो", "पासवर्ड generate"] },
@@ -80,7 +81,8 @@ const toolCommandAliases: Record<string, IntelligenceIntent> = {
   "image-convert": "image-convert", "image converter": "image-convert", "इमेज कन्वर्टर": "image-convert",
   "image-resize": "image-resize", "image resizer": "image-resize", "इमेज रिसाइजर": "image-resize", "इमेज रीसाइजर": "image-resize", "इमेज रिसाइज़र": "image-resize", "इमेज रिजाइजर": "image-resize", "इमेज रिजाइज़र": "image-resize",
   "pdf-merge": "pdf-merge", "pdf merger": "pdf-merge", "pdf merger kholo": "pdf-merge", "पीडीएफ मर्जर खोलो": "pdf-merge", "pdf merge": "pdf-merge", "pdf मर्जर": "pdf-merge", "पीडीएफ मर्जर": "pdf-merge",
-  "pdf-split": "pdf-split", "pdf splitter": "pdf-split", "pdf स्प्लिटर": "pdf-split", "pdf splitter खोलो": "pdf-split",
+  "pdf-split": "pdf-split", "pdf splitter": "pdf-split",
+  "image-pdf-convert": "image-pdf-convert", "image pdf converter": "image-pdf-convert", "image to pdf": "image-pdf-convert", "pdf to image": "image-pdf-convert", "इमेज पीडीएफ कन्वर्टर": "image-pdf-convert", "फोटो से पीडीएफ": "image-pdf-convert", "पीडीएफ से इमेज": "image-pdf-convert", "स्क्रीनशॉट से पीडीएफ": "image-pdf-convert", "pdf स्प्लिटर": "pdf-split", "pdf splitter खोलो": "pdf-split",
   "qr-generate": "qr-generate", "qr code generator": "qr-generate", "qr कोड जनरेटर": "qr-generate",
   "password-generate": "password-generate", "password generator": "password-generate", "पासवर्ड जनरेटर": "password-generate",
   "unit-convert": "unit-convert", "unit converter": "unit-convert", "किलोमीटर को मील में बदलो": "unit-convert", "किलोमीटर से मील में बदलो": "unit-convert", "किलोमीटर को माइल में बदलो": "unit-convert", "किमी को मील में बदलो": "unit-convert", "unit converter kholo": "unit-convert", "unit converter khol do": "unit-convert", "unit converter open karo": "unit-convert", "यूनिट कन्वर्टर": "unit-convert", "यूनिट कन्वर्टर चाहिए": "unit-convert", "यूनिट कन्वर्टर खोलो": "unit-convert", "यूनिट कन्वर्टर खोल दो": "unit-convert", "यूनिट कन्वर्टर खोलें": "unit-convert", "यूनिट कनवर्टर": "unit-convert", "यूनिट कनवर्टर खोलो": "unit-convert", "यूनिट कनवर्टर खोल दो": "unit-convert", "माप बदलने वाला टूल": "unit-convert", "माप बदलने वाला टूल खोलो": "unit-convert", "इकाई कन्वर्टर": "unit-convert", "इकाई कन्वर्टर खोलो": "unit-convert",

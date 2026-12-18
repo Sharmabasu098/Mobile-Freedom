@@ -77,7 +77,7 @@ jobs:
 
       - name: Wait for Cloudflare branch preview
         env:
-          PREVIEW_URL: https://web-a11y-v1-0-test-first.mobile-freedom-rp02.pages.dev
+          PREVIEW_URL: https://feature-image-pdf-converter.mobile-freedom-rp02.pages.dev
         run: |
           for attempt in $(seq 1 48); do
             if curl --fail --silent --show-error "$PREVIEW_URL/" -o /tmp/cloudflare-preview.html 2>/dev/null; then
@@ -93,5 +93,5 @@ jobs:
 
       - name: Run WEB-A11Y checks against Cloudflare branch preview
         env:
-          WEB_A11Y_BASE_URL: https://web-a11y-v1-0-test-first.mobile-freedom-rp02.pages.dev
+          WEB_A11Y_BASE_URL: https://feature-image-pdf-converter.mobile-freedom-rp02.pages.dev
         run: node scripts/web-a11y-browser.mjs
