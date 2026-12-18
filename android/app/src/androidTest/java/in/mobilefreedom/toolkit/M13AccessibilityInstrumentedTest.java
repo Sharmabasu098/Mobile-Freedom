@@ -1,0 +1,263 @@
+package in.mobilefreedom.toolkit;
+
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.graphics.Rect;
+import android.os.ParcelFileDescriptor;
+import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.ext.junit.rules.ActivityScenarioRule;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.Rule;
+import org.junit.rules.ExternalResource;
+import org.junit.rules.RuleChain;
+import org.junit.rules.TestRule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * M13 A11Y test-first instrumentation contract.
+ * Exercises the real Activity/window, not only design tokens.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class M13AccessibilityInstrumentedTest {
+    private float originalFontScale;
+
+    private final ActivityScenarioRule<MainActivity> scenarioRule =
+            new ActivityScenarioRule<>(MainActivity.class);
+
+    private final TestRule restoreFontScaleRule = new ExternalResource() {
+        @Override protected void before() {
+            originalFontScale = Settings.System.getFloat(
+                    InstrumentationRegistry.getInstrumentation().getTargetContext()
+                            .getContentResolver(), Settings.System.FONT_SCALE, 1.0f);
+        }
+
+        @Override protected void after() {
+            // Restore while instrumentation is still attached and before
+            // ActivityScenarioRule performs its independent DESTROYED transition.
+            runShellCommand("settings put system font_scale " + originalFontScale);
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        }
+    };
+
+    @Rule public final TestRule lifecycleRules =
+            RuleChain.outerRule(scenarioRule).around(restoreFontScaleRule);
+
+    private static void runShellCommand(String command) {
+        try {
+            ParcelFileDescriptor descriptor = InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation(0).executeShellCommand(command);
+            try (InputStream output = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
+                byte[] buffer = new byte[1024];
+                while (output.read(buffer) != -1) {
+                    // Drain command output so the shell process can exit cleanly.
+                }
+            }
+        } catch (IOException error) {
+            throw new AssertionError("Shell command failed: " + command, error);
+        }
+    }
+
+    private Activity activity() {
+        AtomicReference<Activity> result = new AtomicReference<>();
+        scenarioRule.getScenario().onActivity(result::set);
+        return result.get();
+    }
+
+    private void setFontScale(float scale) throws Exception {
+        runShellCommand("settings put system font_scale " + scale);
+        scenarioRule.getScenario().recreate();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    private static int dp(Activity activity, int value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    }
+
+    private static void collectTextViews(View view, List<TextView> output) {
+        if (view instanceof TextView) output.add((TextView) view);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectTextViews(group.getChildAt(i), output);
+            }
+        }
+    }
+
+    private TextView caption(Activity activity, String expected) {
+        List<TextView> all = new ArrayList<>();
+        collectTextViews(activity.findViewById(android.R.id.content), all);
+        for (TextView candidate : all) {
+            if (expected.contentEquals(candidate.getText())) return candidate;
+        }
+        fail("Missing bottom navigation label: " + expected);
+        return null;
+    }
+
+    private void assertCaptionFullyVisible(Activity activity, String label) {
+        TextView caption = caption(activity, label);
+        assertTrue(label + " must be laid out", caption.getWidth() > 0 && caption.getHeight() > 0);
+        assertNotNull(label + " must have a text layout", caption.getLayout());
+        int lastLine = caption.getLayout().getLineCount() - 1;
+        int textBottom = caption.getLayout().getLineBottom(lastLine);
+        assertTrue(label + " text is clipped inside TextView",
+                textBottom <= caption.getHeight() - caption.getCompoundPaddingBottom());
+
+        Rect visible = new Rect();
+        assertTrue(label + " must have a visible global rectangle",
+                caption.getGlobalVisibleRect(visible));
+        assertEquals(label + " visible height must equal measured height",
+                caption.getHeight(), visible.height());
+
+        View item = (View) caption.getParent();
+        Rect itemVisible = new Rect();
+        assertTrue(label + " navigation item must be visible",
+                item.getGlobalVisibleRect(itemVisible));
+        assertEquals(label + " item must not be vertically clipped",
+                item.getHeight(), itemVisible.height());
+    }
+
+    private void assertAllEnglishLabelsVisible(Activity activity) {
+        for (String label : new String[]{"Home", "Tools", "AI", "Settings"}) {
+            assertCaptionFullyVisible(activity, label);
+        }
+    }
+
+    @Test public void a11y0201_normalFont_navigationLabelsAreVisible() {
+        assertAllEnglishLabelsVisible(activity());
+    }
+
+    @Test public void a11y0202_largeFont_navigationItemsGrowToFitContent() throws Exception {
+        setFontScale(1.5f);
+        Activity activity = activity();
+        assertAllEnglishLabelsVisible(activity);
+        for (String label : new String[]{"Home", "Tools", "AI", "Settings"}) {
+            View item = (View) caption(activity, label).getParent();
+            assertTrue(label + " navigation item must meet 48dp touch height",
+                    item.getHeight() >= dp(activity, 48));
+        }
+    }
+
+    @Test public void a11y0203_twoTimesFontScale_navigationLabelsRemainVisible() throws Exception {
+        setFontScale(2.0f);
+        assertAllEnglishLabelsVisible(activity());
+    }
+
+    @Test public void a11y0301_textViewBoundsContainEveryNavigationLabel() throws Exception {
+        setFontScale(2.0f);
+        Activity activity = activity();
+        for (String label : new String[]{"Home", "Tools", "AI", "Settings"}) {
+            TextView view = caption(activity, label);
+            assertNotNull(label + " layout missing", view.getLayout());
+            assertTrue(label + " final text line exceeds TextView bounds",
+                    view.getLayout().getLineBottom(view.getLayout().getLineCount() - 1)
+                            <= view.getHeight() - view.getCompoundPaddingBottom());
+        }
+    }
+
+    @Test public void a11y0401_navigationAndLabelsAreNotClippedByParents() throws Exception {
+        setFontScale(2.0f);
+        Activity activity = activity();
+        for (String label : new String[]{"Home", "Tools", "AI", "Settings"}) {
+            assertCaptionFullyVisible(activity, label);
+            View item = (View) caption(activity, label).getParent();
+            assertTrue(label + " parent navigation must have height", ((View) item.getParent()).getHeight() > 0);
+        }
+    }
+
+    @Test public void a11y0501_navigationRemainsInsideVisibleAppWindow() throws Exception {
+        setFontScale(2.0f);
+        Activity activity = activity();
+        View decor = activity.getWindow().getDecorView();
+        View nav = (View) caption(activity, "Home").getParent().getParent();
+        Rect navRect = new Rect();
+        Rect decorRect = new Rect();
+        assertTrue(nav.getGlobalVisibleRect(navRect));
+        assertTrue(decor.getGlobalVisibleRect(decorRect));
+        assertTrue("Bottom navigation must remain inside the visible app window",
+                decorRect.contains(navRect));
+        assertTrue("Bottom navigation must have positive visible height", navRect.height() > 0);
+    }
+
+    @Test public void a11y0601_allNavigationItemsMeetMinimumTouchTarget() {
+        Activity activity = activity();
+        for (String label : new String[]{"Home", "Tools", "AI", "Settings"}) {
+            View item = (View) caption(activity, label).getParent();
+            assertTrue(label + " width below 48dp", item.getWidth() >= dp(activity, 48));
+            assertTrue(label + " height below 48dp", item.getHeight() >= dp(activity, 48));
+        }
+    }
+
+    @Test public void a11y0701_navigationItemsDoNotOverlap() {
+        Activity activity = activity();
+        String[] labels = {"Home", "Tools", "AI", "Settings"};
+        View[] items = new View[labels.length];
+        for (int i = 0; i < labels.length; i++) items[i] = (View) caption(activity, labels[i]).getParent();
+        for (int i = 0; i < items.length; i++) {
+            Rect first = new Rect();
+            assertTrue(items[i].getGlobalVisibleRect(first));
+            for (int j = i + 1; j < items.length; j++) {
+                Rect second = new Rect();
+                assertTrue(items[j].getGlobalVisibleRect(second));
+                assertFalse(labels[i] + " overlaps " + labels[j], Rect.intersects(first, second));
+            }
+        }
+    }
+
+    @Test public void a11y0901_navigationLabelsExposeAccessibleNamesAndFocus() {
+        Activity activity = activity();
+        for (String label : new String[]{"Home", "Tools", "AI", "Settings"}) {
+            View item = (View) caption(activity, label).getParent();
+            assertTrue(label + " must be the accessible name prefix",
+                    item.getContentDescription() != null
+                            && item.getContentDescription().toString().startsWith(label));
+            assertTrue(label + " must be accessibility focusable", item.isFocusable());
+            assertTrue(label + " must be clickable", item.isClickable());
+        }
+    }
+
+    @Test public void a11y0902_hindiNavigationLabelsRemainVisibleAndNamed() {
+        Activity activity = activity();
+        // Activity does not expose findViewWithTag; search the actual view hierarchy.
+        View languageButton = findViewWithContentDescription(
+                activity.getWindow().getDecorView(), "भाषा हिंदी में बदलें");
+        assertNotNull("Hindi language toggle must be available", languageButton);
+        scenarioRule.getScenario().onActivity(a -> languageButton.performClick());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        scenarioRule.getScenario().onActivity(a -> {
+            for (String label : new String[]{"होम", "टूल्स", "AI", "सेटिंग्स"}) {
+                assertCaptionFullyVisible(a, label);
+                View item = (View) caption(a, label).getParent();
+                assertTrue(label + " must be the accessible name prefix",
+                        item.getContentDescription() != null
+                                && item.getContentDescription().toString().startsWith(label));
+            }
+        });
+    }
+
+    private View findViewWithContentDescription(View root, String description) {
+        CharSequence actualDescription = root.getContentDescription();
+        if (actualDescription != null && description.contentEquals(actualDescription)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewWithContentDescription(group.getChildAt(i), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+}
