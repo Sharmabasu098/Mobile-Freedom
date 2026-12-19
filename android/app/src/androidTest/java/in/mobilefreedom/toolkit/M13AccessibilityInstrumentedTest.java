@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor;
 import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.TextView;
 import android.widget.HorizontalScrollView;
 
@@ -55,7 +56,10 @@ public final class M13AccessibilityInstrumentedTest {
     };
 
     @Rule public final TestRule lifecycleRules =
-            RuleChain.outerRule(scenarioRule).around(restoreFontScaleRule);
+            // Close ActivityScenario before restoring the system font scale.
+            // Restoring the setting while the Activity is still managed can
+            // leave it PAUSED during ActivityScenarioRule teardown.
+            RuleChain.outerRule(restoreFontScaleRule).around(scenarioRule);
 
     private static void runShellCommand(String command) {
         try {
@@ -247,6 +251,45 @@ public final class M13AccessibilityInstrumentedTest {
                                 && item.getContentDescription().toString().startsWith(label));
             }
         });
+    }
+
+
+    private TextView findText(View root, String expected) {
+        if (root instanceof TextView && expected.contentEquals(((TextView) root).getText())) {
+            return (TextView) root;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findText(group.getChildAt(i), expected);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private boolean hasHorizontalScrollAncestor(View view) {
+        ViewParent parent = view.getParent();
+        while (parent instanceof View) {
+            if (parent instanceof HorizontalScrollView) return true;
+            parent = parent.getParent();
+        }
+        return false;
+    }
+
+    @Test public void a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable()
+            throws Exception {
+        setFontScale(2.0f);
+        Activity activity = activity();
+        for (String category : new String[]{"All", "Images", "PDF", "Utilities", "Files"}) {
+            TextView chip = findText(activity.getWindow().getDecorView(), category);
+            assertNotNull(category + " category chip must be present", chip);
+            assertEquals(category + " category chip must be single-line", 1, chip.getMaxLines());
+            assertTrue(category + " category chip must not wrap",
+                    chip.getLayout() != null && chip.getLayout().getLineCount() == 1);
+            assertTrue(category + " category chip must be in horizontal scroll row",
+                    hasHorizontalScrollAncestor(chip));
+        }
     }
 
     private View findViewWithContentDescription(View root, String description) {
