@@ -29,15 +29,19 @@ public final class MainActivity extends Activity {
     private static final String STATE_PAGE = "m13_page";
     private static final String STATE_CATEGORY = "m13_category";
     private static final String STATE_QUERY = "m13_query";
+    private static final String STATE_FONT_SIZE = "m13_font_size";
 
     private boolean hindi;
     private boolean dark;
     private String page = "home";
     private String category = "All";
     private String query = "";
+    private String fontSize = "normal";
     private LinearLayout root;
     private LinearLayout content;
     private EditText searchField;
+
+    private float fontMultiplier() { return DashboardDesign.fontScale(fontSize); }
 
     private int bg() { return dark ? DashboardDesign.DARK_BACKGROUND : DashboardDesign.LIGHT_BACKGROUND; }
     private int surface() { return dark ? DashboardDesign.DARK_SURFACE : DashboardDesign.LIGHT_SURFACE; }
@@ -58,6 +62,9 @@ public final class MainActivity extends Activity {
             page = savedInstanceState.getString(STATE_PAGE, "home");
             category = savedInstanceState.getString(STATE_CATEGORY, "All");
             query = savedInstanceState.getString(STATE_QUERY, "");
+            fontSize = savedInstanceState.getString(STATE_FONT_SIZE, fontSize);
+        } else {
+            fontSize = getPreferences(MODE_PRIVATE).getString(STATE_FONT_SIZE, "normal");
         }
         render();
     }
@@ -68,6 +75,7 @@ public final class MainActivity extends Activity {
         out.putString(STATE_PAGE, page);
         out.putString(STATE_CATEGORY, category);
         out.putString(STATE_QUERY, searchField == null ? query : searchField.getText().toString());
+        out.putString(STATE_FONT_SIZE, fontSize);
         super.onSaveInstanceState(out);
     }
 
@@ -86,7 +94,7 @@ public final class MainActivity extends Activity {
     private TextView label(String value, float size, boolean bold, int color) {
         TextView view = new TextView(this);
         view.setText(value);
-        view.setTextSize(size);
+        view.setTextSize(size * fontMultiplier());
         view.setTextColor(color);
         view.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         view.setIncludeFontPadding(true);
@@ -172,7 +180,7 @@ public final class MainActivity extends Activity {
     private Button smallButton(String value) {
         Button button = new Button(this);
         button.setText(value);
-        button.setTextSize(12);
+        button.setTextSize(12 * fontMultiplier());
         button.setAllCaps(false);
         button.setTextColor(text());
         button.setMinHeight(dp(42));
@@ -253,7 +261,7 @@ public final class MainActivity extends Activity {
         EditText field = new EditText(this);
         searchField = field;
         field.setSingleLine(true);
-        field.setTextSize(15);
+        field.setTextSize(15 * fontMultiplier());
         field.setTextColor(text());
         field.setHintTextColor(muted());
         field.setHint(hindi ? "टूल खोजें..." : "Search tools...");
@@ -296,7 +304,7 @@ public final class MainActivity extends Activity {
             final String item = categories[i];
             Button chip = new Button(this);
             chip.setText(hindi ? hi[i] : item);
-            chip.setTextSize(11);
+            chip.setTextSize(11 * fontMultiplier());
             chip.setAllCaps(false);
             chip.setSingleLine(true);
             chip.setMaxLines(1);
@@ -365,7 +373,7 @@ public final class MainActivity extends Activity {
             card.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView status = label(hindi ? "जल्द आ रहा है" : "Coming soon", 10, true, muted());
             status.setGravity(Gravity.CENTER);
-            status.setTextSize(11);
+            status.setTextSize(11 * fontMultiplier());
             status.setPadding(dp(9), dp(7), dp(9), dp(7));
             status.setBackground(shape(dark ? Color.parseColor("#0D1728") : Color.parseColor("#F1F5FC"), border(), 14));
             status.setContentDescription(name + (hindi ? " अभी उपलब्ध नहीं" : " currently unavailable"));
@@ -408,6 +416,8 @@ public final class MainActivity extends Activity {
                 (hindi ? "लाइट" : "Light"), hindi ? "थीम बदलें" : "Toggle theme",
                 () -> { dark = !dark; render(); });
         gap(content, 18);
+        fontSizeSettings();
+        gap(content, 18);
         TextView privacy = label(hindi ?
                 "गोपनीयता पहले: होम स्क्रीन कोई स्टोरेज अनुमति नहीं माँगती और न ही फ़ाइलें स्कैन या बदलती है।" :
                 "Privacy first: Home does not request storage permission, scan files, or modify your data.",
@@ -415,6 +425,46 @@ public final class MainActivity extends Activity {
         privacy.setPadding(dp(15), dp(14), dp(15), dp(14));
         privacy.setBackground(shape(surface(), border(), 14));
         content.addView(privacy);
+    }
+
+    private void fontSizeSettings() {
+        TextView heading = label(hindi ? "अक्षर का आकार" : "Font size", 15, true, text());
+        content.addView(heading);
+        gap(content, 4);
+        content.addView(label(hindi ? "ऐप में दिखने वाले अक्षरों का आकार चुनें।" :
+                "Choose the text size used throughout the app.", 12, false, muted()));
+        gap(content, 10);
+        LinearLayout choices = row();
+        String[] ids = {"normal", "large", "largest"};
+        String[] english = {"Normal", "Large", "Largest"};
+        String[] hindiLabels = {"सामान्य", "बड़ा", "सबसे बड़ा"};
+        for (int i = 0; i < ids.length; i++) {
+            final String choice = ids[i];
+            boolean selected = fontSize.equals(choice);
+            Button option = new Button(this);
+            option.setText(hindi ? hindiLabels[i] : english[i]);
+            option.setAllCaps(false);
+            option.setTextSize(12 * fontMultiplier());
+            option.setMinHeight(dp(48));
+            option.setPadding(dp(3), dp(4), dp(3), dp(4));
+            option.setTextColor(selected ? Color.WHITE : text());
+            option.setBackground(shape(selected ? blue() : surface(),
+                    selected ? 0 : border(), 14));
+            option.setContentDescription((hindi ? hindiLabels[i] : english[i])
+                    + (selected ? (hindi ? ", चुना गया" : ", selected") : ""));
+            option.setSelected(selected);
+            option.setOnClickListener(v -> {
+                fontSize = choice;
+                getPreferences(MODE_PRIVATE).edit().putString(STATE_FONT_SIZE, choice).apply();
+                render();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(i == 0 ? 0 : dp(4), 0, i == 2 ? 0 : dp(4), 0);
+            choices.addView(option, lp);
+        }
+        content.addView(choices, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void settingRow(String title, String value, String action, Runnable callback) {
