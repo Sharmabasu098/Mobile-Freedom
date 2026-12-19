@@ -24,14 +24,14 @@ public final class DashboardCatalogTest {
         return (List<?>) invoke("getTools", new Class<?>[0]);
     }
 
-    @Test public void exactlyTenToolsInLockedOrder() throws Exception {
-        String[] ids={"image-compressor","image-converter","image-resizer","pdf-merger","pdf-splitter","qr-code-generator","password-generator","unit-converter","text-utilities","file-analysis"};
-        List<?> list=tools(); assertEquals(10,list.size());
+    @Test public void exactlyElevenToolsInLockedOrder() throws Exception {
+        String[] ids={"image-compressor","image-converter","image-resizer","pdf-merger","pdf-splitter","image-pdf-converter","qr-code-generator","password-generator","unit-converter","text-utilities","file-analysis"};
+        List<?> list=tools(); assertEquals(11,list.size());
         for(int i=0;i<ids.length;i++) assertEquals(ids[i],value(list.get(i),"id"));
     }
     @Test public void exactEnglishAndHindiLabels() throws Exception {
-        String[] en={"Image Compressor","Image Converter","Image Resizer","PDF Merger","PDF Splitter","QR Code Generator","Password Generator","Unit Converter","Text Utilities","File Analysis"};
-        String[] hi={"इमेज कंप्रेसर","इमेज कन्वर्टर","इमेज रिसाइज़र","PDF मर्जर","PDF स्प्लिटर","QR कोड जनरेटर","पासवर्ड जनरेटर","यूनिट कन्वर्टर","टेक्स्ट टूल्स","फाइल विश्लेषण"};
+        String[] en={"Image Compressor","Image Converter","Image Resizer","PDF Merger","PDF Splitter","Image ↔ PDF Converter","QR Code Generator","Password Generator","Unit Converter","Text Utilities","File Analysis"};
+        String[] hi={"इमेज कंप्रेसर","इमेज कन्वर्टर","इमेज रिसाइज़र","PDF मर्जर","PDF स्प्लिटर","इमेज ↔ PDF कन्वर्टर","QR कोड जनरेटर","पासवर्ड जनरेटर","यूनिट कन्वर्टर","टेक्स्ट टूल्स","फाइल विश्लेषण"};
         List<?> list=tools(); for(int i=0;i<list.size();i++){assertEquals(en[i],value(list.get(i),"englishName"));assertEquals(hi[i],value(list.get(i),"hindiName"));}
     }
     @Test public void categoriesExistAndUnimplementedToolsAreUnavailable() throws Exception {
@@ -47,16 +47,16 @@ public final class DashboardCatalogTest {
         assertEquals("file-analysis",value(((List<?>)invoke("search",new Class<?>[]{String.class},"फाइल")).get(0),"id"));
     }
     @Test public void blankAndUnknownSearchStates() throws Exception {
-        assertEquals(10,((List<?>)invoke("search",new Class<?>[]{String.class}," ")).size());
+        assertEquals(11,((List<?>)invoke("search",new Class<?>[]{String.class}," ")).size());
         assertTrue(((List<?>)invoke("search",new Class<?>[]{String.class},"no-such-tool-xyz")).isEmpty());
     }
     @Test public void imageCategoryFilterIsExact() throws Exception {
         List<?> images=(List<?>)invoke("filterByCategory",new Class<?>[]{String.class},"Images");assertEquals(3,images.size());
         for(Object t:images)assertEquals("Images",value(t,"category"));
-        assertEquals(10,((List<?>)invoke("filterByCategory",new Class<?>[]{String.class},new Object[]{null})).size());
+        assertEquals(11,((List<?>)invoke("filterByCategory",new Class<?>[]{String.class},new Object[]{null})).size());
     }
     @Test public void assistantIsSeparateFromTenTools() throws Exception {
-        Class<?> c=catalog();assertEquals(10,tools().size());assertEquals("AI Storage Assistant",c.getField("ASSISTANT_TITLE").get(null));
+        Class<?> c=catalog();assertEquals(11,tools().size());assertEquals("AI Storage Assistant",c.getField("ASSISTANT_TITLE").get(null));
         String id=(String)c.getField("ASSISTANT_ID").get(null);for(Object t:tools())assertFalse(id.equals(value(t,"id")));
     }
     @Test public void emptyAssistantDoesNotInventEvidenceOrDelete() throws Exception {
