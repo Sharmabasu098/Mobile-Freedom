@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -282,16 +283,26 @@ public final class MainActivity extends Activity {
     private void addCategoryChips(LinearLayout parent) {
         String[] categories = {"All", "Images", "PDF", "Utilities", "Files"};
         String[] hi = {"सभी", "इमेज", "PDF", "यूटिलिटी", "फ़ाइल"};
+        // Keep every category label on one line. At larger system font scales,
+        // chips grow to their text width and the row scrolls horizontally instead
+        // of squeezing labels into equal-width cells or clipping their text.
+        HorizontalScrollView chipScroller = new HorizontalScrollView(this);
+        chipScroller.setHorizontalScrollBarEnabled(false);
+        chipScroller.setFillViewport(false);
+        chipScroller.setClipToPadding(false);
         LinearLayout chips = row();
+        chips.setClipChildren(false);
         for (int i = 0; i < categories.length; i++) {
             final String item = categories[i];
             Button chip = new Button(this);
             chip.setText(hindi ? hi[i] : item);
             chip.setTextSize(11);
             chip.setAllCaps(false);
-            chip.setMinHeight(dp(38));
-            chip.setMinWidth(0);
-            chip.setPadding(dp(9), 0, dp(9), 0);
+            chip.setSingleLine(true);
+            chip.setMaxLines(1);
+            chip.setMinHeight(dp(DashboardDesign.MIN_TOUCH_TARGET_DP));
+            chip.setMinWidth(dp(64));
+            chip.setPadding(dp(14), dp(4), dp(14), dp(4));
             boolean selected = category.equals(item);
             chip.setTextColor(selected ? Color.WHITE : text());
             chip.setBackground(shape(selected ? blue() : surface(), selected ? 0 : border(), 18));
@@ -300,11 +311,15 @@ public final class MainActivity extends Activity {
                 // Preserve query and focus state; only replace chip and result regions.
                 render();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(3), 0, dp(3), 0);
             chips.addView(chip, lp);
         }
-        parent.addView(chips);
+        chipScroller.addView(chips, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        parent.addView(chipScroller, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void renderToolsPage() {
