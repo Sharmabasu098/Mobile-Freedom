@@ -50,6 +50,12 @@ public final class DashboardDesign {
                 : Math.pow((value + 0.055d) / 1.055d, 2.4d);
     }
 
+    public static float fontScale(String preference) {
+        if ("large".equals(preference)) return 1.15f;
+        if ("largest".equals(preference)) return 1.30f;
+        return 1.0f;
+    }
+
     public static String toolIcon(String id) {
         if (id == null) return "";
         switch (id) {
@@ -58,6 +64,7 @@ public final class DashboardDesign {
             case "image-resizer": return "↗";
             case "pdf-merger": return "▤";
             case "pdf-splitter": return "✂";
+            case "image-pdf-converter": return "⇄";
             case "qr-code-generator": return "▦";
             case "password-generator": return "⌑";
             case "unit-converter": return "⇌";
