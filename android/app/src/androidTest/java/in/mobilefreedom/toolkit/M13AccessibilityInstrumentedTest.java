@@ -83,9 +83,14 @@ public final class M13AccessibilityInstrumentedTest {
     }
 
     private void setFontScale(float scale) throws Exception {
+        // Updating Settings.System.FONT_SCALE dispatches a configuration change.
+        // Android automatically relaunches the Activity for that change; calling
+        // ActivityScenario.recreate() here causes a second overlapping relaunch
+        // and can leave ActivityScenario paused during teardown.
         runShellCommand("settings put system font_scale " + scale);
-        scenarioRule.getScenario().recreate();
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        // Synchronize with the ActivityScenario after the system-driven relaunch.
+        scenarioRule.getScenario().onActivity(a -> { });
     }
 
     private static int dp(Activity activity, int value) {
