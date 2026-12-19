@@ -34,6 +34,15 @@ public final class DashboardCatalogTest {
         String[] hi={"इमेज कंप्रेसर","इमेज कन्वर्टर","इमेज रिसाइज़र","PDF मर्जर","PDF स्प्लिटर","इमेज ↔ PDF कन्वर्टर","QR कोड जनरेटर","पासवर्ड जनरेटर","यूनिट कन्वर्टर","टेक्स्ट टूल्स","फाइल विश्लेषण"};
         List<?> list=tools(); for(int i=0;i<list.size();i++){assertEquals(en[i],value(list.get(i),"englishName"));assertEquals(hi[i],value(list.get(i),"hindiName"));}
     }
+    @Test public void imagePdfConverterIsInPdfCategoryAndSearchable() throws Exception {
+        List<?> results=(List<?>)invoke("search",new Class<?>[]{String.class},"image pdf converter");
+        assertEquals(1,results.size());
+        Object converter=results.get(0);
+        assertEquals("image-pdf-converter",value(converter,"id"));
+        assertEquals("PDF",value(converter,"category"));
+        assertEquals("Image ↔ PDF Converter",value(converter,"englishName"));
+        assertEquals("इमेज ↔ PDF कन्वर्टर",value(converter,"hindiName"));
+    }
     @Test public void categoriesExistAndUnimplementedToolsAreUnavailable() throws Exception {
         for(Object t:tools()){String c=(String)value(t,"category");assertNotNull(c);assertFalse(c.trim().isEmpty());assertFalse((Boolean)value(t,"available"));}
     }
