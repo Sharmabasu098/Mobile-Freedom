@@ -65,6 +65,7 @@ public final class DashboardDesign {
             case "pdf-merger": return "▤";
             case "pdf-splitter": return "✂";
             case "image-pdf-converter": return "⇄";
+            case "image-pdf-converter": return "⇄";
             case "qr-code-generator": return "▦";
             case "password-generator": return "⌑";
             case "unit-converter": return "⇌";
