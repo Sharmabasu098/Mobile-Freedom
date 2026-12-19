@@ -20,6 +20,7 @@ public final class DashboardCatalog {
         new Tool("image-resizer", "Image Resizer", "इमेज रिसाइज़र", "Images", false),
         new Tool("pdf-merger", "PDF Merger", "PDF मर्जर", "PDF", false),
         new Tool("pdf-splitter", "PDF Splitter", "PDF स्प्लिटर", "PDF", false),
+        new Tool("image-pdf-converter", "Image ↔ PDF Converter", "इमेज ↔ PDF कन्वर्टर", "PDF", false),
         new Tool("qr-code-generator", "QR Code Generator", "QR कोड जनरेटर", "Utilities", false),
         new Tool("password-generator", "Password Generator", "पासवर्ड जनरेटर", "Utilities", false),
         new Tool("unit-converter", "Unit Converter", "यूनिट कन्वर्टर", "Utilities", false),
