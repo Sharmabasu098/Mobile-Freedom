@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - asm-test-preparation-v1.4
-      - m13-home-dashboard-test-first
+      - m13-integration-test-first
   pull_request:
     branches:
       - asm-test-preparation-v1.4
