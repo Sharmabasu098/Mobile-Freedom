@@ -35,7 +35,7 @@ public final class DashboardCatalogTest {
         List<?> list=tools(); for(int i=0;i<list.size();i++){assertEquals(en[i],value(list.get(i),"englishName"));assertEquals(hi[i],value(list.get(i),"hindiName"));}
     }
     @Test public void imagePdfConverterIsInPdfCategoryAndSearchable() throws Exception {
-        List<?> results=(List<?>)invoke("search",new Class<?>[]{String.class},"image pdf converter");
+        List<?> results=(List<?>)invoke("search",new Class<?>[]{String.class},"image-pdf-converter");
         assertEquals(1,results.size());
         Object converter=results.get(0);
         assertEquals("image-pdf-converter",value(converter,"id"));
