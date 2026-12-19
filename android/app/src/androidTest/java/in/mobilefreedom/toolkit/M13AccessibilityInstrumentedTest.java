@@ -212,19 +212,39 @@ public final class M13AccessibilityInstrumentedTest {
     }
 
     @Test public void a11y0701_navigationItemsDoNotOverlap() {
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         Activity activity = activity();
         String[] labels = {"Home", "Tools", "AI", "Settings"};
         View[] items = new View[labels.length];
-        for (int i = 0; i < labels.length; i++) items[i] = (View) caption(activity, labels[i]).getParent();
+        for (int i = 0; i < labels.length; i++) {
+            items[i] = (View) caption(activity, labels[i]).getParent();
+        }
+        // All navigation items are siblings in one horizontal LinearLayout.
+        // Compare their actual parent-relative layout bounds, not clipped global
+        // visible rectangles, which can be identical during emulator transitions.
         for (int i = 0; i < items.length; i++) {
-            Rect first = new Rect();
-            assertTrue(items[i].getGlobalVisibleRect(first));
+            assertTrue(labels[i] + " must have a positive layout width", items[i].getWidth() > 0);
             for (int j = i + 1; j < items.length; j++) {
-                Rect second = new Rect();
-                assertTrue(items[j].getGlobalVisibleRect(second));
-                assertFalse(labels[i] + " overlaps " + labels[j], Rect.intersects(first, second));
+                boolean separated = items[i].getRight() <= items[j].getLeft()
+                        || items[j].getRight() <= items[i].getLeft();
+                assertTrue(labels[i] + " overlaps " + labels[j], separated);
             }
         }
+    }
+
+    @Test public void a11y1101_settingsExposeThreeFontSizeOptions() {
+        scenarioRule.getScenario().onActivity(a -> {
+            TextView settings = findText(a.getWindow().getDecorView(), "Settings");
+            assertNotNull("Settings navigation must be present", settings);
+            ((View) settings.getParent()).performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        scenarioRule.getScenario().onActivity(a -> {
+            View decor = a.getWindow().getDecorView();
+            assertNotNull("Normal font option missing", findText(decor, "Normal"));
+            assertNotNull("Large font option missing", findText(decor, "Large"));
+            assertNotNull("Largest font option missing", findText(decor, "Largest"));
+        });
     }
 
     @Test public void a11y0901_navigationLabelsExposeAccessibleNamesAndFocus() {
