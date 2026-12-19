@@ -67,6 +67,7 @@ public final class DashboardCatalog {
     private static String normalize(String value) {
         if (value == null) return "";
         return Normalizer.normalize(value, Normalizer.Form.NFKC)
+                .replace("↔", " ")
                 .trim().toLowerCase(Locale.ROOT);
     }
 
