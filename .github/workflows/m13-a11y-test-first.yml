@@ -85,7 +85,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           working-directory: android
-          script: chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0202_largeFont_navigationItemsGrowToFitContent
+          script: chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
 
       - name: Upload isolated large-font diagnostics
         if: always()
