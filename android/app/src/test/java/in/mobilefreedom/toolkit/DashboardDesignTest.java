@@ -62,6 +62,12 @@ public final class DashboardDesignTest {
             assertFalse(icon.trim().isEmpty());
         }
     }
+    @Test public void normalLargeAndLargestFontPreferencesHaveStableScales() throws Exception {
+        Method m=design().getMethod("fontScale",String.class);
+        assertEquals(1.0f,(Float)m.invoke(null,"normal"),0.001f);
+        assertEquals(1.15f,(Float)m.invoke(null,"large"),0.001f);
+        assertEquals(1.30f,(Float)m.invoke(null,"largest"),0.001f);
+    }
     @Test public void assistantUsesDistinctMintSurfaceAndAccessibleText() throws Exception {
         assertEquals(0xFFE8F8F3,color("LIGHT_ASSISTANT_SURFACE"));
         assertEquals(0xFF19384A,color("DARK_ASSISTANT_SURFACE"));
