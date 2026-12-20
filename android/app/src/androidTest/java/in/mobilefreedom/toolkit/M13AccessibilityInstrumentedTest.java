@@ -12,6 +12,7 @@ import android.view.ViewParent;
 import android.widget.TextView;
 import android.widget.HorizontalScrollView;
 
+import androidx.lifecycle.Lifecycle;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -89,8 +90,14 @@ public final class M13AccessibilityInstrumentedTest {
         // and can leave ActivityScenario paused during teardown.
         runShellCommand("settings put system font_scale " + scale);
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-        // Synchronize with the ActivityScenario after the system-driven relaunch.
+        // Synchronize with the system-driven configuration relaunch, then
+        // explicitly return the scenario to RESUMED before the rule tears it down.
+        // Without this, Android may leave the Activity PAUSED after a font-scale
+        // update and ActivityScenarioRule.close() can time out waiting for DESTROYED.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        scenarioRule.getScenario().moveToState(Lifecycle.State.RESUMED);
         scenarioRule.getScenario().onActivity(a -> { });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
 
     private static int dp(Activity activity, int value) {
