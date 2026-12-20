@@ -15,6 +15,8 @@ import android.widget.LinearLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +42,8 @@ public final class MainActivity extends Activity {
     private LinearLayout root;
     private LinearLayout content;
     private EditText searchField;
+    private TextToSpeech textToSpeech;
+    private boolean speechEngineReady;
 
     private float fontMultiplier() { return DashboardDesign.fontScale(fontSize); }
 
@@ -66,7 +70,44 @@ public final class MainActivity extends Activity {
         } else {
             fontSize = getPreferences(MODE_PRIVATE).getString(STATE_FONT_SIZE, "normal");
         }
+        textToSpeech = new TextToSpeech(this, status -> {
+            speechEngineReady = status == TextToSpeech.SUCCESS;
+            if (speechEngineReady) configureSpeechLanguage();
+        });
         render();
+    }
+
+    private void configureSpeechLanguage() {
+        if (textToSpeech == null || !speechEngineReady) return;
+        Locale locale = hindi ? new Locale("hi", "IN") : Locale.US;
+        int result = textToSpeech.setLanguage(locale);
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            speechEngineReady = false;
+        }
+    }
+
+    private void speakStatus() {
+        if (textToSpeech == null || !speechEngineReady) return;
+        configureSpeechLanguage();
+        if (!speechEngineReady) return;
+        String message = hindi
+                ? "अभी स्टोरेज विश्लेषण उपलब्ध नहीं है। कोई फ़ाइल स्कैन नहीं की गई है।"
+                : "No storage analysis is available yet. No files have been scanned.";
+        textToSpeech.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mobile-freedom-status");
+    }
+
+    private void stopSpeech() {
+        if (textToSpeech != null) textToSpeech.stop();
+    }
+
+    @Override protected void onDestroy() {
+        stopSpeech();
+        if (textToSpeech != null) {
+            textToSpeech.shutdown();
+            textToSpeech = null;
+        }
+        speechEngineReady = false;
+        super.onDestroy();
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -403,7 +444,30 @@ public final class MainActivity extends Activity {
                 "जब तक सुरक्षित और स्पष्ट अनुमति-आधारित विश्लेषण उपलब्ध नहीं होता, कोई फ़ाइल संख्या, बचत या डुप्लिकेट का दावा नहीं किया जाएगा।" :
                 "No file count, savings estimate, or duplicate claim will be shown until a safe, evidence-backed analysis exists.",
                 13, false, muted()));
+        gap(card, 16);
+        Button speak = voiceButton(hindi ? "स्थिति सुनें" : "Speak Status", true);
+        speak.setOnClickListener(v -> speakStatus());
+        card.addView(speak, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        gap(card, 8);
+        Button stop = voiceButton(hindi ? "बोलना रोकें" : "Stop Speech", false);
+        stop.setOnClickListener(v -> stopSpeech());
+        card.addView(stop, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(card);
+    }
+
+    private Button voiceButton(String title, boolean primary) {
+        Button button = new Button(this);
+        button.setText(title);
+        button.setAllCaps(false);
+        button.setTextSize(14 * fontMultiplier());
+        button.setTextColor(primary ? Color.WHITE : text());
+        button.setMinHeight(dp(48));
+        button.setMinimumHeight(dp(48));
+        button.setPadding(dp(16), dp(8), dp(16), dp(8));
+        button.setBackground(shape(primary ? Color.parseColor("#167D6B") : surface(), primary ? 0 : border(), 16));
+        button.setContentDescription(title);
+        button.setFocusable(true);
+        return button;
     }
 
     private void renderSettingsPage() {
