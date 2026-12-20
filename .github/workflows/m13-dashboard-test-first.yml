@@ -1,4 +1,5 @@
 name: M13 Premium Dashboard Targeted Tests
+# Keep this workflow eligible on the latest integration-branch CI head.
 
 on:
   push:
