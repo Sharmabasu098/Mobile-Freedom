@@ -336,4 +336,28 @@ public final class M13AccessibilityInstrumentedTest {
         }
         return null;
     }
+
+    @Test public void a11y1201_aiAssistantShowsVisibleSpeakAndStopSpeechControls() {
+        scenarioRule.getScenario().onActivity(a -> {
+            TextView ai = findText(a.getWindow().getDecorView(), "AI");
+            assertNotNull("AI navigation item must be present", ai);
+            ((View) ai.getParent()).performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        scenarioRule.getScenario().onActivity(a -> {
+            TextView speak = findText(a.getWindow().getDecorView(), "Speak Status");
+            TextView stop = findText(a.getWindow().getDecorView(), "Stop Speech");
+            assertNotNull("Speak Status control must be rendered on AI Assistant", speak);
+            assertNotNull("Stop Speech control must be rendered on AI Assistant", stop);
+            assertTrue("Speak Status must be visible", speak.isShown()
+                    && speak.getVisibility() == View.VISIBLE && speak.getWidth() > 0
+                    && speak.getHeight() > 0);
+            assertTrue("Stop Speech must be visible", stop.isShown()
+                    && stop.getVisibility() == View.VISIBLE && stop.getWidth() > 0
+                    && stop.getHeight() > 0);
+            assertTrue("Speak Status must be enabled", speak.isEnabled());
+            assertTrue("Stop Speech must be enabled", stop.isEnabled());
+        });
+    }
+
 }
