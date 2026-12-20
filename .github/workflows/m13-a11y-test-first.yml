@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - m13-a11y-test-first
+      - m13-integration-test-first
   pull_request:
     branches:
       - main
