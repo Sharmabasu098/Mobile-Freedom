@@ -50,13 +50,13 @@ jobs:
           disable-animations: true
           disable-spellchecker: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
           script: |
             adb wait-for-device
             adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
             adb get-state
             adb shell getprop ro.build.version.sdk
             adb shell dumpsys meminfo
-            cd android
             chmod +x ./gradlew
             ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
 
