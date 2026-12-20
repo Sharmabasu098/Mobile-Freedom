@@ -1,4 +1,5 @@
 name: M13 Accessibility Test-First
+# Re-trigger PR validation after workflow registration on the base branch.
 
 on:
   push:
