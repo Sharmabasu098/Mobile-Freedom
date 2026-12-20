@@ -54,6 +54,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
+            bash -euo pipefail <<'BASH'
             adb wait-for-device
             adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
             adb get-state
@@ -91,6 +92,7 @@ jobs:
               done
             }
             run_gradle_with_429_retry ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
+            BASH
 
       - name: Capture post-test emulator and runner diagnostics
         if: always()
@@ -168,6 +170,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
+            bash -euo pipefail <<'BASH'
             adb wait-for-device
             adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
             adb get-state
@@ -205,6 +208,7 @@ jobs:
               done
             }
             run_gradle_with_429_retry ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+            BASH
 
       - name: Capture isolated emulator and runner diagnostics
         if: always()
