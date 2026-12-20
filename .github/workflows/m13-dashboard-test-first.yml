@@ -1,0 +1,84 @@
+name: M13 Premium Dashboard Targeted Tests
+# Keep this workflow eligible on the integration branch and allow manual dispatch.
+
+on:
+  push:
+    branches:
+      - m13-integration-test-first
+    paths:
+      - "android/**"
+      - ".github/workflows/m13-dashboard-test-first.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-acceptance-red:
+    name: Dashboard premium design and catalogue tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout selected workflow commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify Gradle wrapper
+        working-directory: android
+        run: ./gradlew --version
+
+      - name: Run M13 dashboard design and catalogue tests (retry Maven Central 429 only)
+        working-directory: android
+        shell: bash
+        run: |
+          set -e
+          run_gradle_with_429_retry() {
+            local attempt=1
+            local max_attempts=4
+            local delay_seconds=15
+            local log_file="/tmp/gradle-attempt-${attempt}.log"
+            while true; do
+              log_file="/tmp/gradle-attempt-${attempt}.log"
+              echo "Gradle attempt ${attempt}/${max_attempts}: $*"
+              if "$@" >"${log_file}" 2>&1; then
+                cat "${log_file}"
+                return 0
+              else
+                local exit_code=$?
+                cat "${log_file}"
+                if ! grep -Eqi 'HTTP 429|Too Many Requests|status code: 429' "${log_file}"; then
+                  echo "Gradle failed for a non-429 reason; not retrying."
+                  return "${exit_code}"
+                fi
+                if [ "${attempt}" -ge "${max_attempts}" ]; then
+                  echo "Maven Central HTTP 429 persisted after ${max_attempts} attempts."
+                  return "${exit_code}"
+                fi
+                echo "Maven Central HTTP 429 detected; waiting ${delay_seconds}s before retry."
+                sleep "${delay_seconds}"
+                attempt=$((attempt + 1))
+                delay_seconds=$((delay_seconds * 2))
+              fi
+            done
+          }
+
+          run_gradle_with_429_retry ./gradlew :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.DashboardCatalogTest" --tests "in.mobilefreedom.toolkit.DashboardDesignTest"
