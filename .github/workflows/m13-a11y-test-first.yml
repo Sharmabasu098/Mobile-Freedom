@@ -16,6 +16,7 @@ jobs:
   android-instrumentation:
     name: M13 Android Accessibility Instrumentation
     runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,10 +27,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify macOS hardware virtualization
+      - name: Verify macOS hardware virtualization and runner resources
         run: |
           echo "Runner architecture: $(uname -m)"
           sysctl -n kern.hv_support
+          echo "=== Host memory ==="
+          vm_stat
+          echo "=== Host disk ==="
+          df -h
 
       - name: Run Android instrumentation tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -39,7 +44,35 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          script: cd android && chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          script: |
+            adb wait-for-device
+            adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
+            adb get-state
+            adb shell getprop ro.build.version.sdk
+            adb shell dumpsys meminfo
+            cd android
+            chmod +x ./gradlew
+            ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
+
+      - name: Capture post-test emulator and runner diagnostics
+        if: always()
+        run: |
+          echo "=== ADB devices ==="
+          adb devices -l || true
+          echo "=== Emulator boot state ==="
+          adb shell getprop sys.boot_completed || true
+          echo "=== Guest memory ==="
+          adb shell dumpsys meminfo || true
+          echo "=== Host memory ==="
+          vm_stat || true
+          echo "=== Host disk ==="
+          df -h || true
 
       - name: Print instrumentation test reports
         if: always()
@@ -66,6 +99,9 @@ jobs:
   large-font-diagnostic:
     name: M13 Isolated Large-Font Diagnostic
     runs-on: macos-15-intel
+    needs: android-instrumentation
+    if: always()
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -76,6 +112,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Verify runner resources
+        run: |
+          echo "Runner architecture: $(uname -m)"
+          echo "=== Host memory ==="
+          vm_stat
+          echo "=== Host disk ==="
+          df -h
+
       - name: Run only the large-font instrumentation test
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -84,8 +128,35 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
-          script: chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+          script: |
+            adb wait-for-device
+            adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
+            adb get-state
+            adb shell getprop ro.build.version.sdk
+            adb shell dumpsys meminfo
+            chmod +x ./gradlew
+            ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+
+      - name: Capture isolated emulator and runner diagnostics
+        if: always()
+        run: |
+          echo "=== ADB devices ==="
+          adb devices -l || true
+          echo "=== Emulator boot state ==="
+          adb shell getprop sys.boot_completed || true
+          echo "=== Guest memory ==="
+          adb shell dumpsys meminfo || true
+          echo "=== Host memory ==="
+          vm_stat || true
+          echo "=== Host disk ==="
+          df -h || true
 
       - name: Upload isolated large-font diagnostics
         if: always()
