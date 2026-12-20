@@ -11,6 +11,8 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - "android/**"
   workflow_dispatch:
 
 permissions:
