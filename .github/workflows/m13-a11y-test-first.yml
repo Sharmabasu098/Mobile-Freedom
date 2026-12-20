@@ -1,0 +1,170 @@
+name: M13 Accessibility Test-First
+
+on:
+  push:
+    branches:
+      - m13-a11y-test-first
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-instrumentation:
+    name: M13 Android Accessibility Instrumentation
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify macOS hardware virtualization and runner resources
+        run: |
+          echo "Runner architecture: $(uname -m)"
+          sysctl -n kern.hv_support
+          echo "=== Host memory ==="
+          vm_stat
+          echo "=== Host disk ==="
+          df -h
+
+      - name: Run Android instrumentation tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            adb wait-for-device
+            adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
+            adb get-state
+            adb shell getprop ro.build.version.sdk
+            adb shell dumpsys meminfo
+            chmod +x ./gradlew
+            ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
+
+      - name: Capture post-test emulator and runner diagnostics
+        if: always()
+        run: |
+          echo "=== ADB devices ==="
+          adb devices -l || true
+          echo "=== Emulator boot state ==="
+          adb shell getprop sys.boot_completed || true
+          echo "=== Guest memory ==="
+          adb shell dumpsys meminfo || true
+          echo "=== Host memory ==="
+          vm_stat || true
+          echo "=== Host disk ==="
+          df -h || true
+
+      - name: Print instrumentation test reports
+        if: always()
+        run: |
+          echo "=== Instrumentation XML reports ==="
+          if [ -d android/app/build/outputs/androidTest-results ]; then
+            find android/app/build/outputs/androidTest-results -type f -name '*.xml' -print -exec cat {} \;
+          else
+            echo "No instrumentation XML output directory found."
+          fi
+          echo "=== HTML report files ==="
+          find android/app/build/reports/androidTests -type f -maxdepth 5 -print 2>/dev/null || true
+
+      - name: Upload instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-instrumentation-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+          if-no-files-found: warn
+
+  large-font-diagnostic:
+    name: M13 Isolated Large-Font Diagnostic
+    runs-on: macos-15-intel
+    needs: android-instrumentation
+    if: always()
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify runner resources
+        run: |
+          echo "Runner architecture: $(uname -m)"
+          echo "=== Host memory ==="
+          vm_stat
+          echo "=== Host disk ==="
+          df -h
+
+      - name: Run only the large-font instrumentation test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            adb wait-for-device
+            adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
+            adb get-state
+            adb shell getprop ro.build.version.sdk
+            adb shell dumpsys meminfo
+            chmod +x ./gradlew
+            ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+
+      - name: Capture isolated emulator and runner diagnostics
+        if: always()
+        run: |
+          echo "=== ADB devices ==="
+          adb devices -l || true
+          echo "=== Emulator boot state ==="
+          adb shell getprop sys.boot_completed || true
+          echo "=== Guest memory ==="
+          adb shell dumpsys meminfo || true
+          echo "=== Host memory ==="
+          vm_stat || true
+          echo "=== Host disk ==="
+          df -h || true
+
+      - name: Upload isolated large-font diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-large-font-isolated-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+            android/m13-large-font-diagnostics/
+          if-no-files-found: warn
