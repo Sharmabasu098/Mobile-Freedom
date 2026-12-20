@@ -355,8 +355,14 @@ public final class M13AccessibilityInstrumentedTest {
             assertTrue("Stop Speech must be visible", stop.isShown()
                     && stop.getVisibility() == View.VISIBLE && stop.getWidth() > 0
                     && stop.getHeight() > 0);
-            assertTrue("Speak Status must be enabled", speak.isEnabled());
-            assertTrue("Stop Speech must be enabled", stop.isEnabled());
+            assertTrue("Speak Status must be enabled and clickable", speak.isEnabled() && speak.isClickable());
+            assertTrue("Stop Speech must be enabled and clickable", stop.isEnabled() && stop.isClickable());
+            assertTrue("Speak Status must meet 48dp touch height", speak.getHeight() >= dp(a, 48));
+            assertTrue("Stop Speech must meet 48dp touch height", stop.getHeight() >= dp(a, 48));
+            assertTrue("Speak Status must meet 48dp touch width", speak.getWidth() >= dp(a, 48));
+            assertTrue("Stop Speech must meet 48dp touch width", stop.getWidth() >= dp(a, 48));
+            assertTrue("Speak Status click must be handled", speak.performClick());
+            assertTrue("Stop Speech click must be handled", stop.performClick());
         });
     }
 
