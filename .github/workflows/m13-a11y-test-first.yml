@@ -159,6 +159,60 @@ jobs:
             android/m13-large-font-diagnostics/
           if-no-files-found: warn
 
+  a11y0201-lifecycle-diagnostic:
+    name: M13 Isolated a11y0201 Font-Scale and Lifecycle Diagnostic
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only a11y0201 and capture lifecycle diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0201_normalFont_navigationLabelsAreVisible
+
+      - name: Capture isolated lifecycle and emulator diagnostics
+        if: always()
+        run: |
+          echo "=== ADB devices ==="
+          adb devices -l || true
+          adb shell getprop sys.boot_completed || true
+          adb shell dumpsys meminfo || true
+          vm_stat || true
+          df -h || true
+          adb logcat -d -v threadtime -t 4000 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|M13_A11Y0201' || true
+
+      - name: Upload isolated a11y0201 diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-a11y0201-lifecycle-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+          if-no-files-found: warn
+
   a11y1201-lifecycle-diagnostic:
     name: M13 Isolated a11y1201 Lifecycle and TTS Diagnostic
     runs-on: macos-15-intel
