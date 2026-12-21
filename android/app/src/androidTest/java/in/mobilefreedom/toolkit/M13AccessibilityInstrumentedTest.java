@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.graphics.Rect;
 import android.os.ParcelFileDescriptor;
@@ -30,6 +31,7 @@ import org.junit.runner.RunWith;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -102,6 +104,31 @@ public final class M13AccessibilityInstrumentedTest {
         scenarioRule.getScenario().moveToState(Lifecycle.State.RESUMED);
         scenarioRule.getScenario().onActivity(a -> { });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    // Test-only readiness observation: do not infer TTS readiness from elapsed time.
+    // The production readiness flag is read reflectively to avoid adding a UI/API hook.
+    private boolean isTtsEngineReady(Activity activity) {
+        try {
+            Field ready = MainActivity.class.getDeclaredField("speechEngineReady");
+            ready.setAccessible(true);
+            return ready.getBoolean(activity);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Unable to inspect TTS engine readiness", error);
+        }
+    }
+
+    private void awaitTtsEngineReady() {
+        long deadline = SystemClock.uptimeMillis() + 15000L;
+        while (SystemClock.uptimeMillis() < deadline) {
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            scenarioRule.getScenario().onActivity(a -> ready.set(isTtsEngineReady(a)));
+            if (Boolean.TRUE.equals(ready.get())) return;
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            // Condition-based polling; the timeout is a failure bound, not a fixed startup delay.
+            SystemClock.sleep(50L);
+        }
+        fail("TextToSpeech engine did not report ready before voice-control interaction");
     }
 
     private static int dp(Activity activity, int value) {
@@ -375,6 +402,7 @@ public final class M13AccessibilityInstrumentedTest {
             ((View) ai.getParent()).performClick();
         });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        awaitTtsEngineReady();
         scenarioRule.getScenario().onActivity(a -> {
             TextView speak = findText(a.getWindow().getDecorView(), "Speak Status");
             TextView stop = findText(a.getWindow().getDecorView(), "Stop Speech");
@@ -447,6 +475,7 @@ public final class M13AccessibilityInstrumentedTest {
             ((View) ai.getParent()).performClick();
         });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        awaitTtsEngineReady();
 
         scenarioRule.getScenario().onActivity(a -> {
             View decor = a.getWindow().getDecorView();
