@@ -366,4 +366,74 @@ public final class M13AccessibilityInstrumentedTest {
         });
     }
 
+
+    @Test public void a11y1202_hindiDarkLargestFontVoiceControlsRemainVisibleAndUsable()
+            throws Exception {
+        setFontScale(2.0f);
+
+        scenarioRule.getScenario().onActivity(a -> {
+            View languageToggle = findViewWithContentDescription(
+                    a.getWindow().getDecorView(), "भाषा हिंदी में बदलें");
+            if (languageToggle != null) {
+                languageToggle.performClick();
+            }
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        scenarioRule.getScenario().onActivity(a -> {
+            TextView settings = findText(a.getWindow().getDecorView(), "सेटिंग्स");
+            assertNotNull("Hindi Settings navigation must be present", settings);
+            ((View) settings.getParent()).performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        scenarioRule.getScenario().onActivity(a -> {
+            View decor = a.getWindow().getDecorView();
+            TextView lightValue = findText(decor, "लाइट");
+            if (lightValue != null) {
+                TextView themeToggle = findText(decor, "थीम बदलें");
+                assertNotNull("Hindi theme toggle must be present", themeToggle);
+                themeToggle.performClick();
+            }
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        scenarioRule.getScenario().onActivity(a -> {
+            TextView largest = findText(a.getWindow().getDecorView(), "सबसे बड़ा");
+            assertNotNull("Hindi Largest font option must be present", largest);
+            largest.performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        scenarioRule.getScenario().onActivity(a -> {
+            TextView ai = findText(a.getWindow().getDecorView(), "AI");
+            assertNotNull("AI navigation item must be present in Hindi", ai);
+            ((View) ai.getParent()).performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        scenarioRule.getScenario().onActivity(a -> {
+            View decor = a.getWindow().getDecorView();
+            TextView speak = findText(decor, "स्थिति सुनें");
+            TextView stop = findText(decor, "बोलना रोकें");
+            assertNotNull("Hindi Speak Status control must be visible", speak);
+            assertNotNull("Hindi Stop Speech control must be visible", stop);
+            for (TextView control : new TextView[]{speak, stop}) {
+                assertTrue("Voice control must be shown", control.isShown()
+                        && control.getVisibility() == View.VISIBLE
+                        && control.getWidth() > 0 && control.getHeight() > 0);
+                assertTrue("Voice control must meet 48dp touch height",
+                        control.getHeight() >= dp(a, 48));
+                assertTrue("Voice control must meet 48dp touch width",
+                        control.getWidth() >= dp(a, 48));
+                assertTrue("Voice control must be enabled and clickable",
+                        control.isEnabled() && control.isClickable());
+                assertTrue("Voice control click must be handled", control.performClick());
+            }
+            for (String label : new String[]{"होम", "टूल्स", "AI", "सेटिंग्स"}) {
+                assertCaptionFullyVisible(a, label);
+            }
+        });
+    }
+
 }
