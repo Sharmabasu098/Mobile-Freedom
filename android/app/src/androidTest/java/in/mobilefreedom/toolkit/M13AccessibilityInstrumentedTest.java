@@ -3,6 +3,10 @@ package in.mobilefreedom.toolkit;
 import static org.junit.Assert.*;
 
 import android.app.Activity;
+import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.graphics.Rect;
 import android.os.ParcelFileDescriptor;
 import android.provider.Settings;
@@ -338,6 +342,33 @@ public final class M13AccessibilityInstrumentedTest {
     }
 
     @Test public void a11y1201_aiAssistantShowsVisibleSpeakAndStopSpeechControls() {
+        final String diagnosticTag = "M13_A11Y1201_LIFECYCLE";
+        final Application application = (Application) InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getApplicationContext();
+        final Application.ActivityLifecycleCallbacks lifecycleCallbacks =
+                new Application.ActivityLifecycleCallbacks() {
+            private void record(String event, Activity activity) {
+                Log.i(diagnosticTag, event + " activity=" + activity.getClass().getSimpleName()
+                        + " finishing=" + activity.isFinishing()
+                        + " changingConfig=" + activity.isChangingConfigurations()
+                        + " thread=" + Thread.currentThread().getName()
+                        + " mainThread=" + (Looper.myLooper() == Looper.getMainLooper()));
+            }
+            @Override public void onActivityCreated(Activity a, android.os.Bundle b) { record("CREATED", a); }
+            @Override public void onActivityStarted(Activity a) { record("STARTED", a); }
+            @Override public void onActivityResumed(Activity a) { record("RESUMED", a); }
+            @Override public void onActivityPaused(Activity a) { record("PAUSED", a); }
+            @Override public void onActivityStopped(Activity a) { record("STOPPED", a); }
+            @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) { record("SAVE_INSTANCE", a); }
+            @Override public void onActivityDestroyed(Activity a) { record("DESTROYED", a); }
+        };
+        application.registerActivityLifecycleCallbacks(lifecycleCallbacks);
+        Log.i(diagnosticTag, "TEST_BEGIN thread=" + Thread.currentThread().getName()
+                + " mainThread=" + (Looper.myLooper() == Looper.getMainLooper()));
+        new Handler(Looper.getMainLooper()).post(() ->
+                Log.i(diagnosticTag, "MAIN_LOOPER_HEARTBEAT thread="
+                        + Thread.currentThread().getName()
+                        + " alive=" + Thread.currentThread().isAlive()));
         scenarioRule.getScenario().onActivity(a -> {
             TextView ai = findText(a.getWindow().getDecorView(), "AI");
             assertNotNull("AI navigation item must be present", ai);
@@ -363,6 +394,9 @@ public final class M13AccessibilityInstrumentedTest {
             assertTrue("Stop Speech must meet 48dp touch width", stop.getWidth() >= dp(a, 48));
             assertTrue("Speak Status click must be handled", speak.performClick());
             assertTrue("Stop Speech click must be handled", stop.performClick());
+            Log.i(diagnosticTag, "VOICE_CLICKS_COMPLETE speechControls="
+                    + speak.isEnabled() + "/" + stop.isEnabled()
+                    + " mainLooper=" + Looper.getMainLooper());
         });
     }
 
