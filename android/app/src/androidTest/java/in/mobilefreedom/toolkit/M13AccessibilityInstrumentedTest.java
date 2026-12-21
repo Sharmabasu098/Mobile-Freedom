@@ -395,6 +395,8 @@ public final class M13AccessibilityInstrumentedTest {
                 assertNotNull("Hindi theme toggle must be present", themeToggle);
                 themeToggle.performClick();
             }
+            assertNotNull("Dark theme must be active for this test",
+                    findText(decor, "डार्क"));
         });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
