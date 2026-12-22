@@ -192,6 +192,7 @@ jobs:
             chmod +x ./scripts/gradle-with-429-retry.sh
             ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0201_normalFont_navigationLabelsAreVisible
 
+      # Best-effort emulator capture is bounded; test-report upload runs independently.
       - name: Capture isolated lifecycle and emulator diagnostics
         if: always()
         timeout-minutes: 3
