@@ -203,8 +203,8 @@ jobs:
             for attempt in 1 2 3 4 5 6; do
               echo "ADB readiness check $attempt/6"
               device_list="$(adb devices -l 2>&1 || true)"
-              printf '%s\\n' "$device_list"
-              if printf '%s\\n' "$device_list" | grep -E 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' >/dev/null; then
+              printf '%s\n' "$device_list"
+              if printf '%s\n' "$device_list" | grep -E 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' >/dev/null; then
                 adb_online=true
                 break
               fi
