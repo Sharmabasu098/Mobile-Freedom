@@ -92,8 +92,8 @@ jobs:
             android/app/build/reports/androidTests/
           if-no-files-found: warn
 
-  large-font-diagnostic:
-    name: M13 Isolated Large-Font Diagnostic
+  a11y1001-lifecycle-diagnostic:
+    name: M13 Isolated a11y1001 Large-Font and Lifecycle Diagnostic
     runs-on: macos-15-intel
     needs: android-instrumentation
     if: always()
@@ -132,7 +132,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1202_hindiDarkLargestFontVoiceControlsRemainVisibleAndUsable
+            chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
 
       - name: Capture isolated emulator and runner diagnostics
         if: always()
@@ -148,15 +148,15 @@ jobs:
           echo "=== Host disk ==="
           df -h || true
 
-      - name: Upload isolated large-font diagnostics
+      - name: Upload isolated a11y1001 diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m13-large-font-isolated-diagnostics
+          name: m13-a11y1001-lifecycle-diagnostics
           path: |
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
-            android/m13-large-font-diagnostics/
+            android/m13-a11y1001-diagnostics/
           if-no-files-found: warn
 
   a11y0201-lifecycle-diagnostic:
