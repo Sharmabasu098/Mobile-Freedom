@@ -58,7 +58,7 @@ jobs:
               else
                 local exit_code=$?
                 cat "${log_file}"
-                if ! grep -Eqi 'HTTP 429|Too Many Requests|status code: 429' "${log_file}"; then
+                if ! grep -Eqi 'HTTP 429|Too Many Requests|status code:? 429' "${log_file}"; then
                   echo "Gradle failed for a non-429 reason; not retrying."
                   return "${exit_code}"
                 fi
@@ -95,7 +95,7 @@ jobs:
               else
                 local exit_code=$?
                 cat "${log_file}"
-                if ! grep -Eqi 'HTTP 429|Too Many Requests|status code: 429' "${log_file}"; then
+                if ! grep -Eqi 'HTTP 429|Too Many Requests|status code:? 429' "${log_file}"; then
                   echo "Gradle failed for a non-429 reason; not retrying."
                   return "${exit_code}"
                 fi
