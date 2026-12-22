@@ -194,16 +194,40 @@ jobs:
 
       - name: Capture isolated lifecycle and emulator diagnostics
         if: always()
+        timeout-minutes: 3
         run: |
-          echo "=== ADB devices ==="
-          adb devices -l || true
-          adb shell getprop sys.boot_completed || true
-          adb shell dumpsys meminfo || true
-          vm_stat || true
-          df -h || true
-          adb logcat -d -v threadtime -t 4000 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|M13_A11Y0201' || true
+          mkdir -p android/m13-a11y0201-diagnostics
+          {
+            echo "=== Bounded ADB diagnostic capture (maximum 6 checks, 10 seconds apart) ==="
+            adb_online=false
+            for attempt in 1 2 3 4 5 6; do
+              echo "ADB readiness check $attempt/6"
+              device_list="$(adb devices -l 2>&1 || true)"
+              printf '%s\\n' "$device_list"
+              if printf '%s\\n' "$device_list" | grep -E 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' >/dev/null; then
+                adb_online=true
+                break
+              fi
+              if [ "$attempt" -lt 6 ]; then sleep 10; fi
+            done
 
-      - name: Upload isolated a11y0201 diagnostics
+            if [ "$adb_online" = true ]; then
+              echo "=== Emulator boot state ==="
+              adb shell getprop sys.boot_completed || true
+              echo "=== Guest memory ==="
+              adb shell dumpsys meminfo || true
+              echo "=== Focused system/lifecycle logcat ==="
+              adb logcat -d -v threadtime -t 4000 2>&1 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|M13_A11Y0201' || true
+            else
+              echo "ADB emulator remained offline after bounded checks; skipping guest-only diagnostics."
+            fi
+            echo "=== Host memory ==="
+            vm_stat || true
+            echo "=== Host disk ==="
+            df -h || true
+          } 2>&1 | tee android/m13-a11y0201-diagnostics/diagnostic-capture.log
+
+      - name: Upload isolated a11y0201 test reports and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -211,6 +235,7 @@ jobs:
           path: |
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
+            android/m13-a11y0201-diagnostics/
           if-no-files-found: warn
 
   a11y1201-lifecycle-diagnostic:
