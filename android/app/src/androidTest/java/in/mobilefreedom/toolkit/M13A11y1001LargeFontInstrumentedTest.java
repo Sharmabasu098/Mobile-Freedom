@@ -3,6 +3,9 @@ package in.mobilefreedom.toolkit;
 import static org.junit.Assert.*;
 
 import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
+import android.util.Log;
 import android.os.ParcelFileDescriptor;
 import android.provider.Settings;
 import android.view.View;
@@ -34,11 +37,31 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public final class M13A11y1001LargeFontInstrumentedTest {
     private float originalFontScale;
+    private Application application;
+
+    private final Application.ActivityLifecycleCallbacks lifecycleCallbacks =
+            new Application.ActivityLifecycleCallbacks() {
+        private void record(String event, Activity activity) {
+            Log.i("M13_A11Y1001_LIFECYCLE", event + " activity="
+                    + activity.getClass().getSimpleName()
+                    + " instance=" + System.identityHashCode(activity));
+        }
+        @Override public void onActivityCreated(Activity a, Bundle state) { record("onActivityCreated", a); }
+        @Override public void onActivityStarted(Activity a) { record("onActivityStarted", a); }
+        @Override public void onActivityResumed(Activity a) { record("onActivityResumed", a); }
+        @Override public void onActivityPaused(Activity a) { record("onActivityPaused", a); }
+        @Override public void onActivityStopped(Activity a) { record("onActivityStopped", a); }
+        @Override public void onActivitySaveInstanceState(Activity a, Bundle state) { record("onActivitySaveInstanceState", a); }
+        @Override public void onActivityDestroyed(Activity a) { record("onActivityDestroyed", a); }
+    };
     private final ActivityScenarioRule<MainActivity> scenarioRule =
             new ActivityScenarioRule<>(MainActivity.class);
 
     private final TestRule configureFontScaleRule = new ExternalResource() {
         @Override protected void before() {
+            application = (Application) InstrumentationRegistry.getInstrumentation()
+                    .getTargetContext().getApplicationContext();
+            application.registerActivityLifecycleCallbacks(lifecycleCallbacks);
             originalFontScale = Settings.System.getFloat(
                     InstrumentationRegistry.getInstrumentation().getTargetContext()
                             .getContentResolver(), Settings.System.FONT_SCALE, 1.0f);
@@ -47,6 +70,7 @@ public final class M13A11y1001LargeFontInstrumentedTest {
         }
 
         @Override protected void after() {
+            application.unregisterActivityLifecycleCallbacks(lifecycleCallbacks);
             runShellCommand("settings put system font_scale " + originalFontScale);
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         }
