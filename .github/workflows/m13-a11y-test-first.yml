@@ -134,19 +134,30 @@ jobs:
           script: |
             chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
 
-      - name: Capture isolated emulator and runner diagnostics
+      - name: Capture isolated a11y1001 emulator and runner diagnostics
         if: always()
+        timeout-minutes: 3
+        shell: bash
         run: |
-          echo "=== ADB devices ==="
-          adb devices -l || true
-          echo "=== Emulator boot state ==="
-          adb shell getprop sys.boot_completed || true
-          echo "=== Guest memory ==="
-          adb shell dumpsys meminfo || true
-          echo "=== Host memory ==="
-          vm_stat || true
-          echo "=== Host disk ==="
-          df -h || true
+          # Keep the isolated test result authoritative. A stopped AVD is not a test failure.
+          set +e
+          mkdir -p android/m13-a11y1001-diagnostics
+          log_file="android/m13-a11y1001-diagnostics/diagnostic-capture.log"
+          {
+            echo "=== Isolated test report is stored separately from the full-suite report ==="
+            echo "=== ADB devices (best effort; AVD may already be stopped) ==="
+            adb devices -l 2>&1 || true
+            echo "=== Emulator boot state (best effort) ==="
+            adb shell getprop sys.boot_completed 2>&1 || true
+            echo "=== Guest memory (best effort) ==="
+            adb shell dumpsys meminfo 2>&1 || true
+            echo "=== Host memory ==="
+            vm_stat 2>&1 || true
+            echo "=== Host disk ==="
+            df -h 2>&1 || true
+          } > "$log_file" 2>&1
+          cat "$log_file" || true
+          exit 0
 
       - name: Upload isolated a11y1001 diagnostics
         if: always()
@@ -195,20 +206,27 @@ jobs:
       - name: Capture isolated a11y0601 lifecycle diagnostics
         if: always()
         timeout-minutes: 3
+        shell: bash
         run: |
+          # The emulator runner may already have shut the AVD down after Gradle exits.
+          # Capture is best-effort: missing ADB must not turn a passing test into a failed job.
+          set +e
           mkdir -p android/m13-a11y0601-diagnostics
+          log_file="android/m13-a11y0601-diagnostics/diagnostic-capture.log"
           {
-            echo "=== ADB devices ==="
-            adb devices -l || true
-            echo "=== Emulator boot state ==="
-            adb shell getprop sys.boot_completed || true
-            echo "=== Focused lifecycle/system logcat ==="
+            echo "=== ADB devices (best effort; AVD may already be stopped) ==="
+            adb devices -l 2>&1 || true
+            echo "=== Emulator boot state (best effort) ==="
+            adb shell getprop sys.boot_completed 2>&1 || true
+            echo "=== Focused lifecycle/system logcat (best effort) ==="
             adb logcat -d -v threadtime -t 5000 2>&1 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|ActivityScenario|M13_A11Y0601' || true
             echo "=== Host memory ==="
-            vm_stat || true
+            vm_stat 2>&1 || true
             echo "=== Host disk ==="
-            df -h || true
-          } 2>&1 | tee android/m13-a11y0601-diagnostics/diagnostic-capture.log
+            df -h 2>&1 || true
+          } > "$log_file" 2>&1
+          cat "$log_file" || true
+          exit 0
 
       - name: Upload isolated a11y0601 reports and diagnostics
         if: always()
