@@ -431,6 +431,33 @@ public final class M13AccessibilityInstrumentedTest {
 
     @Test public void a11y1202_hindiDarkLargestFontVoiceControlsRemainVisibleAndUsable()
             throws Exception {
+        final String diagnosticTag = "M13_A11Y1202_LIFECYCLE";
+        final Application application = (Application) InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getApplicationContext();
+        final Application.ActivityLifecycleCallbacks lifecycleCallbacks =
+                new Application.ActivityLifecycleCallbacks() {
+            private void record(String event, Activity activity) {
+                Log.i(diagnosticTag, event + " activity=" + activity.getClass().getSimpleName()
+                        + " finishing=" + activity.isFinishing()
+                        + " changingConfig=" + activity.isChangingConfigurations()
+                        + " thread=" + Thread.currentThread().getName()
+                        + " mainThread=" + (Looper.myLooper() == Looper.getMainLooper()));
+            }
+            @Override public void onActivityCreated(Activity a, android.os.Bundle b) { record("CREATED", a); }
+            @Override public void onActivityStarted(Activity a) { record("STARTED", a); }
+            @Override public void onActivityResumed(Activity a) { record("RESUMED", a); }
+            @Override public void onActivityPaused(Activity a) { record("PAUSED", a); }
+            @Override public void onActivityStopped(Activity a) { record("STOPPED", a); }
+            @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) { record("SAVE_INSTANCE", a); }
+            @Override public void onActivityDestroyed(Activity a) { record("DESTROYED", a); }
+        };
+        application.registerActivityLifecycleCallbacks(lifecycleCallbacks);
+        Log.i(diagnosticTag, "TEST_BEGIN thread=" + Thread.currentThread().getName()
+                + " mainThread=" + (Looper.myLooper() == Looper.getMainLooper()));
+        new Handler(Looper.getMainLooper()).post(() ->
+                Log.i(diagnosticTag, "MAIN_LOOPER_HEARTBEAT thread="
+                        + Thread.currentThread().getName()
+                        + " alive=" + Thread.currentThread().isAlive()));
         setFontScale(2.0f);
 
         scenarioRule.getScenario().onActivity(a -> {

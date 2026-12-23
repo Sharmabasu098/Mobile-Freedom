@@ -215,11 +215,17 @@ jobs:
           log_file="android/m13-a11y0601-diagnostics/diagnostic-capture.log"
           {
             echo "=== ADB devices (best effort; AVD may already be stopped) ==="
-            adb devices -l 2>&1 || true
-            echo "=== Emulator boot state (best effort) ==="
-            adb shell getprop sys.boot_completed 2>&1 || true
-            echo "=== Focused lifecycle/system logcat (best effort) ==="
-            adb logcat -d -v threadtime -t 5000 2>&1 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|ActivityScenario|M13_A11Y0601' || true
+            bounded() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+            echo "=== Bounded ADB device check (8s max) ==="
+            bounded 8 adb devices -l 2>&1 || true
+            echo "=== Bounded emulator boot-state check (8s max) ==="
+            bounded 8 adb shell getprop sys.boot_completed 2>&1 || true
+            echo "=== Bounded guest memory snapshot (12s max) ==="
+            bounded 12 adb shell dumpsys meminfo 2>&1 || true
+            echo "=== Bounded guest CPU snapshot (12s max) ==="
+            bounded 12 adb shell dumpsys cpuinfo 2>&1 || true
+            echo "=== Bounded lifecycle/system logcat (15s max) ==="
+            bounded 15 adb logcat -d -v threadtime -t 5000 2>&1 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|ActivityScenario|M13_A11Y0601' || true
             echo "=== Host memory ==="
             vm_stat 2>&1 || true
             echo "=== Host disk ==="
@@ -396,6 +402,64 @@ jobs:
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
             android/m13-a11y0401-diagnostics/
+          if-no-files-found: warn
+
+  a11y1202-lifecycle-diagnostic:
+    name: M13 Isolated a11y1202 Hindi Dark Largest-Font Lifecycle Diagnostic
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only a11y1202 and capture lifecycle plus emulator resource diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            echo "=== Pre-test emulator state ==="
+            adb devices -l
+            adb shell getprop sys.boot_completed
+            adb shell dumpsys meminfo
+            adb shell dumpsys cpuinfo
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1202_hindiDarkLargestFontVoiceControlsRemainVisibleAndUsable
+            test_exit=$?
+            echo "=== Post-test ADB state ==="
+            adb devices -l || true
+            echo "=== Post-test guest memory ==="
+            adb shell dumpsys meminfo || true
+            echo "=== Post-test guest CPU ==="
+            adb shell dumpsys cpuinfo || true
+            echo "=== a11y1202 lifecycle and system ANR log ==="
+            adb logcat -d -v threadtime -t 5000 | grep -i -E 'M13_A11Y1202_LIFECYCLE|FATAL EXCEPTION|ANR in|WATCHDOG|DeadSystem|ActivityTaskManager|ActivityManager' || true
+            exit $test_exit
+
+      - name: Upload isolated a11y1202 test and lifecycle diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-a11y1202-lifecycle-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
           if-no-files-found: warn
 
   a11y1201-lifecycle-diagnostic:
