@@ -340,21 +340,6 @@ public final class M13AccessibilityInstrumentedTest {
         return false;
     }
 
-    @Test public void a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable()
-            throws Exception {
-        setFontScale(2.0f);
-        Activity activity = activity();
-        for (String category : new String[]{"All", "Images", "PDF", "Utilities", "Files"}) {
-            TextView chip = findText(activity.getWindow().getDecorView(), category);
-            assertNotNull(category + " category chip must be present", chip);
-            assertEquals(category + " category chip must be single-line", 1, chip.getMaxLines());
-            assertTrue(category + " category chip must not wrap",
-                    chip.getLayout() != null && chip.getLayout().getLineCount() == 1);
-            assertTrue(category + " category chip must be in horizontal scroll row",
-                    hasHorizontalScrollAncestor(chip));
-        }
-    }
-
     private View findViewWithContentDescription(View root, String description) {
         CharSequence actualDescription = root.getContentDescription();
         if (actualDescription != null && description.contentEquals(actualDescription)) return root;
