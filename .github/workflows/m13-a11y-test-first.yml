@@ -132,7 +132,72 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+            mkdir -p m13-a11y1001-diagnostics
+            adb logcat -c
+            adb logcat -v threadtime -s M13_A11Y1001_LIFECYCLE:I ActivityTaskManager:I ActivityManager:I '*:S' > m13-a11y1001-diagnostics/lifecycle-live.log 2>&1 &
+            LOGCAT_PID=$!
+            set +e
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+            TEST_EXIT=$?
+            kill "$LOGCAT_PID" 2>/dev/null || true
+            wait "$LOGCAT_PID" 2>/dev/null || true
+            echo "a11y1001 instrumentation exit code: $TEST_EXIT"
+            exit "$TEST_EXIT"
+
+      - name: Verify a11y1001 XML contains exactly one executed test
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          expected = "a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable"
+          reports = glob.glob("android/app/build/outputs/androidTest-results/**/*.xml", recursive=True)
+          matches = []
+          for path in reports:
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              for case in root.iter("testcase"):
+                  if case.attrib.get("name") == expected:
+                      matches.append((path, root, case))
+
+          if len(matches) != 1:
+              print(f"FAIL: expected exactly one XML testcase named {expected}; found {len(matches)}")
+              print("XML reports:", reports)
+              sys.exit(1)
+
+          path, root, case = matches[0]
+          print(f"XML report: {path}")
+          print(f"tests={root.attrib.get('tests')} failures={root.attrib.get('failures')} errors={root.attrib.get('errors')} skipped={root.attrib.get('skipped')}")
+          if root.attrib.get("tests") != "1":
+              print("FAIL: isolated XML must report exactly one test")
+              sys.exit(1)
+          if any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+              print("FAIL: a11y1001 testcase contains failure, error, or skipped result")
+              sys.exit(1)
+          print("PASS: exactly one a11y1001 testcase executed without failure.")
+          PY
+
+      - name: Verify a11y1001 Activity lifecycle evidence
+        if: always()
+        shell: bash
+        run: |
+          log="android/m13-a11y1001-diagnostics/lifecycle-live.log"
+          test -s "$log" || { echo "FAIL: lifecycle log missing or empty"; exit 1; }
+          for event in onActivityCreated onActivityResumed onActivityDestroyed; do
+            if ! grep -q "$event" "$log"; then
+              echo "FAIL: missing lifecycle event $event"
+              cat "$log"
+              exit 1
+            fi
+          done
+          echo "PASS: Created, Resumed and Destroyed lifecycle events captured."
+          cat "$log"
 
       - name: Capture isolated a11y1001 emulator and runner diagnostics
         if: always()
@@ -248,6 +313,8 @@ jobs:
   a11y0201-lifecycle-diagnostic:
     name: M13 Isolated a11y0201 Font-Scale and Lifecycle Diagnostic
     runs-on: macos-15-intel
+    needs: a11y1001-lifecycle-diagnostic
+    if: needs.a11y1001-lifecycle-diagnostic.result == 'success'
     timeout-minutes: 35
     steps:
       - name: Checkout repository
