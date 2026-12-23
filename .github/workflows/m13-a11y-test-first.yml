@@ -132,7 +132,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+            chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
 
       - name: Capture isolated a11y1001 emulator and runner diagnostics
         if: always()
@@ -275,8 +275,18 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
+            set +e
+            mkdir -p m13-a11y0201-diagnostics
+            # Preserve system logs on the runner while the emulator is still alive.
+            adb logcat -b all -v threadtime > m13-a11y0201-diagnostics/logcat-live.txt 2>&1 &
+            LOGCAT_PID=$!
             chmod +x ./scripts/gradle-with-429-retry.sh
             ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0201_normalFont_navigationLabelsAreVisible
+            TEST_EXIT=$?
+            kill "$LOGCAT_PID" 2>/dev/null || true
+            wait "$LOGCAT_PID" 2>/dev/null || true
+            echo "a11y0201 instrumentation exit code: $TEST_EXIT"
+            exit "$TEST_EXIT"
 
       # Best-effort emulator capture is bounded; test-report upload runs independently.
       - name: Capture isolated lifecycle and emulator diagnostics
