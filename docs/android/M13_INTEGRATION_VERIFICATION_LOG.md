@@ -10,3 +10,28 @@
 - Current gate: rerun Android build, dashboard unit tests and emulator accessibility instrumentation on the updated PR head.
 - Real-device Hindi + Dark Mode + largest-font screenshots remain required before M13 PASS.
 - No merge authorized or performed.
+
+## Navigation Design Clarification — Website vs Android APK
+
+**Decision: CONFIRMED. The Website and Android APK have separate navigation requirements.**
+
+### Android APK
+- Keep all four Bottom Navigation buttons: **Home, Tools, AI, and Settings**.
+- Do not remove or hide any of these four buttons from the Android APK.
+- The four-button Bottom Navigation shown in the Android APK screenshot is intentional and is not a defect.
+- No APK navigation-removal change is authorized by the Website navigation decision.
+
+### Website
+- Remove **Home** and **Tools** from the Website Bottom Navigation.
+- Place **AI** and **Settings** in the Website Header.
+- Keep the Website navigation change isolated to the Website; do not apply it to the Android APK.
+
+### Evidence and acceptance boundary
+- Visual reference: Android APK screenshot supplied on 2026-12-23 (Mobile Freedom Home screen showing Home, Tools, AI, and Settings in the Bottom Navigation).
+- Evaluate Website and Android APK navigation against their own respective requirements. Do not use one platform's navigation criteria to fail the other.
+- This clarification does not change any existing M13 acceptance criteria or test assertions.
+- Preserve already-passing Android tests; do not modify them unnecessarily.
+- PR #67 remains Draft and must not be merged without explicit authorization.
+
+**Clarification status:** CONFIRMED  
+**M13 overall status:** NOT YET FINAL PASS. Remaining acceptance evidence is still required.
