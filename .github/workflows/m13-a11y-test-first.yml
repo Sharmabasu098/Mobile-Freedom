@@ -18,6 +18,8 @@ jobs:
   android-instrumentation:
     name: M13 Android Accessibility Instrumentation
     runs-on: macos-15-intel
+    needs: a11y0201-lifecycle-diagnostic
+    if: needs.a11y0201-lifecycle-diagnostic.result == 'success'
     timeout-minutes: 45
     steps:
       - name: Checkout repository
@@ -95,7 +97,6 @@ jobs:
   a11y1001-lifecycle-diagnostic:
     name: M13 Isolated a11y1001 Large-Font and Lifecycle Diagnostic
     runs-on: macos-15-intel
-    needs: android-instrumentation
     if: always()
     timeout-minutes: 30
     steps:
