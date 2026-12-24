@@ -132,9 +132,7 @@ public final class M13AccessibilityInstrumentedTest {
                     (android.speech.tts.TextToSpeech) engineField.get(activity);
 
             Log.i(tag, "APP_TTS_STATE speechEngineReady=" + ready
-                    + " enginePresent=" + (engine != null)
-                    + " defaultEngine=" + android.speech.tts.TextToSpeech.getDefaultEngine(
-                            activity));
+                    + " enginePresent=" + (engine != null));
 
             if (engine != null) {
                 int languageResult = engine.setLanguage(new java.util.Locale("hi", "IN"));
