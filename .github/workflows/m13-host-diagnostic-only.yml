@@ -1,0 +1,123 @@
+name: M13 Host Emulator Diagnostic Only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-emulator-diagnostic:
+    name: M13 Host Emulator Diagnostics Only (No Instrumentation Tests)
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Record runner baseline
+        shell: bash
+        run: |
+          mkdir -p m13-host-diagnostics
+          {
+            echo "=== Diagnostic session start ==="
+            date -u +"UTC %Y-%m-%dT%H:%M:%SZ"
+            echo "=== Runner ==="
+            uname -a
+            echo "=== Virtualization support ==="
+            sysctl -n kern.hv_support || true
+            echo "=== Host memory baseline ==="
+            vm_stat
+            echo "=== Host disk baseline ==="
+            df -h
+            echo "=== Existing emulator/qemu processes ==="
+            pgrep -alf 'emulator|qemu' || true
+          } | tee m13-host-diagnostics/runner-baseline.log
+
+      - name: Boot emulator and observe host only (no Gradle or instrumentation)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          script: |
+            set +e
+            diag="$GITHUB_WORKSPACE/m13-host-diagnostics"
+            mkdir -p "$diag"
+            echo "=== Emulator observation start ===" | tee "$diag/host-timeline.log"
+            date -u +"UTC %Y-%m-%dT%H:%M:%SZ" | tee -a "$diag/host-timeline.log"
+            adb devices -l | tee "$diag/adb-before-observation.txt"
+            adb shell getprop sys.boot_completed | tee "$diag/guest-boot-state.txt"
+            adb logcat -c
+            adb logcat -v threadtime -b all > "$diag/guest-logcat-live.txt" 2>&1 &
+            LOGCAT_PID=$!
+            (
+              for sample in $(seq 1 24); do
+                echo "=== SAMPLE $sample UTC $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
+                vm_stat
+                echo "--- emulator/qemu process list ---"
+                pgrep -alf 'emulator|qemu' || true
+                ps -axo pid,ppid,state,%cpu,%mem,rss,etime,command | grep -E '[e]mulator|[q]emu' || true
+                sleep 5
+              done
+            ) > "$diag/host-resource-timeline.log" 2>&1 &
+            MONITOR_PID=$!
+            wait "$MONITOR_PID"
+            echo "=== Emulator observation end ===" | tee -a "$diag/host-timeline.log"
+            date -u +"UTC %Y-%m-%dT%H:%M:%SZ" | tee -a "$diag/host-timeline.log"
+            adb devices -l > "$diag/adb-after-observation.txt" 2>&1 || true
+            adb shell getprop sys.boot_completed > "$diag/guest-boot-state-after.txt" 2>&1 || true
+            adb logcat -d -v threadtime -t 10000 > "$diag/guest-logcat-final.txt" 2>&1 || true
+            echo "=== Emulator/qemu processes before runner cleanup ===" > "$diag/emulator-process-before-cleanup.txt"
+            pgrep -alf 'emulator|qemu' >> "$diag/emulator-process-before-cleanup.txt" 2>&1 || true
+            ps -axo pid,ppid,state,%cpu,%mem,rss,etime,command | grep -E '[e]mulator|[q]emu' >> "$diag/emulator-process-before-cleanup.txt" 2>&1 || true
+            echo "=== Host memory before runner cleanup ===" > "$diag/host-memory-before-cleanup.txt"
+            vm_stat >> "$diag/host-memory-before-cleanup.txt" 2>&1 || true
+            kill "$LOGCAT_PID" 2>/dev/null || true
+            wait "$LOGCAT_PID" 2>/dev/null || true
+            exit 0
+
+      - name: Capture host crash reports and final process state
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          mkdir -p m13-host-diagnostics
+          {
+            echo "=== Post-step UTC timestamp ==="
+            date -u +"UTC %Y-%m-%dT%H:%M:%SZ"
+            echo "=== Emulator/qemu process list ==="
+            pgrep -alf 'emulator|qemu' || true
+            ps -axo pid,ppid,state,%cpu,%mem,rss,etime,command | grep -E '[e]mulator|[q]emu' || true
+            echo "=== Host memory ==="
+            vm_stat
+            echo "=== Host disk ==="
+            df -h
+            echo "=== Recent macOS diagnostic reports (last 120 minutes) ==="
+            for d in "$HOME/Library/Logs/DiagnosticReports" "/Library/Logs/DiagnosticReports"; do
+              echo "--- $d ---"
+              if [ -d "$d" ]; then
+                find "$d" -type f -mmin -120 -print 2>&1
+              else
+                echo "Directory unavailable"
+              fi
+            done
+          } > m13-host-diagnostics/host-post-step-and-crash-reports.log 2>&1
+          cat m13-host-diagnostics/host-post-step-and-crash-reports.log
+
+      - name: Upload host-only diagnostic artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-host-emulator-diagnostic-only
+          path: m13-host-diagnostics/
+          if-no-files-found: error
+          retention-days: 14
