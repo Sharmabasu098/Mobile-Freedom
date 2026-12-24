@@ -131,6 +131,7 @@ jobs:
           path: |
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
+            android/m13-host-diagnostics/
           if-no-files-found: warn
 
   a11y1001-lifecycle-diagnostic:
