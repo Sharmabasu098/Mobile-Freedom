@@ -56,7 +56,46 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
+            set +e
+            mkdir -p m13-host-diagnostics
+            diag="m13-host-diagnostics"
+            echo "=== Host diagnostic session start ===" | tee "$diag/host-timeline.log"
+            date -u +"UTC %Y-%m-%dT%H:%M:%SZ" | tee -a "$diag/host-timeline.log"
+            echo "=== Emulator processes before test ===" | tee "$diag/emulator-process-before.txt"
+            pgrep -alf 'emulator|qemu' | tee -a "$diag/emulator-process-before.txt" || true
+            (
+              while true; do
+                echo "=== SAMPLE $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
+                vm_stat
+                pgrep -alf 'emulator|qemu' || true
+                ps -axo pid,ppid,state,%cpu,%mem,rss,etime,command | grep -E '[e]mulator|[q]emu' || true
+                sleep 5
+              done
+            ) > "$diag/host-resource-timeline.log" 2>&1 &
+            MONITOR_PID=$!
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
+            TEST_EXIT=$?
+            echo "=== Gradle/test exit code: $TEST_EXIT ===" | tee -a "$diag/host-timeline.log"
+            date -u +"UTC %Y-%m-%dT%H:%M:%SZ" | tee -a "$diag/host-timeline.log"
+            echo "=== Emulator processes immediately after Gradle ===" | tee "$diag/emulator-process-after-gradle.txt"
+            pgrep -alf 'emulator|qemu' | tee -a "$diag/emulator-process-after-gradle.txt" || true
+            echo "=== Emulator process details ===" | tee "$diag/emulator-process-details.txt"
+            ps -axo pid,ppid,state,%cpu,%mem,rss,etime,command | grep -E '[e]mulator|[q]emu' | tee -a "$diag/emulator-process-details.txt" || true
+            echo "=== Host memory after Gradle, before runner cleanup ===" | tee "$diag/host-memory-after-gradle.txt"
+            vm_stat | tee -a "$diag/host-memory-after-gradle.txt"
+            echo "=== Recent macOS diagnostic reports ===" | tee "$diag/macos-crash-reports.txt"
+            for d in "$HOME/Library/Logs/DiagnosticReports" "/Library/Logs/DiagnosticReports"; do
+              echo "--- $d ---" | tee -a "$diag/macos-crash-reports.txt"
+              if [ -d "$d" ]; then
+                find "$d" -type f -mmin -90 -print 2>&1 | tee -a "$diag/macos-crash-reports.txt"
+              else
+                echo "Directory unavailable" | tee -a "$diag/macos-crash-reports.txt"
+              fi
+            done
+            kill "$MONITOR_PID" 2>/dev/null || true
+            wait "$MONITOR_PID" 2>/dev/null || true
+            exit "$TEST_EXIT"
 
       - name: Capture post-test emulator and runner diagnostics
         if: always()
