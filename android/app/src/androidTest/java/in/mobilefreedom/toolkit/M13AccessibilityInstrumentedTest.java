@@ -118,6 +118,44 @@ public final class M13AccessibilityInstrumentedTest {
         }
     }
 
+    // Diagnostic-only observation of the Activity's existing TTS instance.
+    // This does not create a second engine or change production code.
+    private void logTtsInitializationEvidence(Activity activity, String tag) {
+        try {
+            Field readyField = MainActivity.class.getDeclaredField("speechEngineReady");
+            readyField.setAccessible(true);
+            boolean ready = readyField.getBoolean(activity);
+
+            Field engineField = MainActivity.class.getDeclaredField("textToSpeech");
+            engineField.setAccessible(true);
+            android.speech.tts.TextToSpeech engine =
+                    (android.speech.tts.TextToSpeech) engineField.get(activity);
+
+            Log.i(tag, "APP_TTS_STATE speechEngineReady=" + ready
+                    + " enginePresent=" + (engine != null)
+                    + " defaultEngine=" + android.speech.tts.TextToSpeech.getDefaultEngine(
+                            activity));
+
+            if (engine != null) {
+                int languageResult = engine.setLanguage(new java.util.Locale("hi", "IN"));
+                Log.i(tag, "APP_TTS_HINDI_SET_LANGUAGE_RESULT=" + languageResult
+                        + " LANG_AVAILABLE="
+                        + android.speech.tts.TextToSpeech.LANG_AVAILABLE
+                        + " LANG_COUNTRY_AVAILABLE="
+                        + android.speech.tts.TextToSpeech.LANG_COUNTRY_AVAILABLE
+                        + " LANG_COUNTRY_VAR_AVAILABLE="
+                        + android.speech.tts.TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE
+                        + " LANG_MISSING_DATA="
+                        + android.speech.tts.TextToSpeech.LANG_MISSING_DATA
+                        + " LANG_NOT_SUPPORTED="
+                        + android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED);
+                Log.i(tag, "APP_TTS_LANGUAGE_AFTER_PROBE=" + engine.getLanguage());
+            }
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            Log.e(tag, "APP_TTS_DIAGNOSTIC_ERROR", error);
+        }
+    }
+
     private void awaitTtsEngineReady() {
         long deadline = SystemClock.uptimeMillis() + 15000L;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -128,6 +166,13 @@ public final class M13AccessibilityInstrumentedTest {
             // Condition-based polling; the timeout is a failure bound, not a fixed startup delay.
             SystemClock.sleep(50L);
         }
+        AtomicReference<Activity> currentActivity = new AtomicReference<>();
+        scenarioRule.getScenario().onActivity(currentActivity::set);
+        if (currentActivity.get() != null) {
+            logTtsInitializationEvidence(currentActivity.get(), "M13_A11Y1202_LIFECYCLE");
+        }
+        Log.e("M13_A11Y1202_LIFECYCLE",
+                "APP_TTS_READY_TIMEOUT elapsedMs=15000");
         fail("TextToSpeech engine did not report ready before voice-control interaction");
     }
 
