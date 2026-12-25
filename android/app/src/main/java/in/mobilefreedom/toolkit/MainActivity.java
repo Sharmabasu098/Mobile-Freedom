@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -70,8 +71,18 @@ public final class MainActivity extends Activity {
         } else {
             fontSize = getPreferences(MODE_PRIVATE).getString(STATE_FONT_SIZE, "normal");
         }
+        final int activityInstance = System.identityHashCode(this);
+        Log.i("M13_TTS_DIAGNOSTIC", "TTS_INIT_REQUEST activityInstance="
+                + activityInstance + " thread=" + Thread.currentThread().getName());
         textToSpeech = new TextToSpeech(this, status -> {
+            Log.i("M13_TTS_DIAGNOSTIC", "TTS_ON_INIT activityInstance="
+                    + activityInstance + " status=" + status
+                    + " thread=" + Thread.currentThread().getName()
+                    + " mainThread=" + (android.os.Looper.myLooper()
+                            == android.os.Looper.getMainLooper()));
             speechEngineReady = status == TextToSpeech.SUCCESS;
+            Log.i("M13_TTS_DIAGNOSTIC", "TTS_READY_FLAG activityInstance="
+                    + activityInstance + " ready=" + speechEngineReady);
             if (speechEngineReady) configureSpeechLanguage();
         });
         render();
