@@ -9,6 +9,9 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - "android/**"
+      - ".github/workflows/m13-a11y-test-first.yml"
   workflow_dispatch:
 
 permissions:
