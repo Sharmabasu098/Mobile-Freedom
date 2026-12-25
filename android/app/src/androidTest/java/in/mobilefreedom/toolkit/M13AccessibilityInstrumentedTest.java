@@ -403,6 +403,7 @@ public final class M13AccessibilityInstrumentedTest {
                 new Application.ActivityLifecycleCallbacks() {
             private void record(String event, Activity activity) {
                 Log.i(diagnosticTag, event + " activity=" + activity.getClass().getSimpleName()
+                        + " instance=" + System.identityHashCode(activity)
                         + " finishing=" + activity.isFinishing()
                         + " changingConfig=" + activity.isChangingConfigurations()
                         + " thread=" + Thread.currentThread().getName()
