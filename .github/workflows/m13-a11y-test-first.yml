@@ -136,7 +136,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            bash -c "mkdir -p m13-a11y1001-diagnostics; adb logcat -c; adb logcat -v threadtime -s M13_A11Y1001_LIFECYCLE:I ActivityTaskManager:I ActivityManager:I '*:S' > m13-a11y1001-diagnostics/lifecycle-live.log 2>&1 & LOGCAT_PID=\$!; set +e; chmod +x ./scripts/gradle-with-429-retry.sh; ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable; TEST_EXIT=\$?; kill \"\$LOGCAT_PID\" 2>/dev/null || true; wait \"\$LOGCAT_PID\" 2>/dev/null || true; echo \"a11y1001 instrumentation exit code: \$TEST_EXIT\"; exit \"\$TEST_EXIT\""
+            bash -c "set -e; mkdir -p m13-a11y1001-diagnostics; adb logcat -c; { echo '=== PRE-TEST emulator boot evidence ==='; date -u; adb devices -l; echo -n 'sys.boot_completed='; adb shell getprop sys.boot_completed; echo -n 'bootanim='; adb shell getprop init.svc.bootanim; echo '=== PRE-TEST build fingerprint ==='; adb shell getprop ro.build.fingerprint; } | tee m13-a11y1001-diagnostics/pre-test-emulator-boot.txt; adb logcat -v threadtime -s M13_A11Y1001_LIFECYCLE:I ActivityTaskManager:I ActivityManager:I '*:S' > m13-a11y1001-diagnostics/lifecycle-live.log 2>&1 & LOGCAT_PID=\$!; set +e; chmod +x ./scripts/gradle-with-429-retry.sh; ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable; TEST_EXIT=\$?; kill \"\$LOGCAT_PID\" 2>/dev/null || true; wait \"\$LOGCAT_PID\" 2>/dev/null || true; echo \"a11y1001 instrumentation exit code: \$TEST_EXIT\" | tee m13-a11y1001-diagnostics/test-execution-result.txt; find app/build/outputs/androidTest-results -type f -name '*.xml' -print -exec cp {} m13-a11y1001-diagnostics/ \; 2>/dev/null || true; exit \"\$TEST_EXIT\""
 
       - name: Verify a11y1001 XML contains exactly one executed test
         if: always()
@@ -258,7 +258,24 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
+            set -e
+            mkdir -p m13-a11y0601-diagnostics
             chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:installDebug :app:installDebugAndroidTest
+            {
+              echo "=== Installed target APK package path ==="
+              adb shell pm path in.mobilefreedom.toolkit
+              echo "=== Installed instrumentation APK package path ==="
+              adb shell pm path in.mobilefreedom.toolkit.test
+              echo "=== Target package dump ==="
+              adb shell dumpsys package in.mobilefreedom.toolkit
+              echo "=== Instrumentation package dump ==="
+              adb shell dumpsys package in.mobilefreedom.toolkit.test
+              echo "=== Merged target manifest ==="
+              find app/build/intermediates -path '*merged_manifest*debug*' -name AndroidManifest.xml -print -exec cat {} \;
+              echo "=== Merged androidTest manifest ==="
+              find app/build/intermediates -path '*merged_manifest*debugAndroidTest*' -name AndroidManifest.xml -print -exec cat {} \;
+            } > m13-a11y0601-diagnostics/installed-package-manifest-evidence.txt 2>&1
             ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0601_allNavigationItemsMeetMinimumTouchTarget
 
       - name: Capture isolated a11y0601 lifecycle diagnostics
