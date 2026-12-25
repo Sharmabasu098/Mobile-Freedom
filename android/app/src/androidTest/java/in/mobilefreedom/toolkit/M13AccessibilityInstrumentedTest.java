@@ -63,10 +63,9 @@ public final class M13AccessibilityInstrumentedTest {
     };
 
     @Rule public final TestRule lifecycleRules =
-            // Close ActivityScenario before restoring the system font scale.
-            // Restoring the setting while the Activity is still managed can
-            // leave it PAUSED during ActivityScenarioRule teardown.
-            RuleChain.outerRule(restoreFontScaleRule).around(scenarioRule);
+            // Restore the system font scale while ActivityScenario and UiAutomation
+            // are still active; then let ActivityScenarioRule close the Activity.
+            RuleChain.outerRule(scenarioRule).around(restoreFontScaleRule);
 
     private static void runShellCommand(String command) {
         try {
