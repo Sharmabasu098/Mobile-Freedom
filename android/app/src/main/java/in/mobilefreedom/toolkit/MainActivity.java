@@ -373,7 +373,7 @@ public final class MainActivity extends Activity {
 
     private void renderToolsPage() {
         sectionTitle(hindi ? "टूल लाइब्रेरी" : "Tool library",
-                hindi ? "सभी 10 टूल एक जगह" : "All 10 tools, in one place");
+                hindi ? "सभी 11 टूल एक जगह" : "All 11 tools, in one place");
         addSearch(content);
         gap(content, 10);
         addCategoryChips(content);
