@@ -183,6 +183,7 @@ jobs:
             # Stop logcat only after all guest-side captures have been attempted.
             kill "$LOGCAT_PID" 2>/dev/null || true
             wait "$LOGCAT_PID" 2>/dev/null || true
+            grep -E 'M13_A11Y1001_LIFECYCLE|ActivityTaskManager|ActivityManager' m13-a11y1001-diagnostics/logcat-live.txt > m13-a11y1001-diagnostics/lifecycle-live.log || true
             echo "a11y1001 instrumentation exit code: $TEST_EXIT"
             exit "$TEST_EXIT"
 
