@@ -64,7 +64,7 @@ public final class DashboardCatalogTest {
         for(Object t:images)assertEquals("Images",value(t,"category"));
         assertEquals(11,((List<?>)invoke("filterByCategory",new Class<?>[]{String.class},new Object[]{null})).size());
     }
-    @Test public void assistantIsSeparateFromTenTools() throws Exception {
+    @Test public void assistantIsSeparateFromElevenTools() throws Exception {
         Class<?> c=catalog();assertEquals(11,tools().size());assertEquals("AI Storage Assistant",c.getField("ASSISTANT_TITLE").get(null));
         String id=(String)c.getField("ASSISTANT_ID").get(null);for(Object t:tools())assertFalse(id.equals(value(t,"id")));
     }
