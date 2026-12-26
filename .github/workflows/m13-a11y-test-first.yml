@@ -1,14 +1,17 @@
 name: M13 Accessibility Test-First
+# Re-trigger PR validation after workflow registration on the base branch.
 
 on:
   push:
     branches:
       - m13-a11y-test-first
+      - m13-integration-test-first
   pull_request:
     branches:
       - main
     paths:
       - "android/**"
+      - ".github/workflows/m13-a11y-test-first.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,6 +21,8 @@ jobs:
   android-instrumentation:
     name: M13 Android Accessibility Instrumentation
     runs-on: macos-15-intel
+    needs: a11y0201-lifecycle-diagnostic
+    if: needs.a11y0201-lifecycle-diagnostic.result == 'success'
     timeout-minutes: 45
     steps:
       - name: Checkout repository
@@ -54,13 +59,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            adb wait-for-device
-            adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
-            adb get-state
-            adb shell getprop ro.build.version.sdk
-            adb shell dumpsys meminfo
-            chmod +x ./gradlew
-            ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
+            chmod +x ./scripts/gradle-with-429-retry.sh && ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest
 
       - name: Capture post-test emulator and runner diagnostics
         if: always()
@@ -98,10 +97,9 @@ jobs:
             android/app/build/reports/androidTests/
           if-no-files-found: warn
 
-  large-font-diagnostic:
-    name: M13 Isolated Large-Font Diagnostic
+  a11y1001-lifecycle-diagnostic:
+    name: M13 Isolated a11y1001 Large-Font and Lifecycle Diagnostic
     runs-on: macos-15-intel
-    needs: android-instrumentation
     if: always()
     timeout-minutes: 30
     steps:
@@ -138,35 +136,469 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            adb wait-for-device
-            adb shell 'until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done'
-            adb get-state
-            adb shell getprop ro.build.version.sdk
-            adb shell dumpsys meminfo
-            chmod +x ./gradlew
-            ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+            bash -c "mkdir -p m13-a11y1001-diagnostics; adb logcat -c; adb logcat -v threadtime -s M13_A11Y1001_LIFECYCLE:I ActivityTaskManager:I ActivityManager:I '*:S' > m13-a11y1001-diagnostics/lifecycle-live.log 2>&1 & LOGCAT_PID=\$!; set +e; chmod +x ./scripts/gradle-with-429-retry.sh; ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable; TEST_EXIT=\$?; kill \"\$LOGCAT_PID\" 2>/dev/null || true; wait \"\$LOGCAT_PID\" 2>/dev/null || true; echo \"a11y1001 instrumentation exit code: \$TEST_EXIT\"; exit \"\$TEST_EXIT\""
 
-      - name: Capture isolated emulator and runner diagnostics
+      - name: Verify a11y1001 XML contains exactly one executed test
         if: always()
+        shell: bash
         run: |
-          echo "=== ADB devices ==="
-          adb devices -l || true
-          echo "=== Emulator boot state ==="
-          adb shell getprop sys.boot_completed || true
-          echo "=== Guest memory ==="
-          adb shell dumpsys meminfo || true
-          echo "=== Host memory ==="
-          vm_stat || true
-          echo "=== Host disk ==="
-          df -h || true
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
 
-      - name: Upload isolated large-font diagnostics
+          expected = "a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable"
+          expected_class = "in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest"
+          reports = glob.glob("android/app/build/outputs/androidTest-results/**/*.xml", recursive=True)
+          target_matches = []
+          infrastructure_failures = []
+
+          for report_path in reports:
+              try:
+                  root = ET.parse(report_path).getroot()
+              except ET.ParseError:
+                  continue
+
+              # Gradle's XML may include a separate android-test suite with a
+              # synthetic testRunFailed testcase when instrumentation aborts.
+              # That runner-level record is not a second selected app test.
+              for suite in root.iter("testsuite"):
+                  for case in suite.findall("testcase"):
+                      if (suite.attrib.get("name") == "android-test"
+                              and case.attrib.get("name") == "testRunFailed"):
+                          infrastructure_failures.append((report_path, case))
+                      if (suite.attrib.get("name") == expected_class
+                              and case.attrib.get("name") == expected):
+                          target_matches.append((report_path, suite, case))
+
+          if len(target_matches) != 1:
+              print(f"FAIL: expected exactly one selected a11y1001 testcase; found {len(target_matches)}")
+              print("XML reports:", reports)
+              sys.exit(1)
+
+          report_path, suite, case = target_matches[0]
+          print(f"XML report: {report_path}")
+          print(f"Selected suite: {suite.attrib.get('name')}")
+          print(f"Selected suite tests={suite.attrib.get('tests')} failures={suite.attrib.get('failures')} errors={suite.attrib.get('errors')} skipped={suite.attrib.get('skipped')}")
+          if suite.attrib.get("tests") != "1":
+              print("FAIL: a11y1001 suite must contain exactly one selected test")
+              sys.exit(1)
+
+          if infrastructure_failures:
+              print("FAIL: instrumentation runner emitted a separate testRunFailed infrastructure record; this is not a second selected app test.")
+              for infra_path, infra_case in infrastructure_failures:
+                  print(f"Runner failure in {infra_path}: {ET.tostring(infra_case, encoding='unicode')}")
+              sys.exit(1)
+
+          if any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+              print(f"FAIL: selected a11y1001 testcase did not complete cleanly: {ET.tostring(case, encoding='unicode')}")
+              sys.exit(1)
+
+          print("PASS: exactly one selected a11y1001 testcase executed without failure.")
+          PY
+
+      - name: Verify a11y1001 Activity lifecycle evidence
+        if: always()
+        shell: bash
+        run: |
+          log="android/m13-a11y1001-diagnostics/lifecycle-live.log"
+          test -s "$log" || { echo "FAIL: lifecycle log missing or empty"; exit 1; }
+          for event in onActivityCreated onActivityResumed onActivityDestroyed; do
+            if ! grep -q "$event" "$log"; then
+              echo "FAIL: missing lifecycle event $event"
+              cat "$log"
+              exit 1
+            fi
+          done
+          echo "PASS: Created, Resumed and Destroyed lifecycle events captured."
+          cat "$log"
+
+      - name: Capture isolated a11y1001 emulator and runner diagnostics
+        if: always()
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          # Keep the isolated test result authoritative. A stopped AVD is not a test failure.
+          set +e
+          mkdir -p android/m13-a11y1001-diagnostics
+          log_file="android/m13-a11y1001-diagnostics/diagnostic-capture.log"
+          {
+            echo "=== Isolated test report is stored separately from the full-suite report ==="
+            echo "=== ADB devices (best effort; AVD may already be stopped) ==="
+            adb devices -l 2>&1 || true
+            echo "=== Emulator boot state (best effort) ==="
+            adb shell getprop sys.boot_completed 2>&1 || true
+            echo "=== Guest memory (best effort) ==="
+            adb shell dumpsys meminfo 2>&1 || true
+            echo "=== Host memory ==="
+            vm_stat 2>&1 || true
+            echo "=== Host disk ==="
+            df -h 2>&1 || true
+          } > "$log_file" 2>&1
+          cat "$log_file" || true
+          exit 0
+
+      - name: Upload isolated a11y1001 diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m13-large-font-isolated-diagnostics
+          name: m13-a11y1001-lifecycle-diagnostics
           path: |
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
-            android/m13-large-font-diagnostics/
+            android/m13-a11y1001-diagnostics/
+          if-no-files-found: warn
+
+  a11y0601-lifecycle-diagnostic:
+    name: M13 Isolated a11y0601 Touch-Target and Lifecycle Diagnostic
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only a11y0601 touch-target test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0601_allNavigationItemsMeetMinimumTouchTarget
+
+      - name: Capture isolated a11y0601 lifecycle diagnostics
+        if: always()
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          # The emulator runner may already have shut the AVD down after Gradle exits.
+          # Capture is best-effort: missing ADB must not turn a passing test into a failed job.
+          set +e
+          mkdir -p android/m13-a11y0601-diagnostics
+          log_file="android/m13-a11y0601-diagnostics/diagnostic-capture.log"
+          {
+            echo "=== ADB devices (best effort; AVD may already be stopped) ==="
+            bounded() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+            echo "=== Bounded ADB device check (8s max) ==="
+            bounded 8 adb devices -l 2>&1 || true
+            echo "=== Bounded emulator boot-state check (8s max) ==="
+            bounded 8 adb shell getprop sys.boot_completed 2>&1 || true
+            echo "=== Bounded guest memory snapshot (12s max) ==="
+            bounded 12 adb shell dumpsys meminfo 2>&1 || true
+            echo "=== Bounded guest CPU snapshot (12s max) ==="
+            bounded 12 adb shell dumpsys cpuinfo 2>&1 || true
+            echo "=== Bounded lifecycle/system logcat (15s max) ==="
+            bounded 15 adb logcat -d -v threadtime -t 5000 2>&1 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|ActivityScenario|M13_A11Y0601' || true
+            echo "=== Host memory ==="
+            vm_stat 2>&1 || true
+            echo "=== Host disk ==="
+            df -h 2>&1 || true
+          } > "$log_file" 2>&1
+          cat "$log_file" || true
+          exit 0
+
+      - name: Upload isolated a11y0601 reports and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-a11y0601-lifecycle-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+            android/m13-a11y0601-diagnostics/
+          if-no-files-found: warn
+
+  a11y0201-lifecycle-diagnostic:
+    name: M13 Isolated a11y0201 Font-Scale and Lifecycle Diagnostic
+    runs-on: macos-15-intel
+    needs: a11y1001-lifecycle-diagnostic
+    if: needs.a11y1001-lifecycle-diagnostic.result == 'success'
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only a11y0201 and capture lifecycle diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            bash -c "set +e; mkdir -p m13-a11y0201-diagnostics; adb logcat -b all -v threadtime > m13-a11y0201-diagnostics/logcat-live.txt 2>&1 & LOGCAT_PID=\$!; chmod +x ./scripts/gradle-with-429-retry.sh; ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0201_normalFont_navigationLabelsAreVisible; TEST_EXIT=\$?; kill \"\$LOGCAT_PID\" 2>/dev/null || true; wait \"\$LOGCAT_PID\" 2>/dev/null || true; echo \"a11y0201 instrumentation exit code: \$TEST_EXIT\"; exit \"\$TEST_EXIT\""
+
+      # Best-effort emulator capture is bounded; test-report upload runs independently.
+      - name: Capture isolated lifecycle and emulator diagnostics
+        if: always()
+        timeout-minutes: 3
+        run: |
+          mkdir -p android/m13-a11y0201-diagnostics
+          {
+            echo "=== Bounded ADB diagnostic capture (maximum 6 checks, 10 seconds apart) ==="
+            adb_online=false
+            for attempt in 1 2 3 4 5 6; do
+              echo "ADB readiness check $attempt/6"
+              device_list="$(adb devices -l 2>&1 || true)"
+              printf '%s\n' "$device_list"
+              if printf '%s\n' "$device_list" | grep -E 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' >/dev/null; then
+                adb_online=true
+                break
+              fi
+              if [ "$attempt" -lt 6 ]; then sleep 10; fi
+            done
+
+            if [ "$adb_online" = true ]; then
+              echo "=== Emulator boot state ==="
+              adb shell getprop sys.boot_completed || true
+              echo "=== Guest memory ==="
+              adb shell dumpsys meminfo || true
+              echo "=== Focused system/lifecycle logcat ==="
+              adb logcat -d -v threadtime -t 4000 2>&1 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|M13_A11Y0201' || true
+            else
+              echo "ADB emulator remained offline after bounded checks; skipping guest-only diagnostics."
+            fi
+            echo "=== Host memory ==="
+            vm_stat || true
+            echo "=== Host disk ==="
+            df -h || true
+          } 2>&1 | tee android/m13-a11y0201-diagnostics/diagnostic-capture.log
+
+      - name: Upload isolated a11y0201 test reports and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-a11y0201-lifecycle-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+            android/m13-a11y0201-diagnostics/
+          if-no-files-found: warn
+
+  a11y0401-lifecycle-diagnostic:
+    name: M13 Isolated a11y0401 Parent-Clipping and Lifecycle Diagnostic
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only a11y0401 and capture lifecycle diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y0401_navigationAndLabelsAreNotClippedByParents
+
+      - name: Capture isolated a11y0401 lifecycle and emulator diagnostics
+        if: always()
+        timeout-minutes: 3
+        run: |
+          mkdir -p android/m13-a11y0401-diagnostics
+          {
+            echo "=== Bounded ADB diagnostic capture (maximum 6 checks, 10 seconds apart) ==="
+            adb_online=false
+            for attempt in 1 2 3 4 5 6; do
+              echo "ADB readiness check $attempt/6"
+              device_list="$(adb devices -l 2>&1 || true)"
+              printf '%s\n' "$device_list"
+              if printf '%s\n' "$device_list" | grep -E 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' >/dev/null; then
+                adb_online=true
+                break
+              fi
+              if [ "$attempt" -lt 6 ]; then sleep 10; fi
+            done
+
+            if [ "$adb_online" = true ]; then
+              echo "=== Emulator boot state ==="
+              adb shell getprop sys.boot_completed || true
+              echo "=== Guest memory ==="
+              adb shell dumpsys meminfo || true
+              echo "=== Focused lifecycle/system logcat ==="
+              adb logcat -d -v threadtime -t 5000 2>&1 | grep -i -E 'FATAL EXCEPTION IN SYSTEM PROCESS|system_server|WATCHDOG|ANR in|DeadSystem|ActivityTaskManager|ActivityScenario|M13_A11Y0401' || true
+            else
+              echo "ADB emulator remained offline after bounded checks; skipping guest-only diagnostics."
+            fi
+            echo "=== Host memory ==="
+            vm_stat || true
+            echo "=== Host disk ==="
+            df -h || true
+          } 2>&1 | tee android/m13-a11y0401-diagnostics/diagnostic-capture.log
+
+      - name: Upload isolated a11y0401 test reports and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-a11y0401-lifecycle-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+            android/m13-a11y0401-diagnostics/
+          if-no-files-found: warn
+
+  a11y1202-lifecycle-diagnostic:
+    name: M13 Isolated a11y1202 Hindi Dark Largest-Font Lifecycle Diagnostic
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only a11y1202 and capture lifecycle plus emulator resource diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            echo "=== Pre-test emulator state ==="
+            adb devices -l
+            adb shell getprop sys.boot_completed
+            adb shell dumpsys meminfo
+            adb shell dumpsys cpuinfo
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1202_hindiDarkLargestFontVoiceControlsRemainVisibleAndUsable
+            test_exit=$?
+            echo "=== Post-test ADB state ==="
+            adb devices -l || true
+            echo "=== Post-test guest memory ==="
+            adb shell dumpsys meminfo || true
+            echo "=== Post-test guest CPU ==="
+            adb shell dumpsys cpuinfo || true
+            echo "=== a11y1202 lifecycle and system ANR log ==="
+            adb logcat -d -v threadtime -t 5000 | grep -i -E 'M13_A11Y1202_LIFECYCLE|FATAL EXCEPTION|ANR in|WATCHDOG|DeadSystem|ActivityTaskManager|ActivityManager' || true
+            exit $test_exit
+
+      - name: Upload isolated a11y1202 test and lifecycle diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-a11y1202-lifecycle-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+          if-no-files-found: warn
+
+  a11y1201-lifecycle-diagnostic:
+    name: M13 Isolated a11y1201 Lifecycle and TTS Diagnostic
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run only a11y1201 and capture lifecycle, main-thread and TTS diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            echo "=== ADB pre-test ==="
+            adb devices -l
+            adb shell getprop sys.boot_completed
+            echo "=== TTS package/service pre-test ==="
+            adb shell pm list packages | grep -E 'tts|speech' || true
+            adb shell dumpsys package com.google.android.tts | head -n 100 || true
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13AccessibilityInstrumentedTest#a11y1201_aiAssistantShowsVisibleSpeakAndStopSpeechControls
+            test_exit=$?
+            echo "=== ADB post-test ==="
+            adb devices -l || true
+            echo "=== TTS services post-test ==="
+            adb shell dumpsys activity services | grep -i -C 4 'texttospeech\|tts' || true
+            echo "=== TTS package post-test ==="
+            adb shell dumpsys package com.google.android.tts | head -n 100 || true
+            echo "=== Focused lifecycle logcat ==="
+            adb logcat -d -v threadtime -s M13_A11Y1201_LIFECYCLE:I ActivityTaskManager:I ActivityManager:I TextToSpeech:I TTSService:I '*:S' || true
+            echo "=== System logcat errors ==="
+            adb logcat -d -v threadtime -t 2500 | grep -i -E 'FATAL EXCEPTION|ANR in|TextToSpeech|tts.*(died|disconnect|bind)|ActivityScenario|M13_A11Y1201' || true
+            exit $test_exit
+
+      - name: Upload isolated a11y1201 reports and emulator logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m13-a11y1201-lifecycle-tts-diagnostics
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
           if-no-files-found: warn

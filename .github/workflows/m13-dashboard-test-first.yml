@@ -1,5 +1,5 @@
 name: M13 Premium Dashboard Targeted Tests
-# Keep this workflow eligible on the integration branch and allow manual dispatch.
+# Keep this workflow eligible on the latest integration-branch CI head.
 
 on:
   push:
@@ -13,6 +13,7 @@ on:
       - main
     paths:
       - "android/**"
+      - ".github/workflows/m13-dashboard-test-first.yml"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +24,7 @@ jobs:
     name: Dashboard premium design and catalogue tests
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout selected workflow commit
+      - name: Checkout isolated test-first branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -80,5 +81,5 @@ jobs:
               fi
             done
           }
-
+          
           run_gradle_with_429_retry ./gradlew :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.DashboardCatalogTest" --tests "in.mobilefreedom.toolkit.DashboardDesignTest"
