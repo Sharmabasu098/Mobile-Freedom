@@ -155,39 +155,39 @@ jobs:
             TEST_EXIT=$?
 
             # Capture guest-side ANR evidence before android-emulator-runner tears down the AVD.
-            {
-              echo "=== Capture timestamp (UTC) ==="
-              date -u
-              echo "=== ADB devices before emulator teardown ==="
-              adb devices -l
-              echo "=== Emulator boot state ==="
-              adb shell getprop sys.boot_completed
-              echo "=== system_server PID ==="
-              SYSTEM_SERVER_PID="$(adb shell pidof system_server | tr -d '\r')"
-              echo "$SYSTEM_SERVER_PID"
-              echo "=== Last Activity ANR report ==="
-              adb shell dumpsys activity lastanr
-              echo "=== ANR trace directory listing ==="
-              adb shell ls -lt /data/anr
-              echo "=== Request Java thread dump from system_server (SIGQUIT) ==="
-              if [ -n "$SYSTEM_SERVER_PID" ]; then
-                adb shell kill -3 "$SYSTEM_SERVER_PID"
-                sleep 3
-              else
-                echo "system_server PID unavailable; SIGQUIT dump not requested."
-              fi
-              echo "=== Pull system ANR traces ==="
-              mkdir -p m13-a11y1001-diagnostics/anr
-              adb pull /data/anr m13-a11y1001-diagnostics/anr
-              echo "=== Pull current traces.txt if present ==="
-              adb pull /data/anr/traces.txt m13-a11y1001-diagnostics/anr/traces.txt
-              echo "=== Guest memory ==="
-              adb shell dumpsys meminfo
-              echo "=== Guest CPU ==="
-              adb shell dumpsys cpuinfo
-            } > m13-a11y1001-diagnostics/in-emulator-thread-dump-capture.log 2>&1
-            CAPTURE_EXIT=$?
-            echo "a11y1001 thread dump capture exit code: $CAPTURE_EXIT"
+            CAPTURE_LOG="m13-a11y1001-diagnostics/in-emulator-thread-dump-capture.log"
+            mkdir -p m13-a11y1001-diagnostics/anr
+            echo "=== Capture timestamp (UTC) ===" >> "$CAPTURE_LOG"
+            date -u >> "$CAPTURE_LOG" 2>&1
+            echo "=== ADB devices before emulator teardown ===" >> "$CAPTURE_LOG"
+            adb devices -l >> "$CAPTURE_LOG" 2>&1
+            echo "=== Emulator boot state ===" >> "$CAPTURE_LOG"
+            adb shell getprop sys.boot_completed >> "$CAPTURE_LOG" 2>&1
+            echo "=== system_server PID ===" >> "$CAPTURE_LOG"
+            SYSTEM_SERVER_PID="$(adb shell pidof system_server | tr -d '\\r')"
+            echo "$SYSTEM_SERVER_PID" >> "$CAPTURE_LOG"
+            echo "=== Last Activity ANR report ===" >> "$CAPTURE_LOG"
+            adb shell dumpsys activity lastanr >> "$CAPTURE_LOG" 2>&1
+            echo "=== ANR trace directory listing ===" >> "$CAPTURE_LOG"
+            adb shell ls -lt /data/anr >> "$CAPTURE_LOG" 2>&1
+            echo "=== Request Java thread dump from system_server (SIGQUIT) ===" >> "$CAPTURE_LOG"
+            if [ -n "$SYSTEM_SERVER_PID" ]; then
+              adb shell kill -3 "$SYSTEM_SERVER_PID" >> "$CAPTURE_LOG" 2>&1
+              echo "SIGQUIT request exit code: $?" >> "$CAPTURE_LOG"
+              sleep 3
+            else
+              echo "system_server PID unavailable; SIGQUIT dump not requested." >> "$CAPTURE_LOG"
+            fi
+            echo "=== Pull system ANR traces ===" >> "$CAPTURE_LOG"
+            adb pull /data/anr m13-a11y1001-diagnostics/anr >> "$CAPTURE_LOG" 2>&1
+            echo "ANR trace pull exit code: $?" >> "$CAPTURE_LOG"
+            echo "=== Pull current traces.txt if present ===" >> "$CAPTURE_LOG"
+            adb pull /data/anr/traces.txt m13-a11y1001-diagnostics/anr/traces.txt >> "$CAPTURE_LOG" 2>&1
+            echo "traces.txt pull exit code: $?" >> "$CAPTURE_LOG"
+            echo "=== Guest memory ===" >> "$CAPTURE_LOG"
+            adb shell dumpsys meminfo >> "$CAPTURE_LOG" 2>&1
+            echo "=== Guest CPU ===" >> "$CAPTURE_LOG"
+            adb shell dumpsys cpuinfo >> "$CAPTURE_LOG" 2>&1
 
             # Stop logcat only after all guest-side captures have been attempted.
             kill "$LOGCAT_PID" 2>/dev/null || true
