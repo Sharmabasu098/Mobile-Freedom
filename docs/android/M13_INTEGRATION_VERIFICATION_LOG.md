@@ -29,7 +29,9 @@
 ### Evidence and acceptance boundary
 - Visual reference: Android APK screenshot supplied on 2026-12-23 (Mobile Freedom Home screen showing Home, Tools, AI, and Settings in the Bottom Navigation).
 - Evaluate Website and Android APK navigation against their own respective requirements. Do not use one platform's navigation criteria to fail the other.
-- This clarification does not change any existing M13 acceptance criteria or test assertions.
+- Catalogue-count correction: Android has 11 tools, including Image ↔ PDF Converter, plus a separate AI Storage Assistant. The M13 Home Dashboard acceptance inventory and user-facing Tools-page count must reflect all 11 tools; the assistant is not counted as a tool.
+- Existing 11-tool catalogue unit assertions are retained; the assistant-separation test name now explicitly refers to eleven tools.
+- The Website/Android navigation clarification remains independent of this catalogue-count correction.
 - Preserve already-passing Android tests; do not modify them unnecessarily.
 - PR #67 remains Draft and must not be merged without explicit authorization.
 
