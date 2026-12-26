@@ -148,32 +148,53 @@ jobs:
           import xml.etree.ElementTree as ET
 
           expected = "a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable"
+          expected_class = "in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest"
           reports = glob.glob("android/app/build/outputs/androidTest-results/**/*.xml", recursive=True)
-          matches = []
-          for path in reports:
+          target_matches = []
+          infrastructure_failures = []
+
+          for report_path in reports:
               try:
-                  root = ET.parse(path).getroot()
+                  root = ET.parse(report_path).getroot()
               except ET.ParseError:
                   continue
-              for case in root.iter("testcase"):
-                  if case.attrib.get("name") == expected:
-                      matches.append((path, root, case))
 
-          if len(matches) != 1:
-              print(f"FAIL: expected exactly one XML testcase named {expected}; found {len(matches)}")
+              # Gradle's XML may include a separate android-test suite with a
+              # synthetic testRunFailed testcase when instrumentation aborts.
+              # That runner-level record is not a second selected app test.
+              for suite in root.iter("testsuite"):
+                  for case in suite.findall("testcase"):
+                      if (suite.attrib.get("name") == "android-test"
+                              and case.attrib.get("name") == "testRunFailed"):
+                          infrastructure_failures.append((report_path, case))
+                      if (suite.attrib.get("name") == expected_class
+                              and case.attrib.get("name") == expected):
+                          target_matches.append((report_path, suite, case))
+
+          if len(target_matches) != 1:
+              print(f"FAIL: expected exactly one selected a11y1001 testcase; found {len(target_matches)}")
               print("XML reports:", reports)
               sys.exit(1)
 
-          path, root, case = matches[0]
-          print(f"XML report: {path}")
-          print(f"tests={root.attrib.get('tests')} failures={root.attrib.get('failures')} errors={root.attrib.get('errors')} skipped={root.attrib.get('skipped')}")
-          if root.attrib.get("tests") != "1":
-              print("FAIL: isolated XML must report exactly one test")
+          report_path, suite, case = target_matches[0]
+          print(f"XML report: {report_path}")
+          print(f"Selected suite: {suite.attrib.get('name')}")
+          print(f"Selected suite tests={suite.attrib.get('tests')} failures={suite.attrib.get('failures')} errors={suite.attrib.get('errors')} skipped={suite.attrib.get('skipped')}")
+          if suite.attrib.get("tests") != "1":
+              print("FAIL: a11y1001 suite must contain exactly one selected test")
               sys.exit(1)
+
+          if infrastructure_failures:
+              print("FAIL: instrumentation runner emitted a separate testRunFailed infrastructure record; this is not a second selected app test.")
+              for infra_path, infra_case in infrastructure_failures:
+                  print(f"Runner failure in {infra_path}: {ET.tostring(infra_case, encoding='unicode')}")
+              sys.exit(1)
+
           if any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
-              print("FAIL: a11y1001 testcase contains failure, error, or skipped result")
+              print(f"FAIL: selected a11y1001 testcase did not complete cleanly: {ET.tostring(case, encoding='unicode')}")
               sys.exit(1)
-          print("PASS: exactly one a11y1001 testcase executed without failure.")
+
+          print("PASS: exactly one selected a11y1001 testcase executed without failure.")
           PY
 
       - name: Verify a11y1001 Activity lifecycle evidence
