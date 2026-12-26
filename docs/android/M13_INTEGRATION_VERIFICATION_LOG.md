@@ -83,3 +83,31 @@ Until that evidence exists: do not change production UI, TTS, ActivityScenario R
 ### Repository status correction
 
 PR #67 was merged on 2026-12-26. Merge commit: `20d4384b2b0e2d6d57fd10e3423668bf37339e1a`. This current status supersedes the earlier historical statements above that PR #67 was still Draft or not authorized for merge.
+
+
+## a11y1001 Successful Instrumentation and Lifecycle Diagnostic — Run #85 (2026-12-26)
+
+**Run:** https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/52023145018  
+**Run ID:** 52023145018  
+**Job ID:** 160851925851  
+**Commit:** `c720182a55aa75ac7960072a27141a69a5dad56a`  
+**Artifact:** `m13-a11y1001-lifecycle-diagnostics`, artifact ID `17941517761`  
+**Artifact SHA-256:** `b759bf4856936905a65c74da79973d45ee06e9669111bf8dd99ee8605daccde9`
+
+**Selected instrumentation result:** PASS — XML reports `tests=1, failures=0, errors=0, skipped=0`; Gradle instrumentation exit code 0. The test was executed, not inferred from build success.
+
+**Lifecycle evidence:** PASS — `lifecycle-live.log` is 1,108,728 bytes. It contains `onActivityCreated`, `onActivityResumed`, and `onActivityDestroyed` for the observed MainActivity instances. The workflow's lifecycle evidence verification step passed.
+
+**System Server capture evidence:**
+- Emulator remained connected as `emulator-5554` at capture time; boot-completed property was `1`.
+- `system_server` PID: `549`.
+- `adb root` succeeded; SIGQUIT request was issued and the resulting trace was pulled before emulator teardown.
+- Artifact contains `m13-a11y1001-diagnostics/anr/anr/trace_00`, headed `pid 549`, `Cmd line: system_server`, and `DALVIK THREADS (203)`.
+- Artifact includes 26 files under the pulled `/data/anr` directory.
+- The capture log records a last Activity ANR: input dispatch timed out while the PointerEventDispatcher0 server was not responding. The system-server trace shows Binder threads blocked waiting for ActivityManagerService locks, including a lock held by thread 83. This is evidence of system-level contention; it does not by itself prove a definitive causal chain to earlier teardown failures.
+- A separate `traces.txt` file was not present. The available `trace_00` is the usable system_server thread dump.
+- The memory dump command still timed out; this limitation is recorded and does not invalidate the successful instrumentation/lifecycle checks.
+
+**Scope control:** The manual `a11y1001-only` dispatch ran only the a11y1001 diagnostic job; all other M13 diagnostic and instrumentation jobs were skipped. No production UI, TTS, ActivityScenario RuleChain, or already-passing tests were changed for this evidence run.
+
+**Disposition:** a11y1001 instrumentation and lifecycle diagnostic are VERIFIED PASS on Run #85. Preserve this evidence; do not rerun or modify a11y1001 unnecessarily. Next review is limited to the remaining M13 Acceptance Matrix items. M13 overall remains **NOT FINAL PASS** pending its remaining acceptance evidence.
