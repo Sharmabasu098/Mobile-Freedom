@@ -1,10 +1,12 @@
 # M13 — Native Android Home Dashboard Acceptance Tests v1.0
 
+> Catalogue-count correction: the authoritative Android catalogue contains **11 tools**. Image ↔ PDF Converter was missing from the original written inventory; this correction aligns the specification with the implemented catalogue and existing 11-tool test contract. AI Storage Assistant remains a separate destination.
+
 **Status:** Integration branch — implementation and verification in progress  
 **Repository:** Sharmabasu098/Mobile-Freedom  
 **Base:** asm-test-preparation-v1.4 @ 778b88b308b4e4d0fd9e6c87b5e66d2dbd28d879  
 **Working branch:** m13-home-dashboard-test-first  
-**Scope:** Native Java Android Home Dashboard, complete ten-tool catalogue entry points, separate AI Storage Assistant entry, bilingual/theme foundations, responsive/accessibility behavior.
+**Scope:** Native Java Android Home Dashboard, complete eleven-tool catalogue entry points, separate AI Storage Assistant entry, bilingual/theme foundations, responsive/accessibility behavior.
 
 ## 1. Product and visual direction
 
@@ -14,7 +16,7 @@ Visual intent:
 - App identity and concise purpose at the top, with a real Settings destination.
 - Search field with a clear hint and accessible label.
 - A visually prominent but distinct AI Storage Assistant card.
-- A complete, grouped, searchable ten-tool catalogue with consistent icons and concise descriptions.
+- A complete, grouped, searchable eleven-tool catalogue with consistent icons and concise descriptions.
 - Bottom navigation: Home, Tools, AI Assistant, Settings; enable only destinations with real screens.
 - Clear status chips for tools that are not yet implemented. Do not present disabled tools as active.
 - Premium visual finish: aligned baselines, consistent card heights, spacing scale, readable contrast, touch targets >=48dp where practical, no text clipping/overlap.
@@ -27,13 +29,14 @@ The following exact names and Hindi labels must be preserved:
 3. Image Resizer — इमेज रिसाइज़र
 4. PDF Merger — PDF मर्जर
 5. PDF Splitter — PDF स्प्लिटर
-6. QR Code Generator — QR कोड जनरेटर
-7. Password Generator — पासवर्ड जनरेटर
-8. Unit Converter — यूनिट कन्वर्टर
-9. Text Utilities — टेक्स्ट टूल्स
-10. File Analysis — फाइल विश्लेषण
+6. Image ↔ PDF Converter — इमेज ↔ PDF कन्वर्टर
+7. QR Code Generator — QR कोड जनरेटर
+8. Password Generator — पासवर्ड जनरेटर
+9. Unit Converter — यूनिट कन्वर्टर
+10. Text Utilities — टेक्स्ट टूल्स
+11. File Analysis — फाइल विश्लेषण
 
-AI Storage Assistant is a separate assistant destination and must not be counted as tool 11.
+AI Storage Assistant is a separate assistant destination and is not part of the eleven-tool catalogue.
 
 ## 3. Acceptance tests
 
@@ -41,12 +44,12 @@ AI Storage Assistant is a separate assistant destination and must not be counted
 |---|---|---|
 | M13-HD-01 | Launch Home | App launches to a purposeful, non-empty Home screen; no title-only placeholder. |
 | M13-HD-02 | Identity and hierarchy | Mobile Freedom identity, concise toolkit purpose, search and assistant are visually ordered and readable. |
-| M13-HD-03 | Catalogue completeness | Exactly the ten authoritative tool IDs/names exist once each; no omission, duplicate, or substituted name. |
+| M13-HD-03 | Catalogue completeness | Exactly the eleven authoritative tool IDs/names exist once each; no omission, duplicate, or substituted name. |
 | M13-HD-04 | Catalogue labels | English and Hindi labels match the authoritative inventory exactly, including QR Code Generator. |
-| M13-HD-05 | Search | Search filters the same ten-tool data set; supports partial/case-insensitive English and Hindi query matching; empty and no-result states are clear. |
-| M13-HD-06 | Category filters | Each category shows only its mapped tools; clearing filters restores all ten. |
+| M13-HD-05 | Search | Search filters the same eleven-tool data set; supports partial/case-insensitive English and Hindi query matching; empty and no-result states are clear. |
+| M13-HD-06 | Category filters | Each category shows only its mapped tools; clearing filters restores all eleven. |
 | M13-HD-07 | Honest availability | No tool is marked Available unless its tap opens a real, tested Android-compatible flow. Unimplemented tools show a clear unavailable/coming-soon state and do not launch dead actions. |
-| M13-HD-08 | Assistant separation | AI Storage Assistant has a distinct prominent Home card and separate navigation destination; it is not in the ten-tool count. |
+| M13-HD-08 | Assistant separation | AI Storage Assistant has a distinct prominent Home card and separate navigation destination; it is not part of the eleven-tool count. |
 | M13-HD-09 | Assistant evidence safety | Empty/partial data states do not invent file names, sizes, duplicates, savings, storage totals, or predictions; no deletion action exists. |
 | M13-HD-10 | Permission minimization | Home, search and catalogue render without requesting media/storage permissions. |
 | M13-HD-11 | English/Hindi switching | Visible strings update correctly; long Hindi labels wrap without clipping, overlap, or truncation that hides meaning. |
