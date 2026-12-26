@@ -136,7 +136,55 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            bash -c "mkdir -p m13-a11y1001-diagnostics; adb logcat -c; adb logcat -v threadtime -s M13_A11Y1001_LIFECYCLE:I ActivityTaskManager:I ActivityManager:I '*:S' > m13-a11y1001-diagnostics/lifecycle-live.log 2>&1 & LOGCAT_PID=\$!; set +e; chmod +x ./scripts/gradle-with-429-retry.sh; ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable; TEST_EXIT=\$?; kill \"\$LOGCAT_PID\" 2>/dev/null || true; wait \"\$LOGCAT_PID\" 2>/dev/null || true; echo \"a11y1001 instrumentation exit code: \$TEST_EXIT\"; exit \"\$TEST_EXIT\""
+            set +e
+            mkdir -p m13-a11y1001-diagnostics
+            adb logcat -c
+            adb logcat -b all -v threadtime > m13-a11y1001-diagnostics/logcat-live.txt 2>&1 &
+            LOGCAT_PID=$!
+            chmod +x ./scripts/gradle-with-429-retry.sh
+            ./scripts/gradle-with-429-retry.sh ./gradlew --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M13A11y1001LargeFontInstrumentedTest#a11y1001_largeFontCategoryChipsStaySingleLineAndHorizontallyScrollable
+            TEST_EXIT=$?
+
+            # Capture guest-side ANR evidence before android-emulator-runner tears down the AVD.
+            {
+              echo "=== Capture timestamp (UTC) ==="
+              date -u
+              echo "=== ADB devices before emulator teardown ==="
+              adb devices -l
+              echo "=== Emulator boot state ==="
+              adb shell getprop sys.boot_completed
+              echo "=== system_server PID ==="
+              SYSTEM_SERVER_PID="$(adb shell pidof system_server | tr -d '\r')"
+              echo "$SYSTEM_SERVER_PID"
+              echo "=== Last Activity ANR report ==="
+              adb shell dumpsys activity lastanr
+              echo "=== ANR trace directory listing ==="
+              adb shell ls -lt /data/anr
+              echo "=== Request Java thread dump from system_server (SIGQUIT) ==="
+              if [ -n "$SYSTEM_SERVER_PID" ]; then
+                adb shell kill -3 "$SYSTEM_SERVER_PID"
+                sleep 3
+              else
+                echo "system_server PID unavailable; SIGQUIT dump not requested."
+              fi
+              echo "=== Pull system ANR traces ==="
+              mkdir -p m13-a11y1001-diagnostics/anr
+              adb pull /data/anr m13-a11y1001-diagnostics/anr
+              echo "=== Pull current traces.txt if present ==="
+              adb pull /data/anr/traces.txt m13-a11y1001-diagnostics/anr/traces.txt
+              echo "=== Guest memory ==="
+              adb shell dumpsys meminfo
+              echo "=== Guest CPU ==="
+              adb shell dumpsys cpuinfo
+            } > m13-a11y1001-diagnostics/in-emulator-thread-dump-capture.log 2>&1
+            CAPTURE_EXIT=$?
+            echo "a11y1001 thread dump capture exit code: $CAPTURE_EXIT"
+
+            # Stop logcat only after all guest-side captures have been attempted.
+            kill "$LOGCAT_PID" 2>/dev/null || true
+            wait "$LOGCAT_PID" 2>/dev/null || true
+            echo "a11y1001 instrumentation exit code: $TEST_EXIT"
+            exit "$TEST_EXIT"
 
       - name: Verify a11y1001 XML contains exactly one executed test
         if: always()
