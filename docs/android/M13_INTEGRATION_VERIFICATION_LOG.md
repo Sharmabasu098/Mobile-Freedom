@@ -37,3 +37,49 @@
 
 **Clarification status:** CONFIRMED  
 **M13 overall status:** NOT YET FINAL PASS. Remaining acceptance evidence is still required.
+
+## a11y1001 Diagnostic Failure Record — 2026-12-26
+
+**Classification:** Emulator/System-ANR-affected diagnostic failure  
+**M13 overall status:** NOT FINAL PASS  
+**Code changes authorized/performed by this record:** None  
+**Production UI / TTS / existing PASS tests:** Not modified.
+
+### Exact runs and artifacts
+
+- Run #81: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/51886859404
+  - Artifact: `m13-a11y1001-lifecycle-diagnostics`, artifact ID `17890887204`.
+  - XML: one selected testcase, one failure, zero errors, zero skipped.
+  - Test failure: `ActivityScenario.close()` timed out waiting for `DESTROYED`; reported last lifecycle state `STOPPED`.
+  - Captured callback log for the observed MainActivity instance: CREATED 04:06:13.025, STARTED 04:06:13.713, RESUMED 04:06:13.725, PAUSED 04:06:19.977. No STOPPED/DESTROYED callback was present in the captured callback log.
+  - Before the Activity launch, the emulator log recorded `ANR in system` at 04:00:19.896. At that event CPU pressure was `some avg10=99.93`; memory pressure was `some avg10=18.90`. A SystemUI ANR was also recorded at 03:59:50.056.
+
+- Run #82: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/51886864710
+  - Artifact: `m13-a11y1001-lifecycle-diagnostics`, artifact ID `17890349473`.
+  - XML: one selected testcase, one failure, zero errors, zero skipped.
+  - Test failure: `ActivityScenario.close()` timed out waiting for `DESTROYED`; reported last lifecycle state `STOPPED`.
+  - First observed MainActivity instance: CREATED 04:13:36.369, STARTED 04:13:38.630, RESUMED 04:13:38.644, PAUSED 04:13:39.547, STOPPED 04:13:39.596, SAVE_INSTANCE_STATE 04:13:39.635, DESTROYED 04:13:39.638.
+  - Second observed MainActivity instance: CREATED 04:13:41.430, STARTED 04:13:42.541, RESUMED 04:13:42.550, PAUSED 04:13:51.275, STOPPED 04:14:07.937, SAVE_INSTANCE_STATE 04:14:07.945. No DESTROYED callback was present for this second instance.
+  - Before the Activity launch, the emulator log recorded `ANR in system` at 04:06:46.649 for SystemUI. At that event CPU pressure was `some avg10=99.49`; memory pressure was `some avg10=2.86`.
+
+### Evidence interpretation and limits
+
+- Both runs independently show the same test-level teardown failure: the selected app testcase fails while `ActivityScenarioRule.after()` calls `ActivityScenario.close()`. These are genuine FAIL results, not XML-checker-only failures.
+- Both emulator logs show severe system responsiveness/CPU pressure and system-service ANRs before or during the diagnostic window. This supports classifying the failures as **Emulator/System-ANR-affected**.
+- Run #81's captured callback log ends at PAUSED, while the test framework reports its last lifecycle state as STOPPED. Run #82 explicitly captures a first Activity instance being destroyed during recreation and a second instance stopping without a captured DESTROYED callback.
+- The available artifact does **not** contain a complete System Server thread dump proving the exact blocked lock/thread or establishing a definitive causal chain from one ANR to the missing Activity destruction. Logcat reports stack-dump attempts failing/deadline expiry; post-test capture reports no ADB device available. Therefore the root cause remains **UNPROVEN**.
+- No conclusion is made that production Activity code, the RuleChain, TTS, or the UI is defective.
+
+### Next diagnostic requirement — no implementation change
+
+Before any code/test change, obtain a dedicated System Server thread dump/ANR trace from a reproducible diagnostic capture, preserving:
+1. the full `system_server` thread stacks and ANR traces;
+2. ActivityTaskManager/ActivityManager lifecycle events for the exact MainActivity instance;
+3. monotonic timestamps linking the ANR, Activity pause/stop/destroy requests, and instrumentation teardown;
+4. emulator CPU, memory, and I/O pressure at the same timestamps.
+
+Until that evidence exists: do not change production UI, TTS, ActivityScenario RuleChain, or already-passing tests; do not run another broad/full suite. The two a11y1001 runs remain FAIL. M13 remains NOT FINAL PASS.
+
+### Repository status correction
+
+PR #67 was merged on 2026-12-26. Merge commit: `20d4384b2b0e2d6d57fd10e3423668bf37339e1a`. This current status supersedes the earlier historical statements above that PR #67 was still Draft or not authorized for merge.
