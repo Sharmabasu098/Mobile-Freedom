@@ -13,6 +13,15 @@ on:
       - "android/**"
       - ".github/workflows/m13-a11y-test-first.yml"
   workflow_dispatch:
+    inputs:
+      run_scope:
+        description: "Choose full M13 validation or only the a11y1001 diagnostic"
+        required: true
+        type: choice
+        default: full
+        options:
+          - full
+          - a11y1001-only
 
 permissions:
   contents: read
@@ -22,7 +31,7 @@ jobs:
     name: M13 Android Accessibility Instrumentation
     runs-on: macos-15-intel
     needs: a11y0201-lifecycle-diagnostic
-    if: needs.a11y0201-lifecycle-diagnostic.result == 'success'
+    if: ${{ needs.a11y0201-lifecycle-diagnostic.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.run_scope != 'a11y1001-only') }}
     timeout-minutes: 45
     steps:
       - name: Checkout repository
@@ -301,6 +310,7 @@ jobs:
   a11y0601-lifecycle-diagnostic:
     name: M13 Isolated a11y0601 Touch-Target and Lifecycle Diagnostic
     runs-on: macos-15-intel
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_scope != 'a11y1001-only' }}
     timeout-minutes: 30
     steps:
       - name: Checkout repository
@@ -377,7 +387,7 @@ jobs:
     name: M13 Isolated a11y0201 Font-Scale and Lifecycle Diagnostic
     runs-on: macos-15-intel
     needs: a11y1001-lifecycle-diagnostic
-    if: needs.a11y1001-lifecycle-diagnostic.result == 'success'
+    if: ${{ needs.a11y1001-lifecycle-diagnostic.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.run_scope != 'a11y1001-only') }}
     timeout-minutes: 35
     steps:
       - name: Checkout repository
@@ -457,6 +467,7 @@ jobs:
   a11y0401-lifecycle-diagnostic:
     name: M13 Isolated a11y0401 Parent-Clipping and Lifecycle Diagnostic
     runs-on: macos-15-intel
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_scope != 'a11y1001-only' }}
     timeout-minutes: 35
     steps:
       - name: Checkout repository
@@ -536,6 +547,7 @@ jobs:
   a11y1202-lifecycle-diagnostic:
     name: M13 Isolated a11y1202 Hindi Dark Largest-Font Lifecycle Diagnostic
     runs-on: macos-15-intel
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_scope != 'a11y1001-only' }}
     timeout-minutes: 35
     steps:
       - name: Checkout repository
@@ -594,6 +606,7 @@ jobs:
   a11y1201-lifecycle-diagnostic:
     name: M13 Isolated a11y1201 Lifecycle and TTS Diagnostic
     runs-on: macos-15-intel
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_scope != 'a11y1001-only' }}
     timeout-minutes: 35
     steps:
       - name: Checkout repository
