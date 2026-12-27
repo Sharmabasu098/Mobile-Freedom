@@ -17,9 +17,13 @@ import org.junit.Test;
  * M14StorageAnalyzer.readStorageInfo(File)
  * M14StorageAnalyzer.isLargeFile(long, long)
  * M14StorageAnalyzer.sha256(byte[])
+ * readStorageInfo reports filesystem capacity for the volume containing the supplied
+ * existing path; it does not report the size of user media. The path must exist.
+ * Null, nonexistent, or inaccessible paths are rejected with IllegalArgumentException.
  * returned StorageInfo exposes getTotalBytes() and getAvailableBytes().
  *
- * Invalid arguments must be rejected with IllegalArgumentException.
+ * isLargeFile rejects negative sizes and non-positive thresholds.
+ * sha256 returns exactly 32 digest bytes; null is rejected and empty input is valid.
  */
 public final class M14StorageAnalyzerTest {
     private Class<?> analyzer() throws Exception {
@@ -58,6 +62,15 @@ public final class M14StorageAnalyzerTest {
     }
 
     @Test
+    public void nonexistentStoragePathIsRejected() throws Exception {
+        File missing = new File(System.getProperty("java.io.tmpdir"),
+                "mobile-freedom-m14-missing-" + System.nanoTime());
+        assertFalse("test precondition: path must not exist", missing.exists());
+        assertIllegalArgument("M14 RED: nonexistent storage path must be rejected",
+                "readStorageInfo", new Class<?>[] {File.class}, missing);
+    }
+
+    @Test
     public void largeFileThresholdIsInclusive() throws Exception {
         assertTrue((Boolean) method("isLargeFile", long.class, long.class).invoke(null, 100L, 100L));
         assertFalse((Boolean) method("isLargeFile", long.class, long.class).invoke(null, 99L, 100L));
@@ -91,6 +104,7 @@ public final class M14StorageAnalyzerTest {
         byte[] input = "mobile-freedom-m14".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         byte[] actual = (byte[]) method("sha256", byte[].class).invoke(null, (Object) input);
         byte[] expected = MessageDigest.getInstance("SHA-256").digest(input);
+        assertEquals("SHA-256 digest must contain exactly 32 bytes", 32, actual.length);
         assertArrayEquals(expected, actual);
     }
 
@@ -114,6 +128,7 @@ public final class M14StorageAnalyzerTest {
         byte[] input = new byte[0];
         byte[] actual = (byte[]) method("sha256", byte[].class).invoke(null, (Object) input);
         byte[] expected = MessageDigest.getInstance("SHA-256").digest(input);
+        assertEquals("SHA-256 digest must contain exactly 32 bytes", 32, actual.length);
         assertArrayEquals(expected, actual);
     }
 }
