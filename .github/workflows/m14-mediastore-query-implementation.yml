@@ -19,6 +19,7 @@ jobs:
   m14-mediastore-query-implementation:
     name: M14 MediaStore query implementation tests only
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout M14 implementation branch
         uses: actions/checkout@v4
@@ -31,25 +32,98 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK and emulator
         uses: android-actions/setup-android@v3
         with:
-          packages: platforms;android-36
+          packages: |
+            platform-tools
+            platforms;android-36
+            emulator
+            system-images;android-35;google_apis;x86_64
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run only M14 MediaStore query instrumentation tests
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_2
-          script: cd android && ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14MediaStoreQueryInstrumentedTest
+      - name: Create and boot emulator; verify ADB separately
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "stage=avd-create" >> "$GITHUB_STEP_SUMMARY"
+          echo "no" | avdmanager create avd --force --name m14-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          adb start-server
+          emulator -avd m14-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 -cores 2 > "$RUNNER_TEMP/m14-emulator.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/m14-emulator.pid"
 
-      - name: Upload M14 instrumentation reports (including failures)
+          echo "Waiting for ADB device transport..."
+          adb_ready=0
+          for i in $(seq 1 180); do
+            if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
+              adb_ready=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$adb_ready" -ne 1 ]; then
+            echo "::error::ADB transport did not become ready within 15 minutes."
+            adb devices -l || true
+            tail -n 120 "$RUNNER_TEMP/m14-emulator.log" || true
+            exit 1
+          fi
+          echo "ADB transport ready."
+
+          echo "Waiting separately for Android boot completion..."
+          boot_ready=0
+          for i in $(seq 1 180); do
+            boot_state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$boot_state" = "1" ]; then
+              boot_ready=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$boot_ready" -ne 1 ]; then
+            echo "::error::ADB is connected but Android boot did not complete."
+            adb devices -l || true
+            adb logcat -d -t 1200 || true
+            tail -n 120 "$RUNNER_TEMP/m14-emulator.log" || true
+            exit 1
+          fi
+          echo "Android boot completed."
+          adb shell getprop ro.build.version.sdk
+          adb devices -l
+
+      - name: Run only M14 MediaStore query instrumentation tests
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -o pipefail
+          cd android
+          ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14MediaStoreQueryInstrumentedTest
+
+      - name: Capture emulator diagnostics
+        if: always()
+        shell: bash
+        run: |
+          adb devices -l > "$RUNNER_TEMP/m14-adb-devices.txt" 2>&1 || true
+          adb logcat -d -t 3000 > "$RUNNER_TEMP/m14-logcat.txt" 2>&1 || true
+          if [ -f "$RUNNER_TEMP/m14-emulator.log" ]; then
+            cp "$RUNNER_TEMP/m14-emulator.log" "$RUNNER_TEMP/m14-emulator-capture.log"
+          fi
+
+      - name: Teardown emulator (best effort; does not override test result)
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          if [ -f "$RUNNER_TEMP/m14-emulator.pid" ]; then
+            emulator_pid="$(cat "$RUNNER_TEMP/m14-emulator.pid")"
+            adb emu kill
+            kill "$emulator_pid" 2>/dev/null
+          fi
+          echo "Emulator teardown attempted; test outcome is reported by the dedicated test step."
+
+      - name: Upload M14 instrumentation reports and emulator diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -57,5 +131,8 @@ jobs:
           path: |
             android/app/build/reports/androidTests/connected/debug/
             android/app/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/m14-emulator.log
+            ${{ runner.temp }}/m14-adb-devices.txt
+            ${{ runner.temp }}/m14-logcat.txt
           if-no-files-found: warn
           retention-days: 30
