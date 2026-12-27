@@ -2,8 +2,8 @@ package in.mobilefreedom.toolkit;
 
 import static org.junit.Assert.*;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.MessageDigest;
 import org.junit.Test;
@@ -18,6 +18,8 @@ import org.junit.Test;
  * M14StorageAnalyzer.isLargeFile(long, long)
  * M14StorageAnalyzer.sha256(byte[])
  * returned StorageInfo exposes getTotalBytes() and getAvailableBytes().
+ *
+ * Invalid arguments must be rejected with IllegalArgumentException.
  */
 public final class M14StorageAnalyzerTest {
     private Class<?> analyzer() throws Exception {
@@ -26,6 +28,16 @@ public final class M14StorageAnalyzerTest {
 
     private Method method(String name, Class<?>... parameters) throws Exception {
         return analyzer().getMethod(name, parameters);
+    }
+
+    private void assertIllegalArgument(String message, String methodName,
+            Class<?>[] parameterTypes, Object... arguments) throws Exception {
+        try {
+            method(methodName, parameterTypes).invoke(null, arguments);
+            fail(message);
+        } catch (InvocationTargetException expected) {
+            assertTrue(message, expected.getCause() instanceof IllegalArgumentException);
+        }
     }
 
     @Test
@@ -37,6 +49,12 @@ public final class M14StorageAnalyzerTest {
         assertTrue("total bytes must be non-negative", total >= 0);
         assertTrue("available bytes must be non-negative", available >= 0);
         assertTrue("available bytes cannot exceed total bytes", available <= total);
+    }
+
+    @Test
+    public void nullStoragePathIsRejected() throws Exception {
+        assertIllegalArgument("M14 RED: null storage path must be rejected",
+                "readStorageInfo", new Class<?>[] {File.class}, new Object[] {null});
     }
 
     @Test
@@ -52,22 +70,20 @@ public final class M14StorageAnalyzerTest {
 
     @Test
     public void negativeFileSizeIsRejected() throws Exception {
-        try {
-            method("isLargeFile", long.class, long.class).invoke(null, -1L, 100L);
-            fail("M14 RED: negative file size must be rejected");
-        } catch (java.lang.reflect.InvocationTargetException expected) {
-            assertTrue(expected.getCause() instanceof IllegalArgumentException);
-        }
+        assertIllegalArgument("M14 RED: negative file size must be rejected",
+                "isLargeFile", new Class<?>[] {long.class, long.class}, -1L, 100L);
     }
 
     @Test
     public void nonPositiveLargeFileThresholdIsRejected() throws Exception {
-        try {
-            method("isLargeFile", long.class, long.class).invoke(null, 100L, 0L);
-            fail("M14 RED: non-positive threshold must be rejected");
-        } catch (java.lang.reflect.InvocationTargetException expected) {
-            assertTrue(expected.getCause() instanceof IllegalArgumentException);
-        }
+        assertIllegalArgument("M14 RED: zero threshold must be rejected",
+                "isLargeFile", new Class<?>[] {long.class, long.class}, 100L, 0L);
+    }
+
+    @Test
+    public void negativeLargeFileThresholdIsRejected() throws Exception {
+        assertIllegalArgument("M14 RED: negative threshold must be rejected",
+                "isLargeFile", new Class<?>[] {long.class, long.class}, 100L, -1L);
     }
 
     @Test
@@ -85,5 +101,19 @@ public final class M14StorageAnalyzerTest {
         byte[] firstHash = (byte[]) method("sha256", byte[].class).invoke(null, (Object) first);
         byte[] secondHash = (byte[]) method("sha256", byte[].class).invoke(null, (Object) second);
         assertArrayEquals(firstHash, secondHash);
+    }
+
+    @Test
+    public void nullHashInputIsRejected() throws Exception {
+        assertIllegalArgument("M14 RED: null hash input must be rejected",
+                "sha256", new Class<?>[] {byte[].class}, new Object[] {null});
+    }
+
+    @Test
+    public void emptyHashInputIsValidAndMatchesStandardSha256() throws Exception {
+        byte[] input = new byte[0];
+        byte[] actual = (byte[]) method("sha256", byte[].class).invoke(null, (Object) input);
+        byte[] expected = MessageDigest.getInstance("SHA-256").digest(input);
+        assertArrayEquals(expected, actual);
     }
 }
