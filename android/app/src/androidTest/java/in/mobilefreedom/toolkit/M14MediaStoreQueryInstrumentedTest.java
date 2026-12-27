@@ -21,7 +21,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * M14.3 query contracts. Reflection keeps this test source compilable before
+ * M14.3 query contracts. Report capture validation run: keep this test suite isolated.
+ * Reflection keeps this test source compilable before
  * M14MediaStoreQuery exists. A dynamic proxy supplies its nested QueryClient seam;
  * MatrixCursor provides in-memory rows only, never user media.
  */
