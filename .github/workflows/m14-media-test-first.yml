@@ -1,0 +1,42 @@
+name: M14 MediaStore Contract Tests
+
+on:
+  push:
+    branches:
+      - m14-media-test-first
+    paths:
+      - "android/app/src/test/java/in/mobilefreedom/toolkit/M14MediaItemTest.java"
+      - ".github/workflows/m14-media-test-first.yml"
+      - "android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  m14-media-contract:
+    name: M14 MediaStore item contract tests only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout M14 media test-first branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run only M14 MediaStore item contract tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14MediaItemTest"
