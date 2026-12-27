@@ -23,7 +23,7 @@ import org.junit.runner.RunWith;
 /**
  * M14.3 query contracts. Report capture validation run: keep this test suite isolated.
  * Reflection keeps this test source compilable before
- * M14MediaStoreQuery exists. A dynamic proxy supplies its nested QueryClient seam;
+ * M14MediaStoreQuery exists. A dynamic proxy supplies its top-level M14MediaStoreQueryClient contract;
  * MatrixCursor provides in-memory rows only, never user media.
  */
 @RunWith(AndroidJUnit4.class)
@@ -45,7 +45,7 @@ public final class M14MediaStoreQueryInstrumentedTest {
 
         Fixture() throws Exception {
             Class<?> clientType = Class.forName(
-                    "in.mobilefreedom.toolkit.M14MediaStoreQuery$QueryClient");
+                    "in.mobilefreedom.toolkit.M14MediaStoreQueryClient");
             client = Proxy.newProxyInstance(clientType.getClassLoader(),
                     new Class<?>[] {clientType}, this);
         }
@@ -75,7 +75,7 @@ public final class M14MediaStoreQueryInstrumentedTest {
         Object queryObject() throws Exception {
             Class<?> type = Class.forName("in.mobilefreedom.toolkit.M14MediaStoreQuery");
             Class<?> clientType = Class.forName(
-                    "in.mobilefreedom.toolkit.M14MediaStoreQuery$QueryClient");
+                    "in.mobilefreedom.toolkit.M14MediaStoreQueryClient");
             Constructor<?> constructor = type.getConstructor(clientType);
             return constructor.newInstance(client);
         }
@@ -120,7 +120,7 @@ public final class M14MediaStoreQueryInstrumentedTest {
     public void nullQueryClientIsRejected() throws Exception {
         Class<?> type = Class.forName("in.mobilefreedom.toolkit.M14MediaStoreQuery");
         Class<?> clientType = Class.forName(
-                "in.mobilefreedom.toolkit.M14MediaStoreQuery$QueryClient");
+                "in.mobilefreedom.toolkit.M14MediaStoreQueryClient");
         Constructor<?> constructor = type.getConstructor(clientType);
         try {
             constructor.newInstance(new Object[] {null});
