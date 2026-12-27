@@ -111,3 +111,105 @@ PR #67 was merged on 2026-12-26. Merge commit: `20d4384b2b0e2d6d57fd10e3423668bf
 **Scope control:** The manual `a11y1001-only` dispatch ran only the a11y1001 diagnostic job; all other M13 diagnostic and instrumentation jobs were skipped. No production UI, TTS, ActivityScenario RuleChain, or already-passing tests were changed for this evidence run.
 
 **Disposition:** a11y1001 instrumentation and lifecycle diagnostic are VERIFIED PASS on Run #85. Preserve this evidence; do not rerun or modify a11y1001 unnecessarily. Next review is limited to the remaining M13 Acceptance Matrix items. M13 overall remains **NOT FINAL PASS** pending its remaining acceptance evidence.
+
+
+---
+
+## Final Evidence Reconciliation — M13 (2026-12-27)
+
+**Final disposition: M13 — Android App Foundation: PASS (owner-confirmed manual acceptance + repository/CI evidence).**
+
+This section is the current disposition and supersedes earlier historical statements in this log that M13 was "NOT FINAL PASS" or still awaiting the same acceptance evidence. Those statements remain in place as an audit trail of the state at the time they were written; they are not the current status.
+
+### Owner-confirmed manual acceptance
+
+The project owner has confirmed that the M13 manual checks were completed and supplied screenshots and a screen recording in the project conversation. The checks include:
+
+- Home dashboard and all four Android destinations: Home, Tools, AI, Settings.
+- Hindi/English language switching.
+- Light/Dark theme presentation.
+- Largest app font-size setting and large-text presentation.
+- Tools catalogue showing all 11 tools; AI Storage Assistant remains a separate destination.
+- Search/category filter behavior, including horizontal scrolling of category chips.
+- AI Assistant empty-state honesty and Speak Status / Stop Speech controls.
+- Back navigation and screen-to-screen use.
+- Visual checks of the supplied Home, Tools, Assistant and Settings screens.
+
+These are recorded as **OWNER-VERIFIED MANUAL PASS** based on the owner's explicit confirmation and supplied visual evidence. The original screenshots/recording remain in the conversation; this GitHub log records their provenance and coverage, not a claim that those media files were uploaded as GitHub artifacts.
+
+### Repository and CI evidence
+
+1. **Current main build — Run #118**
+   - Run: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/52051520811
+   - Exact HEAD: `31334029200f03ddd7378d2e876e7242ba6c3316`
+   - Job: Android build and local unit tests — SUCCESS.
+   - Verified steps: Gradle wrapper verification, Android unit tests, debug APK assembly, APK artifact upload.
+   - Artifact: `mobile-freedom-debug-apk`, ID `17952493598`.
+   - SHA-256: `5efc91a1a3a5936c0ac1f67153764acad1fe0c9700890c0fb3885eb579e1a388`.
+   - Artifact expiry recorded by GitHub: 2027-01-03. This is build evidence, not a substitute for manual acceptance.
+
+2. **M13 accessibility diagnostics — Run #71**
+   - Run: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/51787540186
+   - Tested head: `1c297383af1bcdd32796f66a5048c6ffcbb9780b` (historical integration branch head, not current main).
+   - Seven jobs completed successfully, including isolated a11y diagnostics and Android accessibility instrumentation.
+   - Artifacts include `m13-instrumentation-diagnostics` (ID `17852203415`) and isolated diagnostic artifacts for a11y0201, a11y0401, a11y0601, a11y1001, a11y1201 and a11y1202.
+   - Retain as historical supporting evidence; do not describe it as a run on current main.
+
+3. **a11y1001 isolated follow-up — Run #85**
+   - Run: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/52023145018
+   - Tested head: `c720182a55aa75ac7960072a27141a69a5dad56a` (main at that run).
+   - The selected a11y1001 instrumentation test passed: 1 test, 0 failures, 0 errors, 0 skipped; Gradle instrumentation exit code 0.
+   - Lifecycle evidence verification passed and the artifact includes a system_server thread dump.
+   - Artifact ID `17941517761`, SHA-256 `b759bf4856936905a65c74da79973d45ee06e9669111bf8dd99ee8605daccde9`.
+   - Only the a11y1001 job ran in this dispatch; the other M13 jobs were intentionally skipped. This is not represented as a full-suite run.
+
+4. **Earlier a11y1001 diagnostic failures — Runs #81 and #82**
+   - Run #81: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/51886859404
+   - Run #82: https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/51886864710
+   - Both recorded genuine teardown failures during ActivityScenario.close(), alongside emulator/System-ANR and resource-pressure evidence.
+   - The exact causal chain was not proven. Preserve these as historical diagnostic failures; do not attribute them to a confirmed production UI defect.
+   - Run #85 later provided a successful isolated instrumentation/lifecycle diagnostic. Both the earlier failures and later PASS remain visible in this record.
+
+### Acceptance matrix disposition
+
+All 20 M13-HD acceptance items are accepted as **OWNER-VERIFIED MANUAL PASS** based on the owner's confirmation that the M13 checks were completed and the screenshots/recording supplied in the project conversation. The supporting code/CI evidence is listed separately so that manual evidence is not misrepresented as automated test output.
+
+| Acceptance ID | Area | Final disposition |
+|---|---|---|
+| M13-HD-01 | Launch Home | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-02 | Identity and hierarchy | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-03 | Eleven-tool catalogue completeness | OWNER-VERIFIED MANUAL PASS; current source catalogue/test contract supports 11 tools |
+| M13-HD-04 | English/Hindi labels | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-05 | Search | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-06 | Category filters | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-07 | Honest availability | OWNER-VERIFIED MANUAL PASS; unimplemented tools remain Coming soon |
+| M13-HD-08 | Assistant separation | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-09 | Assistant evidence safety | OWNER-VERIFIED MANUAL PASS; source empty state does not invent scan results |
+| M13-HD-10 | Permission minimization | CODE-VERIFIED PASS; Home/catalogue do not request storage/media permission; manifest has no storage/media permission |
+| M13-HD-11 | English/Hindi switching | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-12 | Dark/Light themes | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-13 | Responsive width | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-14 | Font scaling | OWNER-VERIFIED MANUAL PASS; app font-size settings and large-font diagnostic evidence retained |
+| M13-HD-15 | Touch and accessibility | OWNER-VERIFIED MANUAL PASS; instrumentation/diagnostic evidence retained |
+| M13-HD-16 | Navigation and Back | OWNER-VERIFIED MANUAL PASS |
+| M13-HD-17 | Lifecycle | CI/diagnostic evidence retained; Run #85 isolated a11y1001 lifecycle PASS |
+| M13-HD-18 | Privacy and roadmap honesty | CODE-VERIFIED + OWNER-VERIFIED PASS |
+| M13-HD-19 | Visual quality | OWNER-VERIFIED MANUAL PASS; screenshots and recording supplied in project conversation |
+| M13-HD-20 | Build and regression | CI PASS on current main Run #118 for Android unit tests/build/APK assembly; historical accessibility runs are identified by their exact tested SHAs above |
+
+### Documentation limitations (non-blocking)
+
+- The conversation screenshots/recording do not all carry a machine-readable device model, Android API level, viewport dimensions or system font-scale metadata. This is a metadata limitation only; it is not recorded as a failed test and does not request a retest.
+- Run #71 and Run #85 are historical exact-head evidence, not current-main full-suite runs. Run #118 is current-main build/unit-test evidence.
+- No new CI run, test rerun, production-code change or UI change was performed for this reconciliation.
+- Existing PASS tests remain untouched.
+
+### Final status and change control
+
+**M13 FINAL STATUS: PASS — 2026-12-27.**
+
+This status is based on owner-confirmed completion of the manual acceptance checks, supplied visual evidence, current-main Android build/unit-test evidence, and retained historical accessibility diagnostics with their exact commit boundaries disclosed.
+
+No further M13 test rerun is requested by this record. Do not reopen PR #72; it remains closed and unmerged. Do not make additional M13 implementation changes unless the project owner explicitly authorizes them.
+
+**Next roadmap milestone:** M14 — Device Storage Analyzer. M14 planning/implementation must remain within the locked roadmap scope; M15 cleanup/deletion functionality is out of scope for M14.
