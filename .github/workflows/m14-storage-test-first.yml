@@ -1,0 +1,42 @@
+name: M14 Storage Analyzer Test-First RED
+
+on:
+  push:
+    branches:
+      - m14-storage-test-first
+    paths:
+      - "android/app/src/test/java/in/mobilefreedom/toolkit/M14StorageAnalyzerTest.java"
+      - ".github/workflows/m14-storage-test-first.yml"
+      - "android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  m14-targeted-unit-tests:
+    name: M14 new tests only (expected RED before implementation)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout M14 test-only branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run only the new M14 test class
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14StorageAnalyzerTest"
