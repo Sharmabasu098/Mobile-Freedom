@@ -2,45 +2,37 @@ package in.mobilefreedom.toolkit;
 
 import static org.junit.Assert.*;
 
-import android.database.Cursor;
-import android.database.MatrixCursor;
-import android.content.ContentResolver;
 import android.content.ContentProvider;
+import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.pm.ProviderInfo;
+import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.net.Uri;
 import android.provider.BaseColumns;
 import android.provider.MediaStore;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.mock.MockContentResolver;
+import androidx.test.platform.app.InstrumentationRegistry;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.List;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 
 /**
- * M14.3 MediaStore query contracts.
- *
- * M14MediaStoreQuery accepts an injectable QueryClient whose query(Uri, projection)
- * method returns a Cursor. Production will adapt ContentResolver to this seam; tests
- * use an in-memory MatrixCursor and never access the user's media library.
- *
- * queryImages/queryVideos select only their matching MediaStore collection and map
- * _ID, DISPLAY_NAME, MIME_TYPE, SIZE and DATE_MODIFIED into immutable M14MediaItem
- * snapshots. Null client is rejected. Null cursor and empty cursor yield empty lists.
- * Invalid rows are skipped. Any returned cursor is closed, including when rows are
- * skipped or row mapping fails. The query seam exposes no write operation.
+ * M14.3 query contracts. Reflection deliberately allows this test source to compile
+ * before the production M14MediaStoreQuery class exists. A local in-memory provider
+ * supplies rows; no user media is queried or changed.
  */
 @RunWith(AndroidJUnit4.class)
 public final class M14MediaStoreQueryInstrumentedTest {
-    private static final String[] PROJECTION = new String[] {
+    private static final String[] PROJECTION = {
             BaseColumns._ID,
             MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.MIME_TYPE,
@@ -54,14 +46,17 @@ public final class M14MediaStoreQueryInstrumentedTest {
         String[] lastProjection;
         boolean queried;
 
+        @Override public boolean onCreate() { return true; }
+
         @Override
-        public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
+        public Cursor query(Uri uri, String[] projection, String selection,
+                String[] selectionArgs, String sortOrder) {
             queried = true;
             lastUri = uri;
             lastProjection = projection == null ? null : projection.clone();
             return cursor;
         }
-        @Override public boolean onCreate() { return true; }
+
         @Override public String getType(Uri uri) { return "vnd.android.cursor.dir/item"; }
         @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
         @Override public int delete(Uri uri, String selection, String[] args) { throw new UnsupportedOperationException(); }
@@ -89,15 +84,16 @@ public final class M14MediaStoreQueryInstrumentedTest {
         }
 
         void empty() { rows(new Object[0][]); }
-        Object query() throws Exception {
-            Class<?> type = Class.forName("in.mobilefreedom.toolkit.M14MediaStoreQuery");
-            Constructor<?> constructor = type.getConstructor(ContentResolver.class);
-            return constructor.newInstance(resolver);
-        }
+    }
+
+    private Object newQuery(Fixture fixture) throws Exception {
+        Class<?> type = Class.forName("in.mobilefreedom.toolkit.M14MediaStoreQuery");
+        Constructor<?> constructor = type.getConstructor(ContentResolver.class);
+        return constructor.newInstance(fixture.resolver);
     }
 
     private List<M14MediaItem> invokeQuery(Fixture fixture, String methodName) throws Exception {
-        Object target = fixture.query();
+        Object target = newQuery(fixture);
         Method method = target.getClass().getMethod(methodName);
         try {
             @SuppressWarnings("unchecked")
@@ -144,21 +140,21 @@ public final class M14MediaStoreQueryInstrumentedTest {
     }
 
     @Test
-    public void nullCursorReturnsEmptyList() {
+    public void nullCursorReturnsEmptyList() throws Exception {
         Fixture f = new Fixture();
-        f.client.cursor = null;
+        f.provider.cursor = null;
         assertTrue(invokeQuery(f, "queryImages").isEmpty());
     }
 
     @Test
-    public void emptyCursorReturnsEmptyList() {
+    public void emptyCursorReturnsEmptyList() throws Exception {
         Fixture f = new Fixture();
         f.empty();
         assertTrue(invokeQuery(f, "queryVideos").isEmpty());
     }
 
     @Test
-    public void skipsRowsWithInvalidRequiredMetadata() {
+    public void skipsRowsWithInvalidRequiredMetadata() throws Exception {
         Fixture f = new Fixture();
         f.rows(new Object[][] {
                 {1L, "good.jpg", "image/jpeg", 10L, 1L},
@@ -166,34 +162,34 @@ public final class M14MediaStoreQueryInstrumentedTest {
                 {3L, " ", "image/jpeg", 10L, 1L},
                 {4L, "bad.txt", "text/plain", 10L, 1L}
         });
-        List<M14MediaItem> items = f.query().queryImages();
+        List<M14MediaItem> items = invokeQuery(f, "queryImages");
         assertEquals(1, items.size());
         assertEquals("good.jpg", items.get(0).getDisplayName());
     }
 
     @Test
-    public void closesCursorAfterSuccessfulQuery() {
+    public void closesCursorAfterSuccessfulQuery() throws Exception {
         Fixture f = new Fixture();
         f.rows(new Object[][] {{12L, "photo.jpg", "image/jpeg", 2048L, 1L}});
         Cursor cursor = f.provider.cursor;
-        f.query().queryImages();
+        invokeQuery(f, "queryImages");
         assertTrue(cursor.isClosed());
     }
 
     @Test
-    public void closesCursorWhenRowsAreSkipped() {
+    public void closesCursorWhenRowsAreSkipped() throws Exception {
         Fixture f = new Fixture();
         f.rows(new Object[][] {{12L, " ", "image/jpeg", 2048L, 1L}});
-        Cursor cursor = f.client.cursor;
-        assertTrue(f.query().queryImages().isEmpty());
+        Cursor cursor = f.provider.cursor;
+        assertTrue(invokeQuery(f, "queryImages").isEmpty());
         assertTrue("cursor must be closed after skipped rows", cursor.isClosed());
     }
 
     @Test
-    public void queryUsesOnlyReadOperation() {
+    public void queryUsesOnlyReadOperation() throws Exception {
         Fixture f = new Fixture();
         f.empty();
-        f.query().queryImages();
+        invokeQuery(f, "queryImages");
         assertTrue(f.provider.queried);
     }
 }
