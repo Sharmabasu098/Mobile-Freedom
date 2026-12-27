@@ -7,6 +7,7 @@ on:
     paths:
       - "android/app/src/test/java/in/mobilefreedom/toolkit/M14MediaItemTest.java"
       - ".github/workflows/m14-media-test-first.yml"
+      - ".github/workflows/m14-media-item-implementation.yml"
       - "android/**"
   workflow_dispatch:
 
