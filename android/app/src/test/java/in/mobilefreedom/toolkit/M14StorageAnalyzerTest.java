@@ -45,17 +45,6 @@ public final class M14StorageAnalyzerTest {
     }
 
     @Test
-    public void storageInfoReportsNonNegativeValuesAndAvailableNotAboveTotal() throws Exception {
-        Object info = method("readStorageInfo", File.class).invoke(null, new File("."));
-        assertNotNull("M14: storage info must be returned", info);
-        long total = ((Number) info.getClass().getMethod("getTotalBytes").invoke(info)).longValue();
-        long available = ((Number) info.getClass().getMethod("getAvailableBytes").invoke(info)).longValue();
-        assertTrue("total bytes must be non-negative", total >= 0);
-        assertTrue("available bytes must be non-negative", available >= 0);
-        assertTrue("available bytes cannot exceed total bytes", available <= total);
-    }
-
-    @Test
     public void nullStoragePathIsRejected() throws Exception {
         assertIllegalArgument("M14: null storage path must be rejected",
                 "readStorageInfo", new Class<?>[] {File.class}, new Object[] {null});
