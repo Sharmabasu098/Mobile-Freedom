@@ -41,6 +41,7 @@ public final class M14MediaStoreQueryInstrumentedTest {
         Uri lastUri;
         String[] lastProjection;
         boolean queried;
+        RuntimeException queryFailure;
         final Object client;
 
         Fixture() throws Exception {
@@ -54,6 +55,7 @@ public final class M14MediaStoreQueryInstrumentedTest {
         public Object invoke(Object proxy, Method method, Object[] args) {
             if ("query".equals(method.getName())) {
                 queried = true;
+                if (queryFailure != null) throw queryFailure;
                 lastUri = (Uri) args[0];
                 lastProjection = args[1] == null ? null : ((String[]) args[1]).clone();
                 return cursor;
@@ -71,6 +73,12 @@ public final class M14MediaStoreQueryInstrumentedTest {
         }
 
         void empty() { rows(new Object[0][]); }
+
+        void columns(String[] columns, Object[] row) {
+            MatrixCursor matrix = new MatrixCursor(columns);
+            if (row != null) matrix.addRow(row);
+            cursor = matrix;
+        }
 
         Object queryObject() throws Exception {
             Class<?> type = Class.forName("in.mobilefreedom.toolkit.M14MediaStoreQuery");
@@ -102,6 +110,9 @@ public final class M14MediaStoreQueryInstrumentedTest {
         assertEquals(M14MediaItem.MediaKind.IMAGE, items.get(0).getMediaKind());
         assertEquals("photo.jpg", items.get(0).getDisplayName());
         assertEquals(2048L, items.get(0).getSizeBytes());
+        assertEquals(Uri.withAppendedPath(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "12").toString(),
+                items.get(0).getContentUri());
         assertEquals(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, f.lastUri);
         assertArrayEquals(PROJECTION, f.lastProjection);
     }
@@ -113,6 +124,9 @@ public final class M14MediaStoreQueryInstrumentedTest {
         List<M14MediaItem> items = invokeQuery(f, "queryVideos");
         assertEquals(1, items.size());
         assertEquals(M14MediaItem.MediaKind.VIDEO, items.get(0).getMediaKind());
+        assertEquals(Uri.withAppendedPath(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "7").toString(),
+                items.get(0).getContentUri());
         assertEquals(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, f.lastUri);
     }
 
@@ -183,4 +197,59 @@ public final class M14MediaStoreQueryInstrumentedTest {
         invokeQuery(f, "queryImages");
         assertTrue(f.queried);
     }
+
+    @Test
+    public void skipsRowsWithNullRequiredMetadata() throws Exception {
+        Fixture f = new Fixture();
+        f.rows(new Object[][] {
+                {1L, "good.jpg", "image/jpeg", 10L, 1L},
+                {2L, null, "image/jpeg", 10L, 1L},
+                {3L, "missing-mime.jpg", null, 10L, 1L},
+                {4L, "negative-time.jpg", "image/jpeg", 10L, -1L}
+        });
+        List<M14MediaItem> items = invokeQuery(f, "queryImages");
+        assertEquals(1, items.size());
+        assertEquals("good.jpg", items.get(0).getDisplayName());
+    }
+
+    @Test
+    public void missingRequiredCursorColumnFailsClearly() throws Exception {
+        Fixture f = new Fixture();
+        f.columns(new String[] {BaseColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME},
+                new Object[] {1L, "photo.jpg"});
+        try {
+            invokeQuery(f, "queryImages");
+            fail("missing projected column must not be silently accepted");
+        } catch (AssertionError expected) {
+            assertNotNull(expected.getCause());
+            assertTrue(expected.getCause() instanceof IllegalArgumentException
+                    || expected.getCause() instanceof IllegalStateException);
+        }
+    }
+
+    @Test
+    public void providerSecurityExceptionIsPropagated() throws Exception {
+        Fixture f = new Fixture();
+        f.queryFailure = new SecurityException("Media access denied");
+        try {
+            invokeQuery(f, "queryImages");
+            fail("permission errors must remain visible to caller");
+        } catch (AssertionError expected) {
+            assertTrue(expected.getCause() instanceof SecurityException);
+        }
+    }
+
+    @Test
+    public void providerRuntimeFailureIsPropagated() throws Exception {
+        Fixture f = new Fixture();
+        f.queryFailure = new IllegalStateException("Media provider unavailable");
+        try {
+            invokeQuery(f, "queryVideos");
+            fail("provider errors must remain visible to caller");
+        } catch (AssertionError expected) {
+            assertTrue(expected.getCause() instanceof IllegalStateException);
+            assertEquals("Media provider unavailable", expected.getCause().getMessage());
+        }
+    }
+
 }
