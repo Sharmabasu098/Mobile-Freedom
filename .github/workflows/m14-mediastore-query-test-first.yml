@@ -6,7 +6,6 @@ on:
       - m14-mediastore-query-test-first
     paths:
       - "android/app/src/androidTest/java/in/mobilefreedom/toolkit/M14MediaStoreQueryInstrumentedTest.java"
-      - ".github/workflows/m14-mediastore-query-test-first.yml"
       - "android/**"
   workflow_dispatch:
 
@@ -46,3 +45,14 @@ jobs:
           arch: x86_64
           profile: pixel_2
           script: cd android && ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14MediaStoreQueryInstrumentedTest
+
+      - name: Upload M14 instrumentation reports (including failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-mediastore-query-test-reports-${{ github.run_id }}
+          path: |
+            android/app/build/reports/androidTests/connected/debug/
+            android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
+          retention-days: 30
