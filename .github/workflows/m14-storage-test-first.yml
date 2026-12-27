@@ -6,6 +6,7 @@ on:
       - m14-storage-implementation
     paths:
       - "android/app/src/test/java/in/mobilefreedom/toolkit/M14StorageAnalyzerTest.java"
+      - "android/app/src/androidTest/java/in/mobilefreedom/toolkit/M14StorageAnalyzerStorageInstrumentedTest.java"
       - ".github/workflows/m14-storage-test-first.yml"
       - "android/**"
   workflow_dispatch:
@@ -14,8 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  m14-targeted-unit-tests:
-    name: M14 focused unit tests only
+  m14-targeted-tests:
+    name: M14 focused unit and storage instrumentation tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout M14 implementation branch
@@ -37,6 +38,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run only the new M14 test class
+      - name: Run only M14 JVM unit tests
         working-directory: android
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14StorageAnalyzerTest"
+
+      - name: Run M14 StatFs test on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: cd android && ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14StorageAnalyzerStorageInstrumentedTest
