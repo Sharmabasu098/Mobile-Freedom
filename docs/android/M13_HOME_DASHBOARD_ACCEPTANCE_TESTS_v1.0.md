@@ -88,3 +88,14 @@ AI Storage Assistant is a separate assistant destination and is not part of the 
 4. Only after RED evidence, implement the smallest Native Java UI slice.
 5. Re-run targeted tests, full Android tests, build, CI, and device visual checks against the same exact commit.
 6. Do not declare M13 PASS or APK ready until all required evidence is present.
+
+
+---
+
+## Final status reconciliation — 2026-12-27
+
+**M13 final status: PASS.** The project owner has confirmed completion of all M13 manual acceptance checks and supplied screenshots/screen recording in the project conversation. The detailed evidence inventory, exact CI run/commit boundaries, the historical a11y1001 failures and later isolated PASS, and all 20 acceptance dispositions are recorded in [M13_FINAL_EVIDENCE_RECONCILIATION.md](M13_FINAL_EVIDENCE_RECONCILIATION.md).
+
+Status labels distinguish owner-verified manual acceptance from code review and CI evidence. Missing device/API/viewport/font-scale metadata on some conversation screenshots is recorded as a non-blocking documentation limitation, not as a failed test or request to repeat testing. No old PASS tests were rerun for this reconciliation.
+
+Do not change existing PASS tests or production UI for this documentation update. PR #72 remains closed and unmerged.
