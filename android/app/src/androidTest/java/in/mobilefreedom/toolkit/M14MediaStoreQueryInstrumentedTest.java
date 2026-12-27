@@ -166,12 +166,12 @@ public final class M14MediaStoreQueryInstrumentedTest {
     }
 
     @Test
-    public void closesCursorWhenRowProcessingFails() {
+    public void closesCursorWhenRowsAreSkipped() {
         Fixture f = new Fixture();
-        f.rows(new Object[][] {{12L, "photo.jpg", "image/jpeg", 2048L, 1L}});
+        f.rows(new Object[][] {{12L, " ", "image/jpeg", 2048L, 1L}});
         Cursor cursor = f.provider.cursor;
-        queryClass().queryImages(f.resolver);
-        assertTrue("cursor must be closed after query", cursor.isClosed());
+        assertTrue(queryClass().queryImages(f.resolver).isEmpty());
+        assertTrue("cursor must be closed after skipped rows", cursor.isClosed());
     }
 
     @Test
