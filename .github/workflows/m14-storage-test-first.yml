@@ -1,9 +1,9 @@
-name: M14 Storage Analyzer Test-First RED
+name: M14 Storage Analyzer Targeted Tests
 
 on:
   push:
     branches:
-      - m14-storage-test-first
+      - m14-storage-implementation
     paths:
       - "android/app/src/test/java/in/mobilefreedom/toolkit/M14StorageAnalyzerTest.java"
       - ".github/workflows/m14-storage-test-first.yml"
@@ -15,10 +15,10 @@ permissions:
 
 jobs:
   m14-targeted-unit-tests:
-    name: M14 new tests only (expected RED before implementation)
+    name: M14 focused unit tests only
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout M14 test-only branch
+      - name: Checkout M14 implementation branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
