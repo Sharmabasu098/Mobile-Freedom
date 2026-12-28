@@ -33,14 +33,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK (explicit packages; no deprecated tools package)
+      - name: Set up Android SDK command-line environment
         uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            emulator
-            system-images;android-35;google_apis;x86_64
+
+      - name: Install Android SDK components (one package per sdkmanager argument)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p m14-3-diagnostics
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-35"
+          sdkmanager "emulator"
+          sdkmanager "system-images;android-35;google_apis;x86_64"
 
       - name: Verify installed Android SDK components
         shell: bash
