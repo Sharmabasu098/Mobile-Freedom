@@ -10,7 +10,7 @@ import org.junit.Test;
 
 /**
  * M14 test-first contract.
- * These focused tests verify the first read-only M14 analyzer implementation.
+ * These tests intentionally remain RED until the M14 production analyzer is implemented.
  * Do not change or rerun existing M13 PASS tests as part of this suite.
  *
  * Contract under test:
@@ -18,8 +18,9 @@ import org.junit.Test;
  * M14StorageAnalyzer.isLargeFile(long, long)
  * M14StorageAnalyzer.sha256(byte[])
  * readStorageInfo reports filesystem capacity for the volume containing the supplied
- * existing path; it does not report the size of user media. The path must exist.
- * Null, nonexistent, or inaccessible paths are rejected with IllegalArgumentException.
+ * existing readable directory; regular files are rejected. It does not report the size
+ * of user media. Null, nonexistent, inaccessible paths, and regular files are rejected
+ * with IllegalArgumentException.
  * returned StorageInfo exposes getTotalBytes() and getAvailableBytes().
  *
  * isLargeFile rejects negative sizes and non-positive thresholds.
@@ -45,8 +46,19 @@ public final class M14StorageAnalyzerTest {
     }
 
     @Test
+    public void storageInfoReportsNonNegativeValuesAndAvailableNotAboveTotal() throws Exception {
+        Object info = method("readStorageInfo", File.class).invoke(null, new File("."));
+        assertNotNull("M14 RED: storage info must be returned", info);
+        long total = ((Number) info.getClass().getMethod("getTotalBytes").invoke(info)).longValue();
+        long available = ((Number) info.getClass().getMethod("getAvailableBytes").invoke(info)).longValue();
+        assertTrue("total bytes must be non-negative", total >= 0);
+        assertTrue("available bytes must be non-negative", available >= 0);
+        assertTrue("available bytes cannot exceed total bytes", available <= total);
+    }
+
+    @Test
     public void nullStoragePathIsRejected() throws Exception {
-        assertIllegalArgument("M14: null storage path must be rejected",
+        assertIllegalArgument("M14 RED: null storage path must be rejected",
                 "readStorageInfo", new Class<?>[] {File.class}, new Object[] {null});
     }
 
@@ -55,8 +67,20 @@ public final class M14StorageAnalyzerTest {
         File missing = new File(System.getProperty("java.io.tmpdir"),
                 "mobile-freedom-m14-missing-" + System.nanoTime());
         assertFalse("test precondition: path must not exist", missing.exists());
-        assertIllegalArgument("M14: nonexistent storage path must be rejected",
+        assertIllegalArgument("M14 RED: nonexistent storage path must be rejected",
                 "readStorageInfo", new Class<?>[] {File.class}, missing);
+    }
+
+    @Test
+    public void regularFileStoragePathIsRejected() throws Exception {
+        File file = File.createTempFile("m14-storage-contract-", ".tmp");
+        try {
+            assertTrue("test precondition: path must be a regular file", file.isFile());
+            assertIllegalArgument("M14 RED: regular-file storage path must be rejected",
+                    "readStorageInfo", new Class<?>[] {File.class}, file);
+        } finally {
+            assertTrue("temporary test file cleanup", file.delete());
+        }
     }
 
     @Test
@@ -72,19 +96,19 @@ public final class M14StorageAnalyzerTest {
 
     @Test
     public void negativeFileSizeIsRejected() throws Exception {
-        assertIllegalArgument("M14: negative file size must be rejected",
+        assertIllegalArgument("M14 RED: negative file size must be rejected",
                 "isLargeFile", new Class<?>[] {long.class, long.class}, -1L, 100L);
     }
 
     @Test
     public void nonPositiveLargeFileThresholdIsRejected() throws Exception {
-        assertIllegalArgument("M14: zero threshold must be rejected",
+        assertIllegalArgument("M14 RED: zero threshold must be rejected",
                 "isLargeFile", new Class<?>[] {long.class, long.class}, 100L, 0L);
     }
 
     @Test
     public void negativeLargeFileThresholdIsRejected() throws Exception {
-        assertIllegalArgument("M14: negative threshold must be rejected",
+        assertIllegalArgument("M14 RED: negative threshold must be rejected",
                 "isLargeFile", new Class<?>[] {long.class, long.class}, 100L, -1L);
     }
 
@@ -108,7 +132,7 @@ public final class M14StorageAnalyzerTest {
 
     @Test
     public void nullHashInputIsRejected() throws Exception {
-        assertIllegalArgument("M14: null hash input must be rejected",
+        assertIllegalArgument("M14 RED: null hash input must be rejected",
                 "sha256", new Class<?>[] {byte[].class}, new Object[] {null});
     }
 
