@@ -91,16 +91,24 @@ jobs:
             if [ ! -c /dev/kvm ]; then
               echo "KVM_BLOCK_REASON: /dev/kvm is absent or is not a character device."
               rc=1
-            elif [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
-              ls -l /dev/kvm
-              echo "KVM_BLOCK_REASON: /dev/kvm lacks read/write permission."
-              rc=1
             else
+              echo "Runner identity and initial KVM permissions:"
+              id
               ls -l /dev/kvm
-              emulator -accel-check
-              rc=$?
-              if [ "$rc" -ne 0 ]; then
-                echo "KVM_BLOCK_REASON: emulator -accel-check failed (exit=$rc)."
+              if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+                echo "Attempting ephemeral hosted-runner KVM permission adjustment."
+                sudo chmod a+rw /dev/kvm
+              fi
+              ls -l /dev/kvm
+              if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+                echo "KVM_BLOCK_REASON: /dev/kvm remains unreadable or unwritable after permission adjustment."
+                rc=1
+              else
+                emulator -accel-check
+                rc=$?
+                if [ "$rc" -ne 0 ]; then
+                  echo "KVM_BLOCK_REASON: emulator -accel-check failed (exit=$rc)."
+                fi
               fi
             fi
           } > m14-3-diagnostics/kvm-preflight.log 2>&1
