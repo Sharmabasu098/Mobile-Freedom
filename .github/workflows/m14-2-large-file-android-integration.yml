@@ -1,14 +1,14 @@
-name: M14.2 Storage Analyzer Implementation Verification
+name: M14.2 MediaStore Large File Android Integration
 
 on:
   push:
     branches:
-      - m14.1-storage-analyzer-implementation
+      - m14.2-large-file-implementation
     paths:
-      - "android/app/src/main/java/in/mobilefreedom/toolkit/M14StorageAnalyzer.java"
+      - "android/app/src/main/java/in/mobilefreedom/toolkit/M14LargeFileDiscovery.java"
       - "android/app/src/test/java/in/mobilefreedom/toolkit/M14LargeFileDiscoveryTest.java"
       - "android/app/src/androidTest/java/in/mobilefreedom/toolkit/M14LargeFileDiscoveryMediaStoreInstrumentedTest.java"
-      - ".github/workflows/m14-2-storage-analyzer-implementation.yml"
+      - ".github/workflows/m14-2-large-file-android-integration.yml"
 
 permissions:
   contents: read
