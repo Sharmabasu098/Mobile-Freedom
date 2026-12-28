@@ -60,6 +60,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Create and boot emulator; verify ADB separately
+        timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail
@@ -79,7 +80,7 @@ jobs:
 
           echo "Waiting for ADB device transport (software emulation; up to 20 minutes)..."
           adb_ready=0
-          for i in $(seq 1 240); do
+          for i in $(seq 1 96); do
             if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
               adb_ready=1
               break
@@ -87,7 +88,7 @@ jobs:
             sleep 5
           done
           if [ "$adb_ready" -ne 1 ]; then
-            echo "::error::ADB transport did not become ready within 15 minutes."
+            echo "::error::ADB transport did not become ready within 8 minutes."
             adb devices -l || true
             tail -n 120 "$RUNNER_TEMP/m14-emulator.log" || true
             exit 1
@@ -96,7 +97,7 @@ jobs:
 
           echo "Waiting separately for Android boot completion..."
           boot_ready=0
-          for i in $(seq 1 180); do
+          for i in $(seq 1 96); do
             boot_state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$boot_state" = "1" ]; then
               boot_ready=1
@@ -123,15 +124,24 @@ jobs:
           cd android
           ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14MediaStoreQueryInstrumentedTest
 
-      - name: Capture emulator diagnostics
+      - name: Capture emulator diagnostics (bounded; never masks test result)
         if: always()
+        timeout-minutes: 3
+        continue-on-error: true
         shell: bash
         run: |
-          adb devices -l > "$RUNNER_TEMP/m14-adb-devices.txt" 2>&1 || true
-          adb logcat -d -t 3000 > "$RUNNER_TEMP/m14-logcat.txt" 2>&1 || true
+          set +e
+          mkdir -p "$RUNNER_TEMP/m14-diagnostics"
+          timeout 20s adb devices -l > "$RUNNER_TEMP/m14-diagnostics/adb-devices.txt" 2>&1
+          timeout 30s adb logcat -d -t 3000 > "$RUNNER_TEMP/m14-diagnostics/logcat.txt" 2>&1
+          timeout 20s adb shell getprop > "$RUNNER_TEMP/m14-diagnostics/getprop.txt" 2>&1
           if [ -f "$RUNNER_TEMP/m14-emulator.log" ]; then
-            cp "$RUNNER_TEMP/m14-emulator.log" "$RUNNER_TEMP/m14-emulator-capture.log"
+            timeout 20s tail -n 300 "$RUNNER_TEMP/m14-emulator.log" > "$RUNNER_TEMP/m14-diagnostics/emulator-tail.log" 2>&1
+            cp "$RUNNER_TEMP/m14-emulator.log" "$RUNNER_TEMP/m14-diagnostics/emulator-full.log"
+          else
+            echo "Emulator log was not created; startup may have failed before launch." > "$RUNNER_TEMP/m14-diagnostics/emulator-tail.log"
           fi
+          echo "Diagnostics collection finished (each command bounded)."
 
       - name: Teardown emulator (best effort; does not override test result)
         if: always()
@@ -141,8 +151,8 @@ jobs:
           set +e
           if [ -f "$RUNNER_TEMP/m14-emulator.pid" ]; then
             emulator_pid="$(cat "$RUNNER_TEMP/m14-emulator.pid")"
-            adb emu kill
-            kill "$emulator_pid" 2>/dev/null
+            timeout 15s adb emu kill >/dev/null 2>&1
+            timeout 10s kill "$emulator_pid" 2>/dev/null
           fi
           echo "Emulator teardown attempted; test outcome is reported by the dedicated test step."
 
@@ -155,6 +165,7 @@ jobs:
             android/app/build/reports/androidTests/connected/debug/
             android/app/build/outputs/androidTest-results/connected/
             ${{ runner.temp }}/m14-emulator.log
+            ${{ runner.temp }}/m14-diagnostics/
             ${{ runner.temp }}/m14-adb-devices.txt
             ${{ runner.temp }}/m14-logcat.txt
           if-no-files-found: warn
