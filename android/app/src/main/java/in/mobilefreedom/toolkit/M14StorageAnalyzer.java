@@ -30,6 +30,9 @@ public final class M14StorageAnalyzer {
         if (!path.exists()) {
             throw new IllegalArgumentException("Storage path does not exist");
         }
+        if (!path.isDirectory()) {
+            throw new IllegalArgumentException("Storage path must be a directory");
+        }
         if (!path.canRead()) {
             throw new IllegalArgumentException("Storage path is not readable");
         }
