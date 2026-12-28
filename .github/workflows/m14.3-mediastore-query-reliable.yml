@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      ANDROID_API_LEVEL: "35"
       AVD_NAME: "m14_3_query_api35"
       TEST_CLASS: "in.mobilefreedom.toolkit.M14MediaStoreQueryInstrumentedTest"
     steps:
@@ -41,9 +40,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platform-tools" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
-          yes | sdkmanager --licenses >/dev/null || true
           mkdir -p m14-3-diagnostics
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
           adb version | tee m14-3-diagnostics/adb-version.txt
           emulator -version | tee m14-3-diagnostics/emulator-version.txt
 
@@ -54,13 +53,14 @@ jobs:
           set +e
           mkdir -p m14-3-diagnostics
           {
+            set -e
             echo "UTC: $(date -u +%FT%TZ)"
             echo "Runner: $(uname -a)"
-            echo "KVM device:"
+            if [ ! -c /dev/kvm ] || [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+              echo "KVM device missing or not readable/writable"
+              exit 1
+            fi
             ls -l /dev/kvm
-            echo "KVM permissions:"
-            test -r /dev/kvm && test -w /dev/kvm
-            echo "Emulator acceleration check:"
             emulator -accel-check
           } > m14-3-diagnostics/kvm-preflight.log 2>&1
           rc=$?
@@ -84,6 +84,7 @@ jobs:
           adb wait-for-device
           deadline=$((SECONDS + 900))
           booted=0
+          state="not-ready"
           while [ "$SECONDS" -lt "$deadline" ]; do
             state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
             if [ "$state" = "1" ]; then booted=1; break; fi
@@ -94,7 +95,10 @@ jobs:
             adb devices -l
             adb shell getprop ro.build.version.sdk
           } | tee m14-3-diagnostics/adb-readiness.log
-          test "$booted" -eq 1
+          if [ "$booted" -ne 1 ]; then
+            echo "INFRA_BLOCKED: emulator did not reach sys.boot_completed=1." | tee m14-3-diagnostics/outcome.txt
+            exit 1
+          fi
 
       - name: Run exactly the 13 M14.3 instrumentation contracts
         id: tests
@@ -106,12 +110,41 @@ jobs:
           ./gradlew --no-daemon :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASS" 2>&1 | tee ../m14-3-diagnostics/gradle-instrumentation.log
           rc=${PIPESTATUS[0]}
           cd ..
-          if [ "$rc" -eq 0 ]; then
-            echo "TEST_COMMAND_PASS" > m14-3-diagnostics/outcome.txt
-          else
+          if [ "$rc" -ne 0 ]; then
             echo "TEST_COMMAND_FAILED (exit=$rc)" > m14-3-diagnostics/outcome.txt
+            exit "$rc"
           fi
-          exit "$rc"
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = glob.glob("android/app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
+          matched = []
+          for path in files:
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              if root.attrib.get("name", "").endswith("M14MediaStoreQueryInstrumentedTest"):
+                  matched.append((path, root))
+          if not matched:
+              open("m14-3-diagnostics/outcome.txt", "w").write("TEST_REPORT_MISSING: no XML report for the requested test class.\n")
+              sys.exit(2)
+          tests = sum(int(root.attrib.get("tests", 0)) for _, root in matched)
+          failures = sum(int(root.attrib.get("failures", 0)) for _, root in matched)
+          errors = sum(int(root.attrib.get("errors", 0)) for _, root in matched)
+          skipped = sum(int(root.attrib.get("skipped", 0)) for _, root in matched)
+          with open("m14-3-diagnostics/test-counts.txt", "w") as out:
+              out.write(f"tests={tests}\nfailures={failures}\nerrors={errors}\nskipped={skipped}\n")
+          if tests != 13:
+              status = "TEST_COUNT_MISMATCH"
+          elif failures or errors:
+              status = "TESTS_FAILED"
+          else:
+              status = "13_TESTS_PASS" if skipped == 0 else "13_TESTS_WITH_SKIPS"
+          open("m14-3-diagnostics/outcome.txt", "w").write(status + "\n")
+          print(status, tests, failures, errors, skipped)
+          if status != "13_TESTS_PASS":
+              sys.exit(1)
+          PY
 
       - name: Capture device state and logcat
         if: always() && steps.kvm.outputs.usable == 'true'
@@ -124,6 +157,7 @@ jobs:
           adb shell dumpsys activity > m14-3-diagnostics/dumpsys-activity.txt 2>&1
           adb logcat -d -v threadtime > m14-3-diagnostics/logcat.txt 2>&1
           ps -ef | grep -E '[e]mulator|[q]emu' > m14-3-diagnostics/emulator-processes.txt 2>&1
+          exit 0
 
       - name: Teardown emulator (does not alter test outcome)
         if: always() && steps.kvm.outputs.usable == 'true'
