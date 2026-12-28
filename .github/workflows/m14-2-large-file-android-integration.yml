@@ -1,22 +1,25 @@
-name: M14.2 MediaStore Large File Android Integration
-run-name: M14.2 MediaStore integration on ${{ github.ref_name }}
+name: M14.2 Storage Analyzer Implementation Verification
 
 on:
   push:
     branches:
-      - m14.2-large-file-implementation
-  workflow_dispatch:
+      - m14.1-storage-analyzer-implementation
+    paths:
+      - "android/app/src/main/java/in/mobilefreedom/toolkit/M14StorageAnalyzer.java"
+      - "android/app/src/test/java/in/mobilefreedom/toolkit/M14LargeFileDiscoveryTest.java"
+      - "android/app/src/androidTest/java/in/mobilefreedom/toolkit/M14LargeFileDiscoveryMediaStoreInstrumentedTest.java"
+      - ".github/workflows/m14-2-storage-analyzer-implementation.yml"
 
 permissions:
   contents: read
 
 jobs:
-  m14-large-file-android-integration:
-    name: M14.2 targeted JVM and MediaStore instrumentation
+  m14-storage-analyzer-android-verification:
+    name: M14.2 targeted JVM and Android storage tests
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Checkout M14.2 implementation branch
+      - name: Checkout implementation branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -49,7 +52,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run only M14.2 large-file JVM tests
+      - name: Run only M14.2 Storage Analyzer JVM unit tests
         working-directory: android
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14LargeFileDiscoveryTest"
 
@@ -58,22 +61,32 @@ jobs:
         shell: bash
         run: |
           set +e
+          echo "Checking hosted-runner KVM device and emulator acceleration support."
           if [ ! -e /dev/kvm ]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "INFRA_BLOCKED: /dev/kvm is not present." >> "$GITHUB_STEP_SUMMARY"
+            echo "INFRA_BLOCKED: /dev/kvm is not present on this runner." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           ls -l /dev/kvm
-          if command -v sudo >/dev/null 2>&1; then sudo -n chmod 666 /dev/kvm; fi
-          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ] || ! emulator -accel-check; then
+          if command -v sudo >/dev/null 2>&1; then
+            sudo -n chmod 666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "INFRA_BLOCKED: KVM is not accessible or emulator acceleration is unavailable." >> "$GITHUB_STEP_SUMMARY"
+            echo "INFRA_BLOCKED: /dev/kvm exists but this runner cannot access it." >> "$GITHUB_STEP_SUMMARY"
+            id
+            groups
+            exit 0
+          fi
+          if ! emulator -accel-check; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "INFRA_BLOCKED: Android Emulator reports hardware acceleration unavailable." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "available=true" >> "$GITHUB_OUTPUT"
-          echo "KVM preflight PASS." >> "$GITHUB_STEP_SUMMARY"
+          echo "KVM preflight PASS: hardware acceleration is available." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Create and boot Android API 35 emulator
+      - name: Create and boot Android emulator
         if: steps.kvm.outputs.available == 'true'
         timeout-minutes: 15
         shell: bash
@@ -92,10 +105,11 @@ jobs:
             fi
             sleep 5
           done
+          echo "::error::Android emulator did not complete boot."
           tail -n 120 "$RUNNER_TEMP/m14-emulator.log" || true
           exit 1
 
-      - name: Run only M14.2 MediaStore large-file instrumentation
+      - name: Run only M14.2 Android storage instrumentation tests
         if: steps.kvm.outputs.available == 'true'
         timeout-minutes: 15
         working-directory: android
@@ -103,7 +117,7 @@ jobs:
 
       - name: Record KVM infrastructure limitation
         if: steps.kvm.outputs.available != 'true'
-        run: echo "M14.2 Android instrumentation NOT RUN: KVM unavailable. Infrastructure-blocked, not PASS." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Android-specific instrumentation was NOT run because hosted-runner KVM was unavailable. This is infrastructure-blocked, not PASS." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Teardown emulator
         if: always()
@@ -115,11 +129,11 @@ jobs:
             kill "$(cat "$RUNNER_TEMP/m14-emulator.pid")" 2>/dev/null || true
           fi
 
-      - name: Upload M14.2 Android integration reports
+      - name: Upload M14.2 Android instrumentation reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m14-2-android-integration-reports-${{ github.run_id }}
+          name: m14-2-android-storage-reports-${{ github.run_id }}
           path: |
             android/app/build/reports/androidTests/connected/debug/
             android/app/build/outputs/androidTest-results/connected/
