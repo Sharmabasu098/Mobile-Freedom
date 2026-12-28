@@ -61,13 +61,30 @@ jobs:
         shell: bash
         run: |
           set +e
-          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+          echo "Checking hosted-runner KVM device and emulator acceleration support."
+          if [ ! -e /dev/kvm ]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "INFRA_BLOCKED: /dev/kvm unavailable; Android instrumentation not run." >> "$GITHUB_STEP_SUMMARY"
+            echo "INFRA_BLOCKED: /dev/kvm is not present on this runner." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          emulator -accel-check || { echo "available=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          ls -l /dev/kvm
+          if command -v sudo >/dev/null 2>&1; then
+            sudo -n chmod 666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "INFRA_BLOCKED: /dev/kvm exists but this runner cannot access it." >> "$GITHUB_STEP_SUMMARY"
+            id
+            groups
+            exit 0
+          fi
+          if ! emulator -accel-check; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "INFRA_BLOCKED: Android Emulator reports hardware acceleration unavailable." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "available=true" >> "$GITHUB_OUTPUT"
+          echo "KVM preflight PASS: hardware acceleration is available." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create and boot Android emulator
         if: steps.kvm.outputs.available == 'true'
