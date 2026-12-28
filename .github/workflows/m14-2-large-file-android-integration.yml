@@ -1,13 +1,10 @@
 name: M14.2 MediaStore Large File Android Integration
+run-name: M14.2 MediaStore integration on ${{ github.ref_name }}
 
 on:
   push:
     branches:
       - m14.2-large-file-implementation
-    paths:
-      - "android/app/src/main/java/in/mobilefreedom/toolkit/M14LargeFileDiscovery.java"
-      - "android/app/src/androidTest/java/in/mobilefreedom/toolkit/M14LargeFileDiscoveryMediaStoreInstrumentedTest.java"
-      - ".github/workflows/m14-2-large-file-android-integration.yml"
   workflow_dispatch:
 
 permissions:
