@@ -33,18 +33,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK (explicit packages; no deprecated tools package)
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            emulator
+            system-images;android-35;google_apis;x86_64
 
-      - name: Install pinned emulator components
+      - name: Verify installed Android SDK components
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p m14-3-diagnostics
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager --list_installed | tee m14-3-diagnostics/sdk-installed-packages.txt
           adb version | tee m14-3-diagnostics/adb-version.txt
           emulator -version | tee m14-3-diagnostics/emulator-version.txt
+          test -x "$(command -v adb)"
+          test -x "$(command -v emulator)"
+          test -x "$(command -v avdmanager)"
 
       - name: KVM preflight — fail closed, no TCG fallback
         id: kvm
