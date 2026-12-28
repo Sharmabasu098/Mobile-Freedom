@@ -41,11 +41,13 @@ jobs:
           echo "$SDK_ROOT/emulator" >> "$GITHUB_PATH"
           echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
           test -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          sdkmanager --licenses < <(yes) >/dev/null
-          sdkmanager --install "platform-tools"
-          sdkmanager --install "platforms;android-36"
-          sdkmanager --install "emulator"
-          sdkmanager --install "system-images;android-35;google_apis;x86_64"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" --version
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-36"
+          "$SDKMANAGER" --install "emulator"
+          "$SDKMANAGER" --install "system-images;android-35;google_apis;x86_64"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
