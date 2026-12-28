@@ -59,13 +59,42 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Preflight KVM availability and select runner strategy
+        id: kvm
+        shell: bash
+        run: |
+          set +e
+          echo "Checking hosted-runner KVM device and emulator acceleration support."
+          if [ ! -e /dev/kvm ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "INFRA_BLOCKED: /dev/kvm is not present on this runner." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ls -l /dev/kvm
+          if command -v sudo >/dev/null 2>&1; then
+            sudo -n chmod 666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "INFRA_BLOCKED: /dev/kvm exists but this runner cannot access it." >> "$GITHUB_STEP_SUMMARY"
+            id
+            groups
+            exit 0
+          fi
+          if ! emulator -accel-check; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "INFRA_BLOCKED: Android Emulator reports hardware acceleration unavailable." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "available=true" >> "$GITHUB_OUTPUT"
+          echo "KVM preflight PASS: hardware acceleration is available." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Create and boot emulator; verify ADB separately
+        if: steps.kvm.outputs.available == 'true'
         timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail
-          export ANDROID_I_WANT_MY_TCG="yes"
-          echo "ANDROID_I_WANT_MY_TCG=yes (explicit TCG software emulation)"
           echo "stage=avd-create" >> "$GITHUB_STEP_SUMMARY"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -117,6 +146,7 @@ jobs:
           adb devices -l
 
       - name: Run only M14 MediaStore query instrumentation tests
+        if: steps.kvm.outputs.available == 'true'
         timeout-minutes: 20
         shell: bash
         run: |
