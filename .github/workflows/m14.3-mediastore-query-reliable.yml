@@ -1,0 +1,161 @@
+name: M14.3 MediaStore Query — Reliable Instrumented Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - m14.3-workflow-reliability
+    paths:
+      - ".github/workflows/m14.3-mediastore-query-reliable.yml"
+      - "android/app/src/androidTest/java/in/mobilefreedom/toolkit/M14MediaStoreQueryInstrumentedTest.java"
+      - "android/**"
+
+permissions:
+  contents: read
+
+jobs:
+  m14-3-query-contracts:
+    name: M14.3 — 13 MediaStore query contracts only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ANDROID_API_LEVEL: "35"
+      AVD_NAME: "m14_3_query_api35"
+      TEST_CLASS: "in.mobilefreedom.toolkit.M14MediaStoreQueryInstrumentedTest"
+    steps:
+      - name: Checkout exact workflow commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned emulator components
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
+          yes | sdkmanager --licenses >/dev/null || true
+          mkdir -p m14-3-diagnostics
+          adb version | tee m14-3-diagnostics/adb-version.txt
+          emulator -version | tee m14-3-diagnostics/emulator-version.txt
+
+      - name: KVM preflight — fail closed, no TCG fallback
+        id: kvm
+        shell: bash
+        run: |
+          set +e
+          mkdir -p m14-3-diagnostics
+          {
+            echo "UTC: $(date -u +%FT%TZ)"
+            echo "Runner: $(uname -a)"
+            echo "KVM device:"
+            ls -l /dev/kvm
+            echo "KVM permissions:"
+            test -r /dev/kvm && test -w /dev/kvm
+            echo "Emulator acceleration check:"
+            emulator -accel-check
+          } > m14-3-diagnostics/kvm-preflight.log 2>&1
+          rc=$?
+          cat m14-3-diagnostics/kvm-preflight.log
+          if [ "$rc" -eq 0 ]; then
+            echo "usable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "usable=false" >> "$GITHUB_OUTPUT"
+            echo "INFRA_BLOCKED: KVM is unavailable or unusable; instrumentation tests were not started." | tee m14-3-diagnostics/outcome.txt
+          fi
+
+      - name: Create and boot API 35 emulator
+        if: steps.kvm.outputs.usable == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "no" | avdmanager create avd --force --name "$AVD_NAME" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          emulator -avd "$AVD_NAME" -accel on -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > m14-3-diagnostics/emulator-console.log 2>&1 &
+          echo $! > m14-3-diagnostics/emulator.pid
+          adb start-server
+          adb wait-for-device
+          deadline=$((SECONDS + 900))
+          booted=0
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            if [ "$state" = "1" ]; then booted=1; break; fi
+            sleep 5
+          done
+          {
+            echo "sys.boot_completed=$state"
+            adb devices -l
+            adb shell getprop ro.build.version.sdk
+          } | tee m14-3-diagnostics/adb-readiness.log
+          test "$booted" -eq 1
+
+      - name: Run exactly the 13 M14.3 instrumentation contracts
+        id: tests
+        if: steps.kvm.outputs.usable == 'true'
+        shell: bash
+        run: |
+          set +e
+          cd android
+          ./gradlew --no-daemon :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASS" 2>&1 | tee ../m14-3-diagnostics/gradle-instrumentation.log
+          rc=${PIPESTATUS[0]}
+          cd ..
+          if [ "$rc" -eq 0 ]; then
+            echo "TEST_COMMAND_PASS" > m14-3-diagnostics/outcome.txt
+          else
+            echo "TEST_COMMAND_FAILED (exit=$rc)" > m14-3-diagnostics/outcome.txt
+          fi
+          exit "$rc"
+
+      - name: Capture device state and logcat
+        if: always() && steps.kvm.outputs.usable == 'true'
+        shell: bash
+        run: |
+          set +e
+          mkdir -p m14-3-diagnostics
+          adb devices -l > m14-3-diagnostics/adb-devices-final.txt 2>&1
+          adb shell getprop > m14-3-diagnostics/device-getprop.txt 2>&1
+          adb shell dumpsys activity > m14-3-diagnostics/dumpsys-activity.txt 2>&1
+          adb logcat -d -v threadtime > m14-3-diagnostics/logcat.txt 2>&1
+          ps -ef | grep -E '[e]mulator|[q]emu' > m14-3-diagnostics/emulator-processes.txt 2>&1
+
+      - name: Teardown emulator (does not alter test outcome)
+        if: always() && steps.kvm.outputs.usable == 'true'
+        shell: bash
+        run: |
+          set +e
+          adb emu kill > m14-3-diagnostics/emulator-teardown.log 2>&1
+          if [ -f m14-3-diagnostics/emulator.pid ]; then
+            pid="$(cat m14-3-diagnostics/emulator.pid)"
+            kill "$pid" >> m14-3-diagnostics/emulator-teardown.log 2>&1
+          fi
+          echo "Teardown attempted; test outcome remains in outcome.txt." >> m14-3-diagnostics/emulator-teardown.log
+          exit 0
+
+      - name: Upload M14.3 reports and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-3-query-reliability-${{ github.run_id }}
+          path: |
+            android/app/build/reports/androidTests/connected/debug/
+            android/app/build/outputs/androidTest-results/connected/
+            m14-3-diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish outcome summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f m14-3-diagnostics/outcome.txt ]; then
+            cat m14-3-diagnostics/outcome.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "INFRA_BLOCKED or workflow setup failure: inspect preceding steps and uploaded diagnostics." >> "$GITHUB_STEP_SUMMARY"
+          fi
