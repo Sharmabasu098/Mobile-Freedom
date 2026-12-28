@@ -63,6 +63,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export ANDROID_I_WANT_MY_TCG="yes"
+          echo "ANDROID_I_WANT_MY_TCG=yes (explicit TCG software emulation)"
           echo "stage=avd-create" >> "$GITHUB_STEP_SUMMARY"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -72,7 +74,7 @@ jobs:
           test -f "$ANDROID_AVD_HOME/m14-api35.ini"
           test -d "$ANDROID_AVD_HOME/m14-api35.avd"
           adb start-server
-          emulator -avd m14-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel off -memory 4096 -cores 2 > "$RUNNER_TEMP/m14-emulator.log" 2>&1 &
+          emulator -avd m14-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 -cores 2 > "$RUNNER_TEMP/m14-emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/m14-emulator.pid"
 
           echo "Waiting for ADB device transport (software emulation; up to 20 minutes)..."
