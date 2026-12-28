@@ -72,12 +72,12 @@ jobs:
           test -f "$ANDROID_AVD_HOME/m14-api35.ini"
           test -d "$ANDROID_AVD_HOME/m14-api35.avd"
           adb start-server
-          emulator -avd m14-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 -cores 2 > "$RUNNER_TEMP/m14-emulator.log" 2>&1 &
+          emulator -avd m14-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel off -memory 4096 -cores 2 > "$RUNNER_TEMP/m14-emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/m14-emulator.pid"
 
-          echo "Waiting for ADB device transport..."
+          echo "Waiting for ADB device transport (software emulation; up to 20 minutes)..."
           adb_ready=0
-          for i in $(seq 1 180); do
+          for i in $(seq 1 240); do
             if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
               adb_ready=1
               break
