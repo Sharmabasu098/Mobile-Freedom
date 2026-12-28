@@ -7,7 +7,7 @@ on:
     paths:
       - "android/app/src/main/java/in/mobilefreedom/toolkit/M14LargeFileDiscovery.java"
       - "android/app/src/test/java/in/mobilefreedom/toolkit/M14LargeFileDiscoveryTest.java"
-      - "android/app/src/androidTest/java/in/mobilefreedom/toolkit/M14LargeFileDiscoveryMediaStoreInstrumentedTest.java"
+      - "android/app/src/androidTest/**"
       - ".github/workflows/m14-2-large-file-android-integration.yml"
 
 permissions:
