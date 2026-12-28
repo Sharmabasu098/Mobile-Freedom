@@ -4,17 +4,18 @@ import static org.junit.Assert.*;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Test;
@@ -22,14 +23,14 @@ import org.junit.runner.RunWith;
 
 /**
  * Android integration checks for read-only large-file discovery over real MediaStore rows.
- * Only rows created by this test are deleted during cleanup.
+ * Test rows contain valid JPEG-encoded image data. Only rows created by this test are deleted.
  */
 @RunWith(AndroidJUnit4.class)
 public final class M14LargeFileDiscoveryMediaStoreInstrumentedTest {
     private static final long THRESHOLD_BYTES = 1024L;
     private static final String SMALL_IMAGE = "m14_test_small_image.jpg";
     private static final String LARGE_IMAGE = "m14_test_large_image.jpg";
-    private static final String LARGE_VIDEO = "m14_test_large_video.mp4";
+    private static final String LARGEST_IMAGE = "m14_test_largest_image.jpg";
 
     @Test
     public void mediaStoreImageAndVideoResultsCanBeFilteredReadOnly() {
@@ -59,20 +60,25 @@ public final class M14LargeFileDiscoveryMediaStoreInstrumentedTest {
     }
 
     @Test
-    public void controlledMediaStoreRowsVerifyThresholdAndDescendingOrder() throws Exception {
+    public void validJpegMediaStoreRowsVerifyThresholdAndDescendingOrder() throws Exception {
         ContentResolver resolver = InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getContentResolver();
         List<Uri> ownedRows = new ArrayList<>();
         try {
-            Uri smallImage = insertTestMedia(resolver, SMALL_IMAGE, "image/jpeg",
-                    Environment.DIRECTORY_PICTURES, 128);
+            byte[] smallBytes = createJpeg(8, 8, 7);
+            byte[] largeBytes = createJpeg(96, 96, 17);
+            byte[] largestBytes = createJpeg(192, 192, 29);
+
+            assertTrue("small valid JPEG must be below threshold", smallBytes.length < THRESHOLD_BYTES);
+            assertTrue("large valid JPEG must meet threshold", largeBytes.length >= THRESHOLD_BYTES);
+            assertTrue("largest JPEG must be larger than large JPEG", largestBytes.length > largeBytes.length);
+
+            Uri smallImage = insertTestImage(resolver, SMALL_IMAGE, smallBytes);
             ownedRows.add(smallImage);
-            Uri largeImage = insertTestMedia(resolver, LARGE_IMAGE, "image/jpeg",
-                    Environment.DIRECTORY_PICTURES, 2048);
+            Uri largeImage = insertTestImage(resolver, LARGE_IMAGE, largeBytes);
             ownedRows.add(largeImage);
-            Uri largeVideo = insertTestMedia(resolver, LARGE_VIDEO, "video/mp4",
-                    Environment.DIRECTORY_MOVIES, 4096);
-            ownedRows.add(largeVideo);
+            Uri largestImage = insertTestImage(resolver, LARGEST_IMAGE, largestBytes);
+            ownedRows.add(largestImage);
 
             M14MediaStoreQuery query = new M14MediaStoreQuery(resolver);
             List<M14MediaItem> media = new ArrayList<>();
@@ -82,15 +88,15 @@ public final class M14LargeFileDiscoveryMediaStoreInstrumentedTest {
             List<M14MediaItem> large = M14LargeFileDiscovery.findLargeFiles(
                     media, THRESHOLD_BYTES);
 
-            M14MediaItem image = findByName(large, LARGE_IMAGE);
-            M14MediaItem video = findByName(large, LARGE_VIDEO);
-            assertNotNull("large image must be returned by MediaStore and discovery", image);
-            assertNotNull("large video must be returned by MediaStore and discovery", video);
-            assertNull("below-threshold image must be excluded", findByName(large, SMALL_IMAGE));
-            assertTrue("video should sort before the smaller image",
-                    large.indexOf(video) < large.indexOf(image));
-            assertEquals(4096L, video.getSizeBytes());
-            assertEquals(2048L, image.getSizeBytes());
+            M14MediaItem mediumItem = findByName(large, LARGE_IMAGE);
+            M14MediaItem largestItem = findByName(large, LARGEST_IMAGE);
+            assertNotNull("large valid JPEG must be returned by MediaStore and discovery", mediumItem);
+            assertNotNull("largest valid JPEG must be returned by MediaStore and discovery", largestItem);
+            assertNull("below-threshold valid JPEG must be excluded", findByName(large, SMALL_IMAGE));
+            assertTrue("largest image should sort before the smaller large image",
+                    large.indexOf(largestItem) < large.indexOf(mediumItem));
+            assertEquals(largeBytes.length, mediumItem.getSizeBytes());
+            assertEquals(largestBytes.length, largestItem.getSizeBytes());
         } finally {
             // Delete only the exact MediaStore rows inserted by this test.
             for (Uri ownedRow : ownedRows) {
@@ -99,28 +105,42 @@ public final class M14LargeFileDiscoveryMediaStoreInstrumentedTest {
         }
     }
 
-    private static Uri insertTestMedia(ContentResolver resolver, String name, String mimeType,
-            String relativeDirectory, int byteCount) throws Exception {
-        boolean image = mimeType.startsWith("image/");
-        Uri collection = image
-                ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+    private static byte[] createJpeg(int width, int height, int seed) {
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        try {
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int value = (x * 37 + y * 61 + x * y * seed) & 0xFF;
+                    bitmap.setPixel(x, y, Color.rgb(value, (value * 3) & 0xFF,
+                            (value * 7 + seed) & 0xFF));
+                }
+            }
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
+                throw new AssertionError("Android JPEG encoder failed");
+            }
+            return output.toByteArray();
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    private static Uri insertTestImage(ContentResolver resolver, String name, byte[] bytes)
+            throws Exception {
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-        values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
         values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                relativeDirectory + "/MobileFreedomM14Test/");
+                Environment.DIRECTORY_PICTURES + "/MobileFreedomM14Test/");
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
-        Uri inserted = resolver.insert(collection, values);
+        Uri inserted = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
         if (inserted == null) {
             throw new AssertionError("MediaStore did not create controlled test row: " + name);
         }
 
         boolean published = false;
         try {
-            byte[] bytes = new byte[byteCount];
-            Arrays.fill(bytes, (byte) 0x5A);
             try (OutputStream output = resolver.openOutputStream(inserted, "w")) {
                 if (output == null) {
                     throw new AssertionError("Could not write controlled test row: " + name);
