@@ -82,26 +82,35 @@ jobs:
         id: kvm
         shell: bash
         run: |
-          set +e
+          set -u
           mkdir -p m14-3-diagnostics
+          rc=0
           {
-            set -e
             echo "UTC: $(date -u +%FT%TZ)"
             echo "Runner: $(uname -a)"
-            if [ ! -c /dev/kvm ] || [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
-              echo "KVM device missing or not readable/writable"
-              exit 1
+            if [ ! -c /dev/kvm ]; then
+              echo "KVM_BLOCK_REASON: /dev/kvm is absent or is not a character device."
+              rc=1
+            elif [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+              ls -l /dev/kvm
+              echo "KVM_BLOCK_REASON: /dev/kvm lacks read/write permission."
+              rc=1
+            else
+              ls -l /dev/kvm
+              emulator -accel-check
+              rc=$?
+              if [ "$rc" -ne 0 ]; then
+                echo "KVM_BLOCK_REASON: emulator -accel-check failed (exit=$rc)."
+              fi
             fi
-            ls -l /dev/kvm
-            emulator -accel-check
           } > m14-3-diagnostics/kvm-preflight.log 2>&1
-          rc=$?
           cat m14-3-diagnostics/kvm-preflight.log
           if [ "$rc" -eq 0 ]; then
             echo "usable=true" >> "$GITHUB_OUTPUT"
+            echo "KVM_PREFLIGHT_PASS" > m14-3-diagnostics/outcome.txt
           else
             echo "usable=false" >> "$GITHUB_OUTPUT"
-            echo "INFRA_BLOCKED: KVM is unavailable or unusable; instrumentation tests were not started." | tee m14-3-diagnostics/outcome.txt
+            echo "INFRA_BLOCKED: KVM unavailable or unusable; instrumentation tests were not started." > m14-3-diagnostics/outcome.txt
           fi
 
       - name: Create and boot API 35 emulator
@@ -225,3 +234,10 @@ jobs:
           else
             echo "INFRA_BLOCKED or workflow setup failure: inspect preceding steps and uploaded diagnostics." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Mark infrastructure-blocked run as non-PASS after artifact upload
+        if: always() && steps.kvm.outputs.usable != 'true'
+        shell: bash
+        run: |
+          echo "Workflow reliability is not established: KVM preflight did not pass. No instrumentation tests were run." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
