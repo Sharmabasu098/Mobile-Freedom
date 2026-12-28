@@ -18,8 +18,9 @@ import org.junit.Test;
  * M14StorageAnalyzer.isLargeFile(long, long)
  * M14StorageAnalyzer.sha256(byte[])
  * readStorageInfo reports filesystem capacity for the volume containing the supplied
- * existing path; it does not report the size of user media. The path must exist.
- * Null, nonexistent, or inaccessible paths are rejected with IllegalArgumentException.
+ * existing readable directory; regular files are rejected. It does not report the size
+ * of user media. Null, nonexistent, inaccessible paths, and regular files are rejected
+ * with IllegalArgumentException.
  * returned StorageInfo exposes getTotalBytes() and getAvailableBytes().
  *
  * isLargeFile rejects negative sizes and non-positive thresholds.
@@ -68,6 +69,18 @@ public final class M14StorageAnalyzerTest {
         assertFalse("test precondition: path must not exist", missing.exists());
         assertIllegalArgument("M14 RED: nonexistent storage path must be rejected",
                 "readStorageInfo", new Class<?>[] {File.class}, missing);
+    }
+
+    @Test
+    public void regularFileStoragePathIsRejected() throws Exception {
+        File file = File.createTempFile("m14-storage-contract-", ".tmp");
+        try {
+            assertTrue("test precondition: path must be a regular file", file.isFile());
+            assertIllegalArgument("M14 RED: regular-file storage path must be rejected",
+                    "readStorageInfo", new Class<?>[] {File.class}, file);
+        } finally {
+            assertTrue("temporary test file cleanup", file.delete());
+        }
     }
 
     @Test
