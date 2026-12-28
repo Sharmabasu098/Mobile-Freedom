@@ -41,6 +41,7 @@ jobs:
           echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/emulator" >> "$GITHUB_PATH"
+          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
           test -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --version
 
@@ -63,7 +64,13 @@ jobs:
         run: |
           set -euo pipefail
           echo "stage=avd-create" >> "$GITHUB_STEP_SUMMARY"
-          echo "no" | avdmanager create avd --force --name m14-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\\n' | avdmanager create avd --force --name m14-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --path "$ANDROID_AVD_HOME/m14-api35.avd"
+          echo "Registered AVDs:"
+          avdmanager list avd
+          test -f "$ANDROID_AVD_HOME/m14-api35.ini"
+          test -d "$ANDROID_AVD_HOME/m14-api35.avd"
           adb start-server
           emulator -avd m14-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 -cores 2 > "$RUNNER_TEMP/m14-emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/m14-emulator.pid"
