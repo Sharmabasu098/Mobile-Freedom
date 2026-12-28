@@ -1,7 +1,5 @@
 package in.mobilefreedom.toolkit;
 
-import android.os.StatFs;
-
 import java.io.File;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -38,9 +36,10 @@ public final class M14StorageAnalyzer {
         }
 
         try {
-            StatFs stats = new StatFs(path.getAbsolutePath());
-            long total = stats.getTotalBytes();
-            long available = stats.getAvailableBytes();
+            // File space queries work on Android and in the local JVM unit-test runtime.
+            // Both values describe the filesystem containing this directory, not media totals.
+            long total = path.getTotalSpace();
+            long available = path.getUsableSpace();
             if (total < 0L || available < 0L || available > total) {
                 throw new IllegalArgumentException("Storage path returned invalid capacity values");
             }
