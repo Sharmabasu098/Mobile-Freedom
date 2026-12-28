@@ -1,0 +1,41 @@
+name: M14.2 MediaStore Edge Contract Tests
+
+on:
+  push:
+    branches:
+      - m14.2-query-edge-test-only
+    paths:
+      - "android/app/src/test/java/in/mobilefreedom/toolkit/M14MediaStoreQueryEdgeCaseTest.java"
+      - ".github/workflows/m14-2-query-edge-test-only.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  m14-query-edge-contract:
+    name: Run only M14.2 MediaStore edge-case tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated M14.2 test branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run only M14.2 MediaStore edge-case tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14MediaStoreQueryEdgeCaseTest"
