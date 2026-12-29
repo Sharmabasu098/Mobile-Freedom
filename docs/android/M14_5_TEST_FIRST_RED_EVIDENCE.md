@@ -88,3 +88,19 @@ A later workflow-only update adds artifact retention for JUnit XML and HTML repo
 - Review the uploaded JUnit XML from the report-retaining workflow run.
 - Continue isolated M14.5 regression only; do not rerun M14.1–M14.4 PASS suites.
 - No merge; no main changes. M14 remains **IN PROGRESS**.
+
+
+## Follow-up implementation verification — Run #20
+
+**Workflow:** [Run #20 — 52443698164](https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/52443698164)  
+**Tested commit:** `c7b9dca54901035cb775b3ba7a12c1608a8ada81`  
+**JUnit artifact:** `m14-5-unit-test-reports-20` (artifact ID `18112960933`; retained until 2027-01-28)
+
+JUnit XML was downloaded and inspected directly:
+- `M14ExactDuplicateDetectorContractTest`: **7 tests, 0 failures, 0 errors, 0 skipped**.
+- `M14ExactDuplicateDetectorBehaviorTest`: **17 tests, 0 failures, 0 errors, 0 skipped**.
+- Total: **24 tests, 24 passed**.
+
+The added runtime tests now verify immutable result collections, null reader/list rejection, and safe null cancellation/progress defaults. The earlier placeholder immutability assertion was removed.
+
+**Interpretation:** This is a successful isolated JVM unit/contract test run for the current streaming detector and result model. It does not yet verify a concrete Android `ContentResolver` adapter, actual MediaStore permission/revocation behavior on devices, end-to-end UI wiring, or the complete M14.5 acceptance matrix. It is not M14.5 final PASS and does not change M14 overall status.
