@@ -76,7 +76,6 @@ public final class M14ExactDuplicateDetectorAndroidAcceptanceTest {
 
     @Test public void detectorHashesLargeAndroidStreamWithBoundedWorkingBuffer() {
         long size = 24L * 1024L * 1024L;
-        M14ExactDuplicateScanResultHolder unused = null;
         M14DuplicateScanResult result = new M14ExactDuplicateDetector(reader()).scan(
                 Collections.singletonList(item("301", "stream", size)), () -> false, null);
         assertEquals(M14ItemScanOutcome.Status.SUCCESS, result.getItemOutcomes().get(0).getStatus());
