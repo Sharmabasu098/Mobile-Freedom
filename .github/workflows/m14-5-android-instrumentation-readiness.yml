@@ -68,7 +68,7 @@ jobs:
             echo "=== Gradle connected test task availability ==="
             ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
             echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
-            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest
 
       - name: Capture readiness diagnostics
         if: always()
