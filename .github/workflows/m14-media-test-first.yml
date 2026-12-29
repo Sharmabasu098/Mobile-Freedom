@@ -38,6 +38,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run only the new M14.5 contract test class
+      - name: Run only the new M14.5 test-first classes
         working-directory: android
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14ExactDuplicateDetectorContractTest"
+        run: >-
+          ./gradlew --no-daemon :app:testDebugUnitTest
+          --tests "in.mobilefreedom.toolkit.M14ExactDuplicateDetectorContractTest"
+          --tests "in.mobilefreedom.toolkit.M14ExactDuplicateDetectorBehaviorTest"
