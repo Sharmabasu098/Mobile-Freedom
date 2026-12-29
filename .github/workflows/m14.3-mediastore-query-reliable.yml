@@ -126,8 +126,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p m14-3-diagnostics
-          echo "no" | avdmanager create avd --force --name "$AVD_NAME" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          mkdir -p m14-3-diagnostics "$HOME/.android/avd"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" | tee m14-3-diagnostics/avd-paths.log
+          printf 'no\n' | avdmanager create avd --force --name "$AVD_NAME" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" 2>&1 | tee m14-3-diagnostics/avd-create.log
+          avdmanager list avd | tee m14-3-diagnostics/avd-list.log
+          test -f "$ANDROID_AVD_HOME/$AVD_NAME.ini"
+          test -d "$ANDROID_AVD_HOME/$AVD_NAME.avd"
           emulator -avd "$AVD_NAME" -accel on -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > m14-3-diagnostics/emulator-console.log 2>&1 &
           echo $! > m14-3-diagnostics/emulator.pid
           adb start-server
@@ -215,11 +220,14 @@ jobs:
         run: |
           set +e
           mkdir -p m14-3-diagnostics
-          adb devices -l > m14-3-diagnostics/adb-devices-final.txt 2>&1
-          adb shell getprop > m14-3-diagnostics/device-getprop.txt 2>&1
-          adb shell dumpsys activity > m14-3-diagnostics/dumpsys-activity.txt 2>&1
-          adb logcat -d -v threadtime > m14-3-diagnostics/logcat.txt 2>&1
-          ps -ef | grep -E '[e]mulator|[q]emu' > m14-3-diagnostics/emulator-processes.txt 2>&1
+          timeout 20s adb devices -l > m14-3-diagnostics/adb-devices-final.txt 2>&1 || true
+          timeout 20s adb shell getprop > m14-3-diagnostics/device-getprop.txt 2>&1 || true
+          timeout 30s adb shell dumpsys activity > m14-3-diagnostics/dumpsys-activity.txt 2>&1 || true
+          timeout 30s adb logcat -d -v threadtime > m14-3-diagnostics/logcat.txt 2>&1 || true
+          ps -ef | grep -E '[e]mulator|[q]emu' > m14-3-diagnostics/emulator-processes.txt 2>&1 || true
+          if [ -f m14-3-diagnostics/emulator-console.log ]; then
+            tail -n 300 m14-3-diagnostics/emulator-console.log > m14-3-diagnostics/emulator-console-tail.log
+          fi
           exit 0
 
       - name: Teardown emulator (does not alter test outcome)
@@ -227,10 +235,10 @@ jobs:
         shell: bash
         run: |
           set +e
-          adb emu kill > m14-3-diagnostics/emulator-teardown.log 2>&1
+          timeout 15s adb emu kill > m14-3-diagnostics/emulator-teardown.log 2>&1 || true
           if [ -f m14-3-diagnostics/emulator.pid ]; then
             pid="$(cat m14-3-diagnostics/emulator.pid)"
-            kill "$pid" >> m14-3-diagnostics/emulator-teardown.log 2>&1
+            kill "$pid" >> m14-3-diagnostics/emulator-teardown.log 2>&1 || true
           fi
           echo "Teardown attempted; test outcome remains in outcome.txt." >> m14-3-diagnostics/emulator-teardown.log
           exit 0
