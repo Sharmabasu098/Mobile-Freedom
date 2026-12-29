@@ -1,11 +1,12 @@
-name: M14 MediaStore Contract Tests
+name: M14.5 Exact Duplicate Test-First
 
 on:
   push:
     branches:
-      - m14-media-test-first
+      - m14.5-exact-duplicate-test-first
     paths:
-      - "android/app/src/test/java/in/mobilefreedom/toolkit/M14MediaItemTest.java"
+      - "android/app/src/test/java/in/mobilefreedom/toolkit/M14ExactDuplicateDetectorContractTest.java"
+      - "android/app/src/main/java/in/mobilefreedom/toolkit/M14ExactDuplicateDetector.java"
       - ".github/workflows/m14-media-test-first.yml"
       - "android/**"
   workflow_dispatch:
@@ -14,11 +15,11 @@ permissions:
   contents: read
 
 jobs:
-  m14-media-contract:
-    name: M14 MediaStore item contract tests only
+  m14-5-contract-red:
+    name: M14.5 frozen contract tests only (RED expected before implementation)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout M14 media test-first branch
+      - name: Checkout isolated M14.5 test-first branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -37,6 +38,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run only M14 MediaStore item contract tests
+      - name: Run only the new M14.5 contract test class
         working-directory: android
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14MediaItemTest"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "in.mobilefreedom.toolkit.M14ExactDuplicateDetectorContractTest"
