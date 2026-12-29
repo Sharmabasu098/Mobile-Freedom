@@ -1,4 +1,4 @@
-name: M14.5 Exact Duplicate Test-First
+name: M14.5 Exact Duplicate Detector Verification
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - m14.5-exact-duplicate-test-first
     paths:
       - "android/app/src/test/java/in/mobilefreedom/toolkit/M14ExactDuplicateDetectorContractTest.java"
+      - "android/app/src/test/java/in/mobilefreedom/toolkit/M14ExactDuplicateDetectorBehaviorTest.java"
       - "android/app/src/main/java/in/mobilefreedom/toolkit/M14ExactDuplicateDetector.java"
       - ".github/workflows/m14-media-test-first.yml"
       - "android/**"
@@ -16,7 +17,7 @@ permissions:
 
 jobs:
   m14-5-contract-red:
-    name: M14.5 frozen contract tests only (RED expected before implementation)
+    name: M14.5 isolated unit and contract verification
     runs-on: ubuntu-latest
     steps:
       - name: Checkout isolated M14.5 test-first branch
@@ -44,3 +45,14 @@ jobs:
           ./gradlew --no-daemon :app:testDebugUnitTest
           --tests "in.mobilefreedom.toolkit.M14ExactDuplicateDetectorContractTest"
           --tests "in.mobilefreedom.toolkit.M14ExactDuplicateDetectorBehaviorTest"
+
+      - name: Upload M14.5 unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-5-unit-test-reports-${{ github.run_number }}
+          path: |
+            android/app/build/reports/tests/testDebugUnitTest/**
+            android/app/build/test-results/testDebugUnitTest/**
+          if-no-files-found: warn
+          retention-days: 30
