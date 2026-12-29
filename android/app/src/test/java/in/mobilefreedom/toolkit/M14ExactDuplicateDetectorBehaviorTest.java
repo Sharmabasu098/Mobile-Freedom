@@ -96,17 +96,23 @@ public final class M14ExactDuplicateDetectorBehaviorTest {
     }
     private static final class Progress implements InvocationHandler {
         final List<long[]> calls = new ArrayList<>();
+        @Override public Object invoke(Object p, Method m, Object[] a) {
+            if (m.getDeclaringClass() == Object.class) {
+                if ("toString".equals(m.getName())) return "Progress";
+                if ("hashCode".equals(m.getName())) return System.identityHashCode(p);
+                if ("equals".equals(m.getName())) return p == a[0];
+            }
+            if ("onProgress".equals(m.getName())) {
+                long bytes = ((Number)a[0]).longValue();
+                long total = ((Number)a[1]).longValue();
+                int done = ((Number)a[2]).intValue();
+                int count = ((Number)a[3]).intValue();
+                calls.add(new long[]{bytes,total,done,count});
+            }
+            return null;
+        }
         Object asProxy() throws Exception {
-            return proxy("M14ScanProgressListener", (p,m,a) -> {
-                if ("onProgress".equals(m.getName())) {
-                    long bytes = ((Number)a[0]).longValue();
-                    long total = ((Number)a[1]).longValue();
-                    int done = ((Number)a[2]).intValue();
-                    int count = ((Number)a[3]).intValue();
-                    calls.add(new long[]{bytes,total,done,count});
-                }
-                return null;
-            });
+            return proxy("M14ScanProgressListener", this);
         }
     }
     private static Object scan(FakeReader reader, List<M14MediaItem> items,
