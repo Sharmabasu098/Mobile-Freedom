@@ -56,6 +56,7 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
             try { length = Long.parseLong(uri.getQueryParameter("length") == null ? "0" : uri.getQueryParameter("length")); }
             catch (NumberFormatException badLength) { throw new FileNotFoundException("invalid test length"); }
             try {
+                writerClosed.set(false);
                 ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
                 final long streamLength = length;
                 final ParcelFileDescriptor writeEnd = pipe[1];
@@ -97,6 +98,15 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
         return state != null && state.getBoolean("writerClosed", false);
     }
 
+    private void awaitWriterClosed() throws InterruptedException {
+        long deadline = android.os.SystemClock.elapsedRealtime() + 5000L;
+        while (!writerClosed()
+                && android.os.SystemClock.elapsedRealtime() < deadline) {
+            Thread.sleep(20L);
+        }
+        assertTrue("provider writer must report closure", writerClosed());
+    }
+
     @Test public void adapterRejectsNullResolverAndNonContentUri() throws Exception {
         try { new M14AndroidContentResolverReader(null); fail("null resolver must fail"); }
         catch (IllegalArgumentException expected) { }
@@ -125,7 +135,7 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
             while ((count = input.read(buffer)) != -1) total += count;
             assertEquals(24L * 1024L * 1024L, total);
         }
-        assertTrue(writerClosed());
+        awaitWriterClosed();
     }
 
     @Test public void earlyCloseCancelsPipeProducerAndClosesReaderStream() throws Exception {
