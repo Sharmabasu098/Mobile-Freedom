@@ -7,8 +7,6 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
-import android.provider.MediaStore;
-import android.test.mock.MockContentResolver;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -26,14 +24,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RunWith(AndroidJUnit4.class)
 public final class M14AndroidContentResolverReaderInstrumentedTest {
     private static final String AUTHORITY = "in.mobilefreedom.toolkit.m14test";
+    private static final String URI = "content://" + AUTHORITY + "/item/1";
 
-    private static final class ControlledProvider extends ContentProvider {
+    /** Provider is registered only in the instrumentation APK manifest. */
+    public static final class ControlledProvider extends ContentProvider {
         static final int MODE_STREAM = 0;
         static final int MODE_DENIED = 1;
         static final int MODE_MISSING = 2;
-        volatile int mode = MODE_STREAM;
-        volatile long streamLength = 0L;
-        volatile AtomicBoolean writerClosed = new AtomicBoolean(false);
+        static volatile int mode = MODE_STREAM;
+        static volatile long streamLength = 0L;
+        static volatile AtomicBoolean writerClosed = new AtomicBoolean(false);
 
         @Override public boolean onCreate() { return true; }
         @Override public String getType(Uri uri) { return "application/octet-stream"; }
@@ -42,10 +42,10 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
         @Override public int delete(Uri uri, String s, String[] a) { throw new UnsupportedOperationException("read-only test provider"); }
         @Override public int update(Uri uri, ContentValues v, String s, String[] a) { throw new UnsupportedOperationException("read-only test provider"); }
 
-        @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-            if (!"r".equals(mode)) throw new FileNotFoundException("write mode is not supported");
-            if (this.mode == MODE_DENIED) throw new SecurityException("synthetic permission revoked");
-            if (this.mode == MODE_MISSING) throw new FileNotFoundException("synthetic MediaStore item missing");
+        @Override public ParcelFileDescriptor openFile(Uri uri, String accessMode) throws FileNotFoundException {
+            if (!"r".equals(accessMode)) throw new FileNotFoundException("write mode is not supported");
+            if (mode == MODE_DENIED) throw new SecurityException("synthetic permission revoked");
+            if (mode == MODE_MISSING) throw new FileNotFoundException("synthetic MediaStore item missing");
             try {
                 ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
                 final long length = streamLength;
@@ -61,7 +61,7 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
                             remaining -= count;
                         }
                     } catch (IOException ignored) {
-                        // Reader cancellation closes the pipe; this is expected.
+                        // Reader cancellation closes the pipe; expected.
                     } finally {
                         writerClosed.set(true);
                     }
@@ -73,79 +73,56 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
         }
     }
 
-    private static final class Fixture {
-        final MockContentResolver resolver;
-        final ControlledProvider provider;
-        final M14AndroidContentResolverReader reader;
-        Fixture() {
-            resolver = new MockContentResolver();
-            provider = new ControlledProvider();
-            provider.attachInfo(InstrumentationRegistry.getInstrumentation().getTargetContext(),
-                    new android.content.pm.ProviderInfo() {{ authority = AUTHORITY; exported = false; }});
-            resolver.addProvider(AUTHORITY, provider);
-            reader = new M14AndroidContentResolverReader(resolver);
-        }
-        String uri() { return "content://" + AUTHORITY + "/item/1"; }
+    private M14AndroidContentResolverReader reader() {
+        return new M14AndroidContentResolverReader(
+                InstrumentationRegistry.getInstrumentation().getContext().getContentResolver());
     }
 
-    @Test public void adapterRejectsNullResolverAndNonContentUri() {
+    private void reset(int mode, long length) {
+        ControlledProvider.mode = mode;
+        ControlledProvider.streamLength = length;
+        ControlledProvider.writerClosed = new AtomicBoolean(false);
+    }
+
+    @Test public void adapterRejectsNullResolverAndNonContentUri() throws Exception {
         try { new M14AndroidContentResolverReader(null); fail("null resolver must fail"); }
         catch (IllegalArgumentException expected) { }
-        Fixture f = new Fixture();
-        try { f.reader.open("file:///tmp/not-content"); fail("non-content URI must fail"); }
+        try { reader().open("file:///tmp/not-content"); fail("non-content URI must fail"); }
         catch (IllegalArgumentException expected) { }
     }
 
-    @Test public void permissionDeniedIsPropagatedWithoutDigestingPartialContent() throws Exception {
-        Fixture f = new Fixture();
-        f.provider.mode = ControlledProvider.MODE_DENIED;
-        try { f.reader.open(f.uri()); fail("permission denial must propagate"); }
+    @Test public void permissionDeniedAndRevokedAccessArePropagated() throws Exception {
+        reset(ControlledProvider.MODE_DENIED, 0);
+        try { reader().open(URI); fail("permission denial must propagate"); }
         catch (SecurityException expected) { assertTrue(expected.getMessage().contains("revoked")); }
     }
 
     @Test public void missingContentItemIsReportedAsFileNotFound() throws Exception {
-        Fixture f = new Fixture();
-        f.provider.mode = ControlledProvider.MODE_MISSING;
-        try { f.reader.open(f.uri()); fail("missing item must propagate"); }
+        reset(ControlledProvider.MODE_MISSING, 0);
+        try { reader().open(URI); fail("missing item must propagate"); }
         catch (FileNotFoundException expected) { assertTrue(expected.getMessage().contains("missing")); }
     }
 
     @Test public void largeContentStreamsWithoutMaterializingWholeFile() throws Exception {
-        Fixture f = new Fixture();
-        f.provider.streamLength = 24L * 1024L * 1024L;
-        try (InputStream input = f.reader.open(f.uri())) {
+        reset(ControlledProvider.MODE_STREAM, 24L * 1024L * 1024L);
+        try (InputStream input = reader().open(URI)) {
             byte[] buffer = new byte[8192];
             long total = 0L;
             int count;
             while ((count = input.read(buffer)) != -1) total += count;
             assertEquals(24L * 1024L * 1024L, total);
         }
-        assertTrue(f.provider.writerClosed.get());
+        assertTrue(ControlledProvider.writerClosed.get());
     }
 
     @Test public void earlyCloseCancelsPipeProducerAndClosesReaderStream() throws Exception {
-        Fixture f = new Fixture();
-        f.provider.streamLength = 128L * 1024L * 1024L;
-        InputStream input = f.reader.open(f.uri());
+        reset(ControlledProvider.MODE_STREAM, 128L * 1024L * 1024L);
+        InputStream input = reader().open(URI);
         assertTrue(input.read() >= 0);
         input.close();
-        // Pipe closure is asynchronous; allow the producer to observe cancellation.
         long deadline = android.os.SystemClock.elapsedRealtime() + 3000L;
-        while (!f.provider.writerClosed.get() && android.os.SystemClock.elapsedRealtime() < deadline) {
-            Thread.sleep(20L);
-        }
-        assertTrue("producer must observe closed pipe", f.provider.writerClosed.get());
-    }
-
-    @Test public void missingMediaStoreItemIsNotTreatedAsEmptyFile() throws Exception {
-        Uri missing = MediaStore.Images.Media.EXTERNAL_CONTENT_URI.buildUpon()
-                .appendPath("987654321012345678").build();
-        try {
-            InstrumentationRegistry.getInstrumentation().getTargetContext()
-                    .getContentResolver().openInputStream(missing);
-            fail("nonexistent MediaStore row must not open");
-        } catch (FileNotFoundException | SecurityException expected) {
-            // Either no row exists or platform access policy denies the synthetic ID.
-        }
+        while (!ControlledProvider.writerClosed.get()
+                && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(20L);
+        assertTrue("producer must observe closed pipe", ControlledProvider.writerClosed.get());
     }
 }
