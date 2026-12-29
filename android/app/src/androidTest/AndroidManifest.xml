@@ -1,9 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- Test-only provider: exported so the target APK UID can reach this
+             instrumentation APK provider through ContentResolver. -->
         <provider
             android:name="in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest$ControlledProvider"
             android:authorities="in.mobilefreedom.toolkit.m14test"
-            android:exported="false"
+            android:exported="true"
             android:grantUriPermissions="false" />
     </application>
 </manifest>
