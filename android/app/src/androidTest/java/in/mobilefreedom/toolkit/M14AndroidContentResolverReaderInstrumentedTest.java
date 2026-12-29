@@ -7,6 +7,7 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.os.Bundle;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -31,8 +32,6 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
         static final int MODE_STREAM = 0;
         static final int MODE_DENIED = 1;
         static final int MODE_MISSING = 2;
-        static volatile int mode = MODE_STREAM;
-        static volatile long streamLength = 0L;
         static volatile AtomicBoolean writerClosed = new AtomicBoolean(false);
 
         @Override public boolean onCreate() { return true; }
@@ -42,17 +41,27 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
         @Override public int delete(Uri uri, String s, String[] a) { throw new UnsupportedOperationException("read-only test provider"); }
         @Override public int update(Uri uri, ContentValues v, String s, String[] a) { throw new UnsupportedOperationException("read-only test provider"); }
 
+        @Override public Bundle call(String method, String arg, Bundle extras) {
+            Bundle result = new Bundle();
+            result.putBoolean("writerClosed", writerClosed.get());
+            return result;
+        }
+
         @Override public ParcelFileDescriptor openFile(Uri uri, String accessMode) throws FileNotFoundException {
             if (!"r".equals(accessMode)) throw new FileNotFoundException("write mode is not supported");
-            if (mode == MODE_DENIED) throw new SecurityException("synthetic permission revoked");
-            if (mode == MODE_MISSING) throw new FileNotFoundException("synthetic MediaStore item missing");
+            String mode = uri.getQueryParameter("mode");
+            if ("denied".equals(mode)) throw new SecurityException("synthetic permission revoked");
+            if ("missing".equals(mode)) throw new FileNotFoundException("synthetic MediaStore item missing");
+            long length;
+            try { length = Long.parseLong(uri.getQueryParameter("length") == null ? "0" : uri.getQueryParameter("length")); }
+            catch (NumberFormatException badLength) { throw new FileNotFoundException("invalid test length"); }
             try {
                 ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
-                final long length = streamLength;
+                final long streamLength = length;
                 final ParcelFileDescriptor writeEnd = pipe[1];
                 new Thread(() -> {
                     byte[] block = new byte[8192];
-                    long remaining = length;
+                    long remaining = streamLength;
                     try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)) {
                         while (remaining > 0) {
                             int count = (int)Math.min(block.length, remaining);
@@ -78,10 +87,14 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
                 InstrumentationRegistry.getInstrumentation().getContext().getContentResolver());
     }
 
-    private void reset(int mode, long length) {
-        ControlledProvider.mode = mode;
-        ControlledProvider.streamLength = length;
-        ControlledProvider.writerClosed = new AtomicBoolean(false);
+    private String uri(String mode, long length) {
+        return URI + "?mode=" + mode + "&length=" + length;
+    }
+
+    private boolean writerClosed() {
+        Bundle state = InstrumentationRegistry.getInstrumentation().getContext()
+                .getContentResolver().call(Uri.parse(URI), "state", null, null);
+        return state != null && state.getBoolean("writerClosed", false);
     }
 
     @Test public void adapterRejectsNullResolverAndNonContentUri() throws Exception {
@@ -92,37 +105,37 @@ public final class M14AndroidContentResolverReaderInstrumentedTest {
     }
 
     @Test public void permissionDeniedAndRevokedAccessArePropagated() throws Exception {
-        reset(ControlledProvider.MODE_DENIED, 0);
-        try { reader().open(URI); fail("permission denial must propagate"); }
+        
+        try { reader().open(uri("denied", 0)); fail("permission denial must propagate"); }
         catch (SecurityException expected) { assertTrue(expected.getMessage().contains("revoked")); }
     }
 
     @Test public void missingContentItemIsReportedAsFileNotFound() throws Exception {
-        reset(ControlledProvider.MODE_MISSING, 0);
-        try { reader().open(URI); fail("missing item must propagate"); }
+        
+        try { reader().open(uri("missing", 0)); fail("missing item must propagate"); }
         catch (FileNotFoundException expected) { assertTrue(expected.getMessage().contains("missing")); }
     }
 
     @Test public void largeContentStreamsWithoutMaterializingWholeFile() throws Exception {
-        reset(ControlledProvider.MODE_STREAM, 24L * 1024L * 1024L);
-        try (InputStream input = reader().open(URI)) {
+        
+        try (InputStream input = reader().open(uri("stream", 24L * 1024L * 1024L))) {
             byte[] buffer = new byte[8192];
             long total = 0L;
             int count;
             while ((count = input.read(buffer)) != -1) total += count;
             assertEquals(24L * 1024L * 1024L, total);
         }
-        assertTrue(ControlledProvider.writerClosed.get());
+        assertTrue(writerClosed());
     }
 
     @Test public void earlyCloseCancelsPipeProducerAndClosesReaderStream() throws Exception {
-        reset(ControlledProvider.MODE_STREAM, 128L * 1024L * 1024L);
-        InputStream input = reader().open(URI);
+        
+        InputStream input = reader().open(uri("stream", 128L * 1024L * 1024L));
         assertTrue(input.read() >= 0);
         input.close();
         long deadline = android.os.SystemClock.elapsedRealtime() + 3000L;
-        while (!ControlledProvider.writerClosed.get()
+        while (!writerClosed()
                 && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(20L);
-        assertTrue("producer must observe closed pipe", ControlledProvider.writerClosed.get());
+        assertTrue("producer must observe closed pipe", writerClosed());
     }
 }
