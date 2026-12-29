@@ -78,7 +78,6 @@ public final class M14ExactDuplicateDetector {
     private ItemRead readAndHash(M14MediaItem item, M14ScanCancellation cancellation,
             M14ScanProgressListener progress, long bytesBefore, long totalBytes,
             int itemIndex, int itemCount) {
-        InputStream stream = null;
         long consumed = 0L;
         MessageDigest digest;
         try {
@@ -88,55 +87,42 @@ public final class M14ExactDuplicateDetector {
         }
 
         try {
-            stream = reader.open(item.getContentUri());
-            if (stream == null) {
+            InputStream opened = reader.open(item.getContentUri());
+            if (opened == null) {
                 return new ItemRead(M14ItemScanOutcome.Status.ITEM_UNAVAILABLE, null,
                         new FileNotFoundException("Content stream is unavailable"), 0L);
             }
-            byte[] buffer = new byte[BUFFER_SIZE];
-            boolean complete = false;
-            while (true) {
-                if (safeCancelled(cancellation)) {
-                    return new ItemRead(M14ItemScanOutcome.Status.CANCELLED, null, null, consumed);
-                }
-                int count = stream.read(buffer, 0, buffer.length);
-                if (count < 0) {
-                    complete = true;
-                    break;
-                }
-                if (count == 0) continue;
-                digest.update(buffer, 0, count);
-                consumed = saturatedAdd(consumed, count);
-                report(progress, saturatedAdd(bytesBefore, consumed), totalBytes,
-                        itemIndex, itemCount);
-                if (safeCancelled(cancellation)) {
-                    return new ItemRead(M14ItemScanOutcome.Status.CANCELLED, null, null, consumed);
+            boolean cancelled = false;
+            try (InputStream stream = opened) {
+                byte[] buffer = new byte[BUFFER_SIZE];
+                while (true) {
+                    if (safeCancelled(cancellation)) {
+                        cancelled = true;
+                        break;
+                    }
+                    int count = stream.read(buffer, 0, buffer.length);
+                    if (count < 0) break;
+                    if (count == 0) continue;
+                    digest.update(buffer, 0, count);
+                    consumed = saturatedAdd(consumed, count);
+                    report(progress, saturatedAdd(bytesBefore, consumed), totalBytes,
+                            itemIndex, itemCount);
+                    if (safeCancelled(cancellation)) {
+                        cancelled = true;
+                        break;
+                    }
                 }
             }
-            if (!complete) {
-                return new ItemRead(M14ItemScanOutcome.Status.IO_FAILURE, null,
-                        new IOException("Content stream ended without EOF"), consumed);
+            if (cancelled) {
+                return new ItemRead(M14ItemScanOutcome.Status.CANCELLED, null, null, consumed);
             }
+            return new ItemRead(M14ItemScanOutcome.Status.SUCCESS, toHex(digest.digest()), null, consumed);
         } catch (SecurityException denied) {
             return new ItemRead(M14ItemScanOutcome.Status.PERMISSION_DENIED, null, denied, consumed);
         } catch (FileNotFoundException missing) {
             return new ItemRead(M14ItemScanOutcome.Status.ITEM_UNAVAILABLE, null, missing, consumed);
         } catch (IOException | RuntimeException failure) {
             return new ItemRead(M14ItemScanOutcome.Status.IO_FAILURE, null, failure, consumed);
-        } finally {
-            // Closing is performed below by closeOutcome to ensure close failures invalidate the digest.
-        }
-
-        try {
-            stream.close();
-            stream = null;
-            return new ItemRead(M14ItemScanOutcome.Status.SUCCESS, toHex(digest.digest()), null, consumed);
-        } catch (IOException | RuntimeException closeFailure) {
-            return new ItemRead(M14ItemScanOutcome.Status.IO_FAILURE, null, closeFailure, consumed);
-        } finally {
-            if (stream != null) {
-                try { stream.close(); } catch (IOException | RuntimeException ignored) { }
-            }
         }
     }
 
