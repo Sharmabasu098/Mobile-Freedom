@@ -66,3 +66,25 @@ Run #8 proves that the test sources compile and the selected tests execute. It c
 ### Scope confirmation
 
 No fake detector, fake production class, or M14.5 production implementation was added. No M14.1–M14.4 PASS evidence was changed or rerun. No merge occurred. Production implementation requires separate project-owner authorization. M14 remains **IN PROGRESS**.
+
+
+## Implementation authorization and first verification
+
+The project owner explicitly authorized starting M14.5 implementation on the isolated test-first branch. The following production components were added there:
+- `M14ContentReader` (single read-only `open(String)` method);
+- `M14ScanCancellation` and `M14ScanProgressListener`;
+- `M14ExactDuplicateDetector` with bounded 8192-byte SHA-256 streaming, cancellation checks, per-item error mapping, and try-with-resources stream closure;
+- immutable `M14ItemScanOutcome`, `M14DuplicateGroup`, and `M14DuplicateScanResult`.
+
+**First completed implementation verification:** [Run #17 — 52443367751](https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/52443367751)  
+**Commit:** `7e3706600dfd3a596449107db3cddd0a37df4bd8`  
+**Result:** selected Gradle task `:app:testDebugUnitTest` completed successfully (`BUILD SUCCESSFUL in 14s`). The workflow executed both M14.5 test classes. This is an initial targeted unit/contract verification, not a milestone PASS or full Android acceptance result.
+
+A later workflow-only update adds artifact retention for JUnit XML and HTML reports so future runs preserve exact test counts and failure details.
+
+## Remaining verification and scope
+
+- Add/verify remaining edge assertions (null constructor/list behavior, immutable result collections, and any additional contract gaps found during review).
+- Review the uploaded JUnit XML from the report-retaining workflow run.
+- Continue isolated M14.5 regression only; do not rerun M14.1–M14.4 PASS suites.
+- No merge; no main changes. M14 remains **IN PROGRESS**.
