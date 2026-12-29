@@ -1,0 +1,95 @@
+name: M14.5 Android Instrumentation Readiness
+
+on:
+  push:
+    branches:
+      - m14.5-exact-duplicate-test-first
+    paths:
+      - ".github/workflows/m14-5-android-instrumentation-readiness.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator-readiness:
+    name: M14.5 Emulator and Instrumentation Setup Readiness
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated M14.5 branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Verify Android project instrumentation configuration
+        working-directory: android
+        run: |
+          echo "=== Gradle wrapper ==="
+          test -x ./gradlew || chmod +x ./gradlew
+          ./gradlew --version
+          echo "=== Instrumentation runner and dependencies ==="
+          grep -n -E 'testInstrumentationRunner|androidTestImplementation|namespace|minSdk|targetSdk|compileSdk' app/build.gradle.kts
+
+      - name: Boot Android emulator and verify ADB readiness
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            set -euo pipefail
+            echo "=== ADB devices ==="
+            adb devices -l
+            echo "=== Emulator boot state ==="
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            echo "=== Android API ==="
+            adb shell getprop ro.build.version.sdk
+            echo "=== Instrumentation runner availability ==="
+            adb shell pm list instrumentation
+            echo "=== Gradle connected test task availability ==="
+            ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
+
+      - name: Capture readiness diagnostics
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set +e
+          mkdir -p m14-5-readiness-diagnostics
+          {
+            echo "=== ADB devices ==="
+            adb devices -l
+            echo "=== Emulator boot state ==="
+            adb shell getprop sys.boot_completed
+            echo "=== Guest memory ==="
+            adb shell dumpsys meminfo
+            echo "=== Host memory ==="
+            vm_stat
+            echo "=== Host disk ==="
+            df -h
+          } > m14-5-readiness-diagnostics/readiness.log 2>&1
+          cat m14-5-readiness-diagnostics/readiness.log
+
+      - name: Upload readiness diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-5-emulator-readiness-${{ github.run_number }}
+          path: m14-5-readiness-diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
