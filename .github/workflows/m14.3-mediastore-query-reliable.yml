@@ -126,26 +126,40 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p m14-3-diagnostics
           echo "no" | avdmanager create avd --force --name "$AVD_NAME" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
           emulator -avd "$AVD_NAME" -accel on -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > m14-3-diagnostics/emulator-console.log 2>&1 &
           echo $! > m14-3-diagnostics/emulator.pid
           adb start-server
-          adb wait-for-device
+          echo "Waiting up to 120 seconds for ADB transport..."
+          if ! timeout 120s adb wait-for-device; then
+            echo "INFRA_BLOCKED: ADB did not detect emulator within 120 seconds." | tee m14-3-diagnostics/outcome.txt
+            timeout 10s adb devices -l > m14-3-diagnostics/adb-timeout-devices.log 2>&1 || true
+            tail -n 200 m14-3-diagnostics/emulator-console.log || true
+            exit 1
+          fi
+          echo "Waiting up to 900 seconds for Android boot completion..."
           deadline=$((SECONDS + 900))
           booted=0
           state="not-ready"
           while [ "$SECONDS" -lt "$deadline" ]; do
-            state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            if ! kill -0 "$(cat m14-3-diagnostics/emulator.pid)" 2>/dev/null; then
+              echo "INFRA_BLOCKED: emulator process exited before boot completion." | tee m14-3-diagnostics/outcome.txt
+              tail -n 200 m14-3-diagnostics/emulator-console.log || true
+              exit 1
+            fi
+            state="$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$state" = "1" ]; then booted=1; break; fi
             sleep 5
           done
           {
             echo "sys.boot_completed=$state"
-            adb devices -l
-            adb shell getprop ro.build.version.sdk
+            timeout 10s adb devices -l || true
+            timeout 10s adb shell getprop ro.build.version.sdk || true
           } | tee m14-3-diagnostics/adb-readiness.log
           if [ "$booted" -ne 1 ]; then
-            echo "INFRA_BLOCKED: emulator did not reach sys.boot_completed=1." | tee m14-3-diagnostics/outcome.txt
+            echo "INFRA_BLOCKED: emulator did not reach sys.boot_completed=1 within 900 seconds." | tee m14-3-diagnostics/outcome.txt
+            tail -n 200 m14-3-diagnostics/emulator-console.log || true
             exit 1
           fi
 
