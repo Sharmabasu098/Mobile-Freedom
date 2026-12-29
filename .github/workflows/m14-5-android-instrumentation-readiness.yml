@@ -64,6 +64,8 @@ jobs:
             adb shell pm list instrumentation
             echo "=== Gradle connected test task availability ==="
             ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
+            echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest
 
       - name: Capture readiness diagnostics
         if: always()
@@ -84,6 +86,17 @@ jobs:
             df -h
           } > m14-5-readiness-diagnostics/readiness.log 2>&1
           cat m14-5-readiness-diagnostics/readiness.log
+
+      - name: Upload M14.5 Android instrumentation XML and HTML reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-5-android-instrumentation-reports-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload readiness diagnostics
         if: always()
