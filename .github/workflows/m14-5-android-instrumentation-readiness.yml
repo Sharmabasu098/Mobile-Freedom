@@ -6,6 +6,9 @@ on:
       - m14.5-exact-duplicate-test-first
     paths:
       - ".github/workflows/m14-5-android-instrumentation-readiness.yml"
+      - "android/app/src/main/java/in/mobilefreedom/toolkit/M14AndroidContentResolverReader.java"
+      - "android/app/src/androidTest/**"
+      - "android/app/build.gradle.kts"
   workflow_dispatch:
 
 permissions:
