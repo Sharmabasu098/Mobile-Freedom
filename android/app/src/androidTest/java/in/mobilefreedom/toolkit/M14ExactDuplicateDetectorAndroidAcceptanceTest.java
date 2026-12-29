@@ -41,6 +41,15 @@ public final class M14ExactDuplicateDetectorAndroidAcceptanceTest {
         return state != null && state.getBoolean("writerClosed", false);
     }
 
+    private void awaitWriterClosed() throws InterruptedException {
+        long deadline = android.os.SystemClock.elapsedRealtime() + 5000L;
+        while (!writerClosed()
+                && android.os.SystemClock.elapsedRealtime() < deadline) {
+            Thread.sleep(20L);
+        }
+        assertTrue("provider writer must report closure", writerClosed());
+    }
+
     @Test public void detectorAndResolverAdapterGroupIdenticalContentEndToEnd() {
         long size = 256L * 1024L;
         M14ExactDuplicateDetector detector = new M14ExactDuplicateDetector(reader());
@@ -74,14 +83,14 @@ public final class M14ExactDuplicateDetectorAndroidAcceptanceTest {
                 result.getItemOutcomes().get(2).getStatus());
     }
 
-    @Test public void detectorHashesLargeAndroidStreamWithBoundedWorkingBuffer() {
+    @Test public void detectorHashesLargeAndroidStreamWithBoundedWorkingBuffer() throws InterruptedException {
         long size = 24L * 1024L * 1024L;
         M14DuplicateScanResult result = new M14ExactDuplicateDetector(reader()).scan(
                 Collections.singletonList(item("301", "stream", size)), () -> false, null);
         assertEquals(M14ItemScanOutcome.Status.SUCCESS, result.getItemOutcomes().get(0).getStatus());
         assertNotNull(result.getItemOutcomes().get(0).getSha256());
         assertEquals(64, result.getItemOutcomes().get(0).getSha256().length());
-        assertTrue(writerClosed());
+        awaitWriterClosed();
     }
 
     @Test public void detectorCancellationClosesActiveAndroidStreamAndSkipsNextItem() {
