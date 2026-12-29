@@ -316,4 +316,46 @@ public final class M14ExactDuplicateDetectorBehaviorTest {
         assertTrue(((List<?>)get(one,"getDuplicateGroups")).isEmpty());
         assertEquals(0L,((Number)get(one,"getPotentialSavingsBytes")).longValue());
     }
+    @Test public void resultCollectionsAreActuallyImmutable() throws Exception {
+        FakeReader r=new FakeReader();
+        Object result=scan(r,Collections.emptyList(),new AtomicBoolean(false),new Progress());
+        List<?> groups=(List<?>)get(result,"getDuplicateGroups");
+        List<?> outcomes=(List<?>)get(result,"getItemOutcomes");
+        try { ((List)groups).clear(); fail("groups must be immutable"); }
+        catch (UnsupportedOperationException expected) { }
+        try { ((List)outcomes).clear(); fail("outcomes must be immutable"); }
+        catch (UnsupportedOperationException expected) { }
+    }
+
+    @Test public void nullReaderAndNullItemsAreRejected() throws Exception {
+        try {
+            type("M14ExactDuplicateDetector").getConstructor(type("M14ContentReader")).newInstance(new Object[]{null});
+            fail("null reader must be rejected");
+        } catch (InvocationTargetException expected) {
+            assertTrue(expected.getCause() instanceof IllegalArgumentException);
+        }
+        FakeReader r=new FakeReader();
+        Object detector=type("M14ExactDuplicateDetector")
+                .getConstructor(type("M14ContentReader")).newInstance(r.asProxy());
+        try {
+            type("M14ExactDuplicateDetector").getMethod("scan",List.class,
+                    type("M14ScanCancellation"),type("M14ScanProgressListener"))
+                    .invoke(detector,null,null,null);
+            fail("null item list must be rejected");
+        } catch (InvocationTargetException expected) {
+            assertTrue(expected.getCause() instanceof IllegalArgumentException);
+        }
+    }
+
+    @Test public void nullCancellationAndProgressListenersUseSafeDefaults() throws Exception {
+        FakeReader r=new FakeReader();
+        r.streams.put(uri("1"),new GeneratedStream(16,3,8,-1,null));
+        Object detector=type("M14ExactDuplicateDetector")
+                .getConstructor(type("M14ContentReader")).newInstance(r.asProxy());
+        Object result=type("M14ExactDuplicateDetector")
+                .getMethod("scan",List.class,type("M14ScanCancellation"),type("M14ScanProgressListener"))
+                .invoke(detector,Collections.singletonList(item("1","x.jpg","image/jpeg",16)),null,null);
+        assertEquals("SUCCESS",status(outcome(result,0)));
+    }
+
 }
