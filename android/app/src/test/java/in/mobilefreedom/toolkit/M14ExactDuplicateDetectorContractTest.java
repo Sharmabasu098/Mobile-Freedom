@@ -2,6 +2,7 @@ package in.mobilefreedom.toolkit;
 
 import static org.junit.Assert.*;
 import java.lang.reflect.*;
+import java.io.InputStream;
 import java.util.List;
 import org.junit.Test;
 
