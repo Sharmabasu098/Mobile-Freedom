@@ -49,7 +49,7 @@ public final class M14ExactDuplicateDetector {
             M14MediaItem item = items.get(index);
             if (wasCancelled || safeCancelled(cancel)) {
                 wasCancelled = true;
-                outcomes.add(cancelled(item, null));
+                outcomes.add(new M14ItemScanOutcome(item, M14ItemScanOutcome.Status.CANCELLED, null, null));
                 report(progress, bytesRead, totalBytes, index + 1, items.size());
                 continue;
             }
