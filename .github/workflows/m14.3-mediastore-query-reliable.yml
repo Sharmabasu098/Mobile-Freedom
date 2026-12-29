@@ -189,20 +189,28 @@ jobs:
           import glob, sys, xml.etree.ElementTree as ET
           files = glob.glob("android/app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
           matched = []
+          target = "in.mobilefreedom.toolkit.M14MediaStoreQueryInstrumentedTest"
           for path in files:
               try:
                   root = ET.parse(path).getroot()
               except ET.ParseError:
                   continue
-              if root.attrib.get("name", "").endswith("M14MediaStoreQueryInstrumentedTest"):
-                  matched.append((path, root))
+              # Android Gradle Plugin wraps the class-level testsuite in a
+              # top-level <testsuites> element. Match the nested testsuite,
+              # not only the document root.
+              suites = [node for node in root.iter("testsuite")
+                        if node.attrib.get("name") == target]
+              if suites:
+                  matched.extend((path, suite) for suite in suites)
           if not matched:
-              open("m14-3-diagnostics/outcome.txt", "w").write("TEST_REPORT_MISSING: no XML report for the requested test class.\n")
+              open("m14-3-diagnostics/outcome.txt", "w").write("TEST_REPORT_MISSING: no XML testsuite for the requested test class.\n")
               sys.exit(2)
-          tests = sum(int(root.attrib.get("tests", 0)) for _, root in matched)
-          failures = sum(int(root.attrib.get("failures", 0)) for _, root in matched)
-          errors = sum(int(root.attrib.get("errors", 0)) for _, root in matched)
-          skipped = sum(int(root.attrib.get("skipped", 0)) for _, root in matched)
+          tests = sum(len([case for case in suite.findall("testcase")
+                           if case.attrib.get("classname") == target])
+                      for _, suite in matched)
+          failures = sum(int(suite.attrib.get("failures", 0)) for _, suite in matched)
+          errors = sum(int(suite.attrib.get("errors", 0)) for _, suite in matched)
+          skipped = sum(int(suite.attrib.get("skipped", 0)) for _, suite in matched)
           with open("m14-3-diagnostics/test-counts.txt", "w") as out:
               out.write(f"tests={tests}\nfailures={failures}\nerrors={errors}\nskipped={skipped}\n")
           if tests != 13:
