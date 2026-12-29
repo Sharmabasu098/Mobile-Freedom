@@ -75,9 +75,4 @@ public final class M14ExactDuplicateDetectorContractTest {
         for(String value:new String[]{"SUCCESS","PERMISSION_DENIED","ITEM_UNAVAILABLE","IO_FAILURE","CANCELLED"})
             Enum.valueOf((Class)status,value);
     }
-
-    @Test public void resultCollectionsAreSpecifiedAsImmutableByContract() {
-        // Runtime immutability is asserted in the behavior suite once production exists.
-        assertTrue("immutability is part of the frozen API contract",true);
-    }
 }
