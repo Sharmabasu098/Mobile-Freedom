@@ -9,6 +9,8 @@ on:
       - "android/app/src/main/java/in/mobilefreedom/toolkit/M14AndroidContentResolverReader.java"
       - "android/app/src/androidTest/**"
       - "android/app/build.gradle.kts"
+      - "android/settings.gradle.kts"
+      - "android/permissionfixture/**"
   workflow_dispatch:
 
 permissions:
@@ -67,6 +69,9 @@ jobs:
             adb shell pm list instrumentation
             echo "=== Gradle connected test task availability ==="
             ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
+            echo "=== Build and install separate-UID MediaStore fixture app ==="
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
+            adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
             echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest
 
