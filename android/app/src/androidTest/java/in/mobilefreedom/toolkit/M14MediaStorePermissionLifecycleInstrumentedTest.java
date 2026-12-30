@@ -7,6 +7,8 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
+import android.content.pm.ApplicationInfo;
+import android.util.Log;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
@@ -126,6 +128,30 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
     private void assertNotReadable(String value) {
         assertFalse("target app must not read non-owned MediaStore item without matching grant: " + value,
                 canOpen(value));
+    }
+
+    @Test public void diagnostic_captureInstrumentationIdentityAndFixtureResolution() {
+        Context instrumentationContext = InstrumentationRegistry.getInstrumentation().getContext();
+        PackageManager pm = instrumentationContext.getPackageManager();
+        ApplicationInfo testApp = instrumentationContext.getApplicationInfo();
+        ApplicationInfo targetApp = targetContext.getApplicationInfo();
+        ProviderInfo resolved = pm.resolveContentProvider(FIXTURE_AUTHORITY, 0);
+        Log.i("M14_PROVIDER_DIAG", "instrumentationPackage=" + instrumentationContext.getPackageName()
+                + ", instrumentationUid=" + testApp.uid
+                + ", instrumentationSourceDir=" + testApp.sourceDir
+                + ", targetPackage=" + targetContext.getPackageName()
+                + ", targetUid=" + targetApp.uid
+                + ", targetSourceDir=" + targetApp.sourceDir
+                + ", fixtureResolve=" + (resolved == null ? "null" : resolved.packageName + "/" + resolved.name));
+        try {
+            ApplicationInfo fixtureApp = pm.getApplicationInfo("in.mobilefreedom.permissionfixture", 0);
+            Log.i("M14_PROVIDER_DIAG", "fixtureVisible=true, fixtureUid=" + fixtureApp.uid
+                    + ", fixtureSourceDir=" + fixtureApp.sourceDir);
+        } catch (PackageManager.NameNotFoundException missing) {
+            Log.i("M14_PROVIDER_DIAG", "fixtureVisible=false, exception=" + missing.getClass().getName());
+        }
+        assertNotNull("diagnostic: fixture provider resolution from instrumentation PackageManager",
+                resolved);
     }
 
     @Test public void MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo() {
