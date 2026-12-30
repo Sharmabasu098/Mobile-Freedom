@@ -93,7 +93,7 @@ public final class M14ExactDuplicateDetectorAndroidAcceptanceTest {
         awaitWriterClosed();
     }
 
-    @Test public void detectorCancellationClosesActiveAndroidStreamAndSkipsNextItem() {
+    @Test public void detectorCancellationClosesActiveAndroidStreamAndSkipsNextItem() throws InterruptedException {
         long size = 128L * 1024L * 1024L;
         AtomicBoolean cancelled = new AtomicBoolean(false);
         M14DuplicateScanResult result = new M14ExactDuplicateDetector(reader()).scan(
@@ -108,6 +108,6 @@ public final class M14ExactDuplicateDetectorAndroidAcceptanceTest {
         assertNull(result.getItemOutcomes().get(0).getSha256());
         assertEquals(M14ItemScanOutcome.Status.CANCELLED, result.getItemOutcomes().get(1).getStatus());
         assertNull(result.getItemOutcomes().get(1).getSha256());
-        assertTrue("active Android stream must be closed", writerClosed());
+        awaitWriterClosed();
     }
 }
