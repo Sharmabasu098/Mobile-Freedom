@@ -79,10 +79,15 @@ jobs:
             package_ready=false; for attempt in $(seq 1 30); do adb_state="$(adb get-state 2>&1)" || { echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; }; if [ "${adb_state}" != "device" ]; then echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; fi; package_output="$(adb shell cmd package list packages 2>&1)"; package_status=$?; echo "Package Manager attempt ${attempt}/30 (adb state: ${adb_state}, exit: ${package_status})"; if [ "${package_status}" -eq 0 ]; then package_ready=true; printf '%s\\n' "${package_output}" | head -n 20; break; else echo "Package Manager command output: ${package_output}"; fi; sleep 2; done; if [ "${package_ready}" != "true" ]; then echo "::error::PACKAGE_MANAGER_NOT_READY: cmd package list packages failed after 30 attempts; ADB transport remained device."; adb shell service check package 2>&1 || true; adb shell service list 2>&1 | grep -i package || true; exit 1; fi
             echo "=== Install separate-UID MediaStore fixture app ==="
             adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
-            echo "=== Verify fixture installation ==="
-            fixture_path="$(adb shell pm path in.mobilefreedom.permissionfixture | tr -d '\\r')"
-            echo "${fixture_path}"
-            echo "${fixture_path}" | grep -q "package:/"
+            echo "=== Verify fixture package registration ==="
+            adb shell pm list packages in.mobilefreedom.permissionfixture
+            package_listing="$(adb shell pm list packages in.mobilefreedom.permissionfixture 2>&1)" || { echo "::error::FIXTURE_PACKAGE_QUERY_FAILED: ${package_listing}"; exit 1; }
+            printf '%s\\n' "${package_listing}"
+            echo "${package_listing}" | grep -Fqx "package:in.mobilefreedom.permissionfixture" || { echo "::error::FIXTURE_PACKAGE_NOT_REGISTERED"; exit 1; }
+            echo "=== Verify fixture APK path ==="
+            fixture_path="$(adb shell pm path in.mobilefreedom.permissionfixture 2>&1)" || { echo "::error::FIXTURE_PM_PATH_COMMAND_FAILED: ${fixture_path}"; exit 1; }
+            printf 'Fixture pm path output: %s\\n' "${fixture_path}"
+            echo "${fixture_path}" | grep -Fq "package:/" || { echo "::error::FIXTURE_PM_PATH_EMPTY_OR_INVALID: ${fixture_path}"; exit 1; }
             echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest
 
