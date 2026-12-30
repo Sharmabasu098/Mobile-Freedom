@@ -93,8 +93,30 @@ jobs:
             test_apk="$(find app/build/outputs/apk/androidTest -type f -name '*androidTest*.apk' | head -n 1)"; test -n "${test_apk}"; echo "Instrumentation APK: ${test_apk}"; ls -l "${test_apk}"; aapt_path="$(find "${ANDROID_HOME}/build-tools" -type f -name aapt | sort | tail -n 1)"; "${aapt_path}" dump badging "${test_apk}" | head -n 8
             echo "=== Capture installed target and fixture package identities ==="
             adb shell pm list instrumentation; adb shell pm path in.mobilefreedom.toolkit; adb shell pm path in.mobilefreedom.toolkit.test; adb shell pm path in.mobilefreedom.permissionfixture; adb shell dumpsys package in.mobilefreedom.permissionfixture
-            echo "=== Run M14.5 tests; instrumentation process logs M14_PROVIDER_DIAG identity and resolution ==="
+            echo "=== Package Manager baseline immediately before instrumentation ==="
+            adb get-state 2>&1 || true
+            adb shell getprop sys.boot_completed 2>&1 || true
+            adb shell service check package 2>&1 || true
+            adb shell cmd package list packages 2>&1 | head -n 30 || true
+            adb shell pm list instrumentation 2>&1 || true
+            echo "=== Instrumentation startup: launch connected test task ==="
+            set +e
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest,in.mobilefreedom.toolkit.M14MediaStorePermissionLifecycleInstrumentedTest
+            instrumentation_status=$?
+            set -e
+            echo "=== Instrumentation task exit: ${instrumentation_status} ==="
+            echo "=== Instrumentation teardown: Package Manager and emulator state ==="
+            adb get-state 2>&1 || true
+            adb shell getprop sys.boot_completed 2>&1 || true
+            adb shell service check package 2>&1 || true
+            adb shell cmd package list packages 2>&1 | head -n 30 || true
+            adb shell dumpsys activity processes 2>&1 | grep -E 'in.mobilefreedom|Instrumentation|instrumentation' || true
+            echo "=== Instrumentation startup/runtime/teardown logcat evidence ==="
+            adb logcat -d -v threadtime 2>&1 | grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|Instrumentation|am_instrument|PackageManager|PackageManagerService|system_server|FATAL EXCEPTION|Process .* has died|in.mobilefreedom' | tail -n 1200 || true
+            if [ "${instrumentation_status}" -ne 0 ]; then
+              echo "::error::INSTRUMENTATION_TASK_FAILED: exit=${instrumentation_status}; see separated startup and teardown evidence above."
+              exit "${instrumentation_status}"
+            fi
 
       - name: Capture readiness diagnostics
         if: always()
