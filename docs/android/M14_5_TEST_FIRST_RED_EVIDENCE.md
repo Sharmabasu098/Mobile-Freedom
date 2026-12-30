@@ -104,3 +104,39 @@ JUnit XML was downloaded and inspected directly:
 The added runtime tests now verify immutable result collections, null reader/list rejection, and safe null cancellation/progress defaults. The earlier placeholder immutability assertion was removed.
 
 **Interpretation:** This is a successful isolated JVM unit/contract test run for the current streaming detector and result model. It does not yet verify a concrete Android `ContentResolver` adapter, actual MediaStore permission/revocation behavior on devices, end-to-end UI wiring, or the complete M14.5 acceptance matrix. It is not M14.5 final PASS and does not change M14 overall status.
+
+
+## Android instrumentation verification — Run #20
+
+**Workflow:** [M14.5 Android Instrumentation Readiness — Run #20](https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/52721807388)  
+**Unit workflow:** [M14.5 Exact Duplicate Detector Verification — Run #35](https://github.com/Sharmabasu098/Mobile-Freedom/actions/runs/52721807479)  
+**Tested commit:** `db95dac10ad6aa14af7c0cf4d711ac072b61126e`  
+**Branch:** `m14.5-exact-duplicate-test-first`  
+**Android report artifact:** `m14-5-android-instrumentation-reports-20` (artifact ID `18230262661`; SHA-256 `36f61860a0cad92dff81cd4628c4b1b97c815c1ddd6f2965618d5b2416260939`; expires 2027-01-29)  
+**Readiness artifact:** `m14-5-emulator-readiness-20` (artifact ID `18229609683`)
+
+### Independently inspected JUnit XML
+
+The Android report ZIP was downloaded and its JUnit XML inspected directly:
+
+- `M14AndroidContentResolverReaderInstrumentedTest`: **5 tests, 0 failures, 0 errors, 0 skipped**.
+- `M14ExactDuplicateDetectorAndroidAcceptanceTest`: **4 tests, 0 failures, 0 errors, 0 skipped**.
+- **Total: 9 tests, 9 passed, 0 failures, 0 errors, 0 skipped.**
+
+The passing Android tests cover the controlled ContentResolver adapter's URI validation, synthetic permission-denied and missing-item propagation, large-stream reading, early stream closure, detector grouping of identical content, bounded-buffer hashing, cancellation/stream closure, and per-item failure outcomes.
+
+### Fixture and workflow readiness
+
+The same workflow run completed successfully. Its readiness step passed ADB transport verification, Package Manager command readiness, installation of the separate-UID permission fixture APK, package registration verification, and `pm path` verification before running instrumentation tests.
+
+### Scope and limitations
+
+- This is **Android instrumentation gate PASS for the selected 9 tests** on the API 34 emulator.
+- The controlled instrumentation ContentProvider is a synthetic test provider. Its permission-denied response does **not** establish real Android MediaStore runtime permission, revocation, or Android 14 selected/partial photo-library behavior.
+- MP-01–MP-06 real MediaStore permission lifecycle tests remain pending; no real permission lifecycle acceptance is claimed here.
+- This evidence is not M14.5 final PASS and does not change M14 overall status: **IN PROGRESS**.
+- No merge occurred. The work remains on the isolated branch; M14.1–M14.4 PASS evidence and tests were not changed or rerun.
+
+### Next gated step
+
+Proceed with the separately planned non-owned MediaStore image/video fixture and MP-01–MP-06 test-first RED evidence. Do not add production manifest permission declarations until the real permission tests and fixture behavior have first been established as planned.
