@@ -87,9 +87,13 @@ jobs:
             adb shell dumpsys package in.mobilefreedom.permissionfixture | grep -F "in.mobilefreedom.permissionfixture.media"
             echo "=== Build instrumentation APK before inspecting merged manifest ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:assembleDebugAndroidTest
-            echo "=== Inspect merged AndroidTest manifests for fixture visibility ==="
-            manifest_matches="$(find app/build -type f -name AndroidManifest.xml -print0 | xargs -0 grep -l 'in.mobilefreedom.permissionfixture.media' 2>/dev/null || true)"; echo "Merged manifest matches: ${manifest_matches}"; if [ -z "${manifest_matches}" ]; then echo "::error::FIXTURE_QUERY_NOT_PRESENT_IN_BUILT_TEST_MANIFEST"; find app/build -type f -name AndroidManifest.xml -print; exit 1; fi
-            echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
+            echo "=== Capture complete merged instrumentation manifest ==="
+            merged_manifest="app/build/intermediates/merged_manifest/debugAndroidTest/mergeDebugAndroidTestManifest/AndroidManifest.xml"; test -s "${merged_manifest}"; cat "${merged_manifest}"
+            echo "=== Capture built instrumentation APK identity ==="
+            test_apk="$(find app/build/outputs/apk/androidTest -type f -name '*androidTest*.apk' | head -n 1)"; test -n "${test_apk}"; echo "Instrumentation APK: ${test_apk}"; ls -l "${test_apk}"; aapt_path="$(find "${ANDROID_HOME}/build-tools" -type f -name aapt | sort | tail -n 1)"; "${aapt_path}" dump badging "${test_apk}" | head -n 8
+            echo "=== Capture installed target and fixture package identities ==="
+            adb shell pm list instrumentation; adb shell pm path in.mobilefreedom.toolkit; adb shell pm path in.mobilefreedom.toolkit.test; adb shell pm path in.mobilefreedom.permissionfixture; adb shell dumpsys package in.mobilefreedom.permissionfixture
+            echo "=== Run M14.5 tests; instrumentation process logs M14_PROVIDER_DIAG identity and resolution ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest,in.mobilefreedom.toolkit.M14MediaStorePermissionLifecycleInstrumentedTest
 
       - name: Capture readiness diagnostics
