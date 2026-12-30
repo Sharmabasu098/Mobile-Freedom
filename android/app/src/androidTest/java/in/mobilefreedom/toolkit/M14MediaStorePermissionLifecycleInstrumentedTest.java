@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import android.Manifest;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
@@ -79,14 +80,14 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
         InstrumentationRegistry.getInstrumentation().getUiAutomation()
                 .grantRuntimePermission(targetContext.getPackageName(), permission);
         assertEquals("permission grant must be visible to target app: " + permission,
-                Context.PERMISSION_GRANTED, targetContext.checkSelfPermission(permission));
+                PackageManager.PERMISSION_GRANTED, targetContext.checkSelfPermission(permission));
     }
 
     private void revoke(String permission) {
         InstrumentationRegistry.getInstrumentation().getUiAutomation()
                 .revokeRuntimePermission(targetContext.getPackageName(), permission);
         assertEquals("permission revoke must be visible to target app: " + permission,
-                Context.PERMISSION_DENIED, targetContext.checkSelfPermission(permission));
+                PackageManager.PERMISSION_DENIED, targetContext.checkSelfPermission(permission));
     }
 
     private void revokeIfDeclared(String permission) {
@@ -117,8 +118,8 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
     }
 
     @Test public void MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo() {
-        assertEquals(Context.PERMISSION_DENIED, targetContext.checkSelfPermission(IMAGE_PERMISSION));
-        assertEquals(Context.PERMISSION_DENIED, targetContext.checkSelfPermission(VIDEO_PERMISSION));
+        assertEquals(PackageManager.PERMISSION_DENIED, targetContext.checkSelfPermission(IMAGE_PERMISSION));
+        assertEquals(PackageManager.PERMISSION_DENIED, targetContext.checkSelfPermission(VIDEO_PERMISSION));
         assertNotReadable(imageUri);
         assertNotReadable(videoUri);
     }
