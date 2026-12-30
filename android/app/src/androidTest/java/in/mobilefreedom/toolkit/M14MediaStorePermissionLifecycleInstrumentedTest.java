@@ -6,6 +6,7 @@ import android.Manifest;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.pm.ProviderInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
@@ -56,18 +57,28 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
         revokeIfDeclared(IMAGE_PERMISSION);
         revokeIfDeclared(VIDEO_PERMISSION);
         revokeIfDeclared(SELECTED_PERMISSION);
-        Bundle result = InstrumentationRegistry.getInstrumentation().getContext()
-                .getContentResolver().call(Uri.parse("content://" + FIXTURE_AUTHORITY),
+        Bundle result = fixtureResolver().call(Uri.parse("content://" + FIXTURE_AUTHORITY),
                         "cleanupOwned", null, null);
         assertNotNull("fixture cleanup response", result);
         assertNull("fixture cleanup error", result.getString("error"));
     }
 
+    private ContentResolver fixtureResolver() {
+        Context instrumentationContext = InstrumentationRegistry.getInstrumentation().getContext();
+        ProviderInfo provider = instrumentationContext.getPackageManager()
+                .resolveContentProvider(FIXTURE_AUTHORITY, 0);
+        assertNotNull("fixture provider must be visible to instrumentation APK; authority="
+                + FIXTURE_AUTHORITY + ", testPackage=" + instrumentationContext.getPackageName()
+                + ", targetPackage=" + targetContext.getPackageName(), provider);
+        assertEquals("fixture provider must belong to separate-UID fixture app",
+                "in.mobilefreedom.permissionfixture", provider.packageName);
+        return instrumentationContext.getContentResolver();
+    }
+
     private String createFixture(String method, String token) {
         Bundle extras = new Bundle();
         extras.putString("token", token);
-        Bundle result = InstrumentationRegistry.getInstrumentation().getContext()
-                .getContentResolver().call(Uri.parse("content://" + FIXTURE_AUTHORITY),
+        Bundle result = fixtureResolver().call(Uri.parse("content://" + FIXTURE_AUTHORITY),
                         method, null, extras);
         assertNotNull("fixture provider response for " + method, result);
         assertNull("fixture creation error: " + result.getString("error"), result.getString("error"));
