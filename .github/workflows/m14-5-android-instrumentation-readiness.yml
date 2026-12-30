@@ -71,7 +71,33 @@ jobs:
             ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
             echo "=== Build and install separate-UID MediaStore fixture app ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
+            echo "=== Wait for Android Package Manager service (maximum 60 seconds) ==="
+            package_ready=false
+            for attempt in $(seq 1 30); do
+              service_status="$(adb shell service check package 2>&1 | tr -d '\\r')"
+              echo "Package Manager readiness attempt ${attempt}/30: ${service_status}"
+              if echo "${service_status}" | grep -q "Service package: found"; then
+                if adb shell cmd package list packages >/dev/null 2>&1; then
+                  package_ready=true
+                  break
+                fi
+              fi
+              sleep 2
+            done
+            if [ "${package_ready}" != "true" ]; then
+              echo "::error::Android Package Manager service did not become ready within 60 seconds."
+              adb shell getprop sys.boot_completed || true
+              adb shell service list | grep -i package || true
+              exit 1
+            fi
+            echo "=== Verify Package Manager command service ==="
+            adb shell cmd package list packages | head -n 20
+            echo "=== Install separate-UID MediaStore fixture app ==="
             adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
+            echo "=== Verify fixture installation ==="
+            fixture_path="$(adb shell pm path in.mobilefreedom.permissionfixture | tr -d '\\r')"
+            echo "${fixture_path}"
+            echo "${fixture_path}" | grep -q "package:/"
             echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest
 
