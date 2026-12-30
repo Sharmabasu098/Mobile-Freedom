@@ -80,14 +80,9 @@ jobs:
             echo "=== Install separate-UID MediaStore fixture app ==="
             adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
             echo "=== Verify fixture package registration ==="
-            adb shell pm list packages in.mobilefreedom.permissionfixture
-            package_listing="$(adb shell pm list packages in.mobilefreedom.permissionfixture 2>&1)" || { echo "::error::FIXTURE_PACKAGE_QUERY_FAILED: ${package_listing}"; exit 1; }
-            printf '%s\\n' "${package_listing}"
-            echo "${package_listing}" | grep -Fq "package:in.mobilefreedom.permissionfixture" || { echo "::error::FIXTURE_PACKAGE_NOT_REGISTERED: ${package_listing}"; exit 1; }
+            package_listing="$(adb shell pm list packages in.mobilefreedom.permissionfixture 2>&1)" && { printf '%s\\n' "${package_listing}"; echo "${package_listing}" | grep -Fq "package:in.mobilefreedom.permissionfixture"; } || { echo "::error::FIXTURE_PACKAGE_NOT_REGISTERED_OR_QUERY_FAILED: ${package_listing}"; exit 1; }
             echo "=== Verify fixture APK path ==="
-            fixture_path="$(adb shell pm path in.mobilefreedom.permissionfixture 2>&1)" || { echo "::error::FIXTURE_PM_PATH_COMMAND_FAILED: ${fixture_path}"; exit 1; }
-            printf 'Fixture pm path output: %s\\n' "${fixture_path}"
-            echo "${fixture_path}" | grep -Fq "package:/data/app/" || { echo "::error::FIXTURE_PM_PATH_EMPTY_OR_INVALID: ${fixture_path}"; exit 1; }
+            fixture_path="$(adb shell pm path in.mobilefreedom.permissionfixture 2>&1)" && { printf 'Fixture pm path output: %s\\n' "${fixture_path}"; echo "${fixture_path}" | grep -Fq "package:/data/app/"; } || { echo "::error::FIXTURE_PM_PATH_EMPTY_INVALID_OR_QUERY_FAILED: ${fixture_path}"; exit 1; }
             echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest
 
