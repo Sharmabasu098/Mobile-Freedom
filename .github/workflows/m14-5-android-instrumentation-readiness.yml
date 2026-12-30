@@ -88,19 +88,7 @@ jobs:
             echo "=== Build instrumentation APK before inspecting merged manifest ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:assembleDebugAndroidTest
             echo "=== Inspect merged AndroidTest manifests for fixture visibility ==="
-            manifest_matches="$(find app/build -type f -name AndroidManifest.xml -print0 | xargs -0 grep -l 'in.mobilefreedom.permissionfixture.media' 2>/dev/null || true)"
-            if [ -z "$manifest_matches" ]; then
-              echo "::error::FIXTURE_QUERY_NOT_PRESENT_IN_BUILT_TEST_MANIFEST"
-              find app/build -type f -name AndroidManifest.xml -print
-              exit 1
-            fi
-            printf '%s\\n' "$manifest_matches"
-            while IFS= read -r manifest; do
-              echo "=== $manifest ==="
-              grep -n -B 3 -A 3 'in.mobilefreedom.permissionfixture.media' "$manifest"
-            done <<EOF
-            $manifest_matches
-            EOF
+            manifest_matches="$(find app/build -type f -name AndroidManifest.xml -print0 | xargs -0 grep -l 'in.mobilefreedom.permissionfixture.media' 2>/dev/null || true)"; echo "Merged manifest matches: ${manifest_matches}"; if [ -z "${manifest_matches}" ]; then echo "::error::FIXTURE_QUERY_NOT_PRESENT_IN_BUILT_TEST_MANIFEST"; find app/build -type f -name AndroidManifest.xml -print; exit 1; fi
             echo "=== Run only M14.5 Android ContentResolver instrumentation tests ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14AndroidContentResolverReaderInstrumentedTest,in.mobilefreedom.toolkit.M14ExactDuplicateDetectorAndroidAcceptanceTest,in.mobilefreedom.toolkit.M14MediaStorePermissionLifecycleInstrumentedTest
 
