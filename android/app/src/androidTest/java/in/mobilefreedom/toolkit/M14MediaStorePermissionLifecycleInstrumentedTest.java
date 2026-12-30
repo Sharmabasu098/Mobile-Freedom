@@ -1,0 +1,167 @@
+package in.mobilefreedom.toolkit;
+
+import static org.junit.Assert.*;
+
+import android.Manifest;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Build;
+import android.provider.MediaStore;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.InputStream;
+
+/**
+ * M14.5 real MediaStore permission lifecycle tests.
+ *
+ * Fixtures are inserted by the separate-UID permissionfixture app. All reads
+ * are performed through the target application Context/ContentResolver so
+ * permission checks apply to in.mobilefreedom.toolkit, not the test APK.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class M14MediaStorePermissionLifecycleInstrumentedTest {
+    private static final String FIXTURE_AUTHORITY = "in.mobilefreedom.permissionfixture.media";
+    private static final String IMAGE_PERMISSION = Manifest.permission.READ_MEDIA_IMAGES;
+    private static final String VIDEO_PERMISSION = Manifest.permission.READ_MEDIA_VIDEO;
+    private static final String SELECTED_PERMISSION = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED";
+
+    private Context targetContext;
+    private ContentResolver targetResolver;
+    private String imageUri;
+    private String secondImageUri;
+    private String videoUri;
+
+    @Before public void createNonOwnedMediaStoreFixtures() {
+        targetContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        targetResolver = targetContext.getContentResolver();
+        imageUri = createFixture("createImage", "mp01_image");
+        secondImageUri = createFixture("createImage", "mp04_unselected_image");
+        videoUri = createFixture("createVideo", "mp05_video");
+        revokeIfDeclared(IMAGE_PERMISSION);
+        revokeIfDeclared(VIDEO_PERMISSION);
+        revokeIfDeclared(SELECTED_PERMISSION);
+    }
+
+    @After public void cleanupOnlyFixtureOwnedRowsAndResetPermissions() {
+        revokeIfDeclared(IMAGE_PERMISSION);
+        revokeIfDeclared(VIDEO_PERMISSION);
+        revokeIfDeclared(SELECTED_PERMISSION);
+        Bundle result = InstrumentationRegistry.getInstrumentation().getContext()
+                .getContentResolver().call(Uri.parse("content://" + FIXTURE_AUTHORITY),
+                        "cleanupOwned", null, null);
+        assertNotNull("fixture cleanup response", result);
+        assertNull("fixture cleanup error", result.getString("error"));
+    }
+
+    private String createFixture(String method, String token) {
+        Bundle extras = new Bundle();
+        extras.putString("token", token);
+        Bundle result = InstrumentationRegistry.getInstrumentation().getContext()
+                .getContentResolver().call(Uri.parse("content://" + FIXTURE_AUTHORITY),
+                        method, null, extras);
+        assertNotNull("fixture provider response for " + method, result);
+        assertNull("fixture creation error: " + result.getString("error"), result.getString("error"));
+        String uri = result.getString("uri");
+        assertNotNull("fixture URI", uri);
+        return uri;
+    }
+
+    private void grant(String permission) {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .grantRuntimePermission(targetContext.getPackageName(), permission);
+        assertEquals("permission grant must be visible to target app: " + permission,
+                Context.PERMISSION_GRANTED, targetContext.checkSelfPermission(permission));
+    }
+
+    private void revoke(String permission) {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .revokeRuntimePermission(targetContext.getPackageName(), permission);
+        assertEquals("permission revoke must be visible to target app: " + permission,
+                Context.PERMISSION_DENIED, targetContext.checkSelfPermission(permission));
+    }
+
+    private void revokeIfDeclared(String permission) {
+        try {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .revokeRuntimePermission(targetContext.getPackageName(), permission);
+        } catch (SecurityException | IllegalArgumentException ignored) {
+            // A missing manifest declaration is an expected RED condition before implementation.
+        }
+    }
+
+    private boolean canOpen(String value) {
+        try (InputStream stream = targetResolver.openInputStream(Uri.parse(value))) {
+            return stream != null && stream.read() >= 0;
+        } catch (Exception deniedOrMissing) {
+            return false;
+        }
+    }
+
+    private void assertReadable(String value) {
+        assertTrue("target app should be able to read non-owned MediaStore item: " + value,
+                canOpen(value));
+    }
+
+    private void assertNotReadable(String value) {
+        assertFalse("target app must not read non-owned MediaStore item without matching grant: " + value,
+                canOpen(value));
+    }
+
+    @Test public void MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo() {
+        assertEquals(Context.PERMISSION_DENIED, targetContext.checkSelfPermission(IMAGE_PERMISSION));
+        assertEquals(Context.PERMISSION_DENIED, targetContext.checkSelfPermission(VIDEO_PERMISSION));
+        assertNotReadable(imageUri);
+        assertNotReadable(videoUri);
+    }
+
+    @Test public void MP02_grantImagesPermissionAllowsImageReadOnly() {
+        grant(IMAGE_PERMISSION);
+        assertReadable(imageUri);
+        assertNotReadable(videoUri);
+    }
+
+    @Test public void MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess() {
+        grant(IMAGE_PERMISSION);
+        assertReadable(imageUri);
+        revoke(IMAGE_PERMISSION);
+        assertNotReadable(imageUri);
+    }
+
+    @Test public void MP04_android14SelectedPhotoPermissionIsGrantedAndSelectedScopeIsEnforced() {
+        assertEquals("MP-04 requires Android 14/API 34+", 34, Build.VERSION.SDK_INT);
+        grant(SELECTED_PERMISSION);
+        // The two fixture images are distinct non-owned rows. A real selected-photo
+        // URI allowlist must make exactly the user-selected item readable.
+        // Granting the runtime permission alone is not treated as proof of selection.
+        boolean firstReadable = canOpen(imageUri);
+        boolean secondReadable = canOpen(secondImageUri);
+        assertNotEquals("Android 14 selected-photo scope must distinguish selected and unselected rows",
+                firstReadable, secondReadable);
+    }
+
+    @Test public void MP05_imageAndVideoPermissionsAreIndependent() {
+        grant(IMAGE_PERMISSION);
+        assertReadable(imageUri);
+        assertNotReadable(videoUri);
+        grant(VIDEO_PERMISSION);
+        assertReadable(videoUri);
+    }
+
+    @Test public void MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure() {
+        grant(IMAGE_PERMISSION);
+        assertReadable(imageUri);
+        revoke(IMAGE_PERMISSION);
+        assertNotReadable(imageUri);
+        grant(IMAGE_PERMISSION);
+        assertReadable(imageUri);
+    }
+}
