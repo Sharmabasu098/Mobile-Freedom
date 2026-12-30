@@ -71,10 +71,12 @@ jobs:
             ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
             echo "=== Build and install separate-UID MediaStore fixture app ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
-            echo "=== Verify ADB transport state ==="
-            adb_state="$(adb get-state 2>&1)" || { echo "::error::ADB_TRANSPORT_NOT_READY: adb get-state failed: ${adb_state}"; exit 1; }
-            if [ "${adb_state}" != "device" ]; then echo "::error::ADB_TRANSPORT_NOT_READY: expected device, got: ${adb_state}"; adb devices -l || true; exit 1; fi
-            echo "ADB transport state: ${adb_state}"
+            echo "=== Recover ADB transport if emulator is offline (maximum 60 seconds) ==="
+            adb start-server
+            adb_ready=false
+            for attempt in $(seq 1 30); do adb reconnect offline >/dev/null 2>&1 || true; adb_state="$(adb get-state 2>&1)" || adb_state=""; echo "ADB transport attempt ${attempt}/30: state='${adb_state}'"; if [ "${adb_state}" = "device" ]; then adb_ready=true; break; fi; adb devices -l || true; sleep 2; done
+            if [ "${adb_ready}" != "true" ]; then echo "::error::ADB_TRANSPORT_NOT_READY: emulator did not reach device state after 30 reconnect attempts."; adb devices -l || true; exit 1; fi
+            echo "ADB transport state verified: device"
             echo "=== Wait for Package Manager command readiness (maximum 60 seconds) ==="
             package_ready=false
             for attempt in $(seq 1 30); do adb_state="$(adb get-state 2>&1)" || { echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; }; if [ "${adb_state}" != "device" ]; then echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; fi; package_output="$(adb shell cmd package list packages 2>&1)"; package_status=$?; echo "Package Manager attempt ${attempt}/30 (adb state: ${adb_state}, exit: ${package_status})"; if [ "${package_status}" -eq 0 ]; then package_ready=true; printf '%s\\n' "${package_output}" | head -n 20; break; else echo "Package Manager command output: ${package_output}"; fi; sleep 2; done
