@@ -71,12 +71,14 @@ jobs:
             ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
             echo "=== Build and install separate-UID MediaStore fixture app ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
-            echo "=== Wait for Android Package Manager service (maximum 60 seconds) ==="
+            echo "=== Verify ADB transport state ==="
+            adb_state="$(adb get-state 2>&1)" || { echo "::error::ADB_TRANSPORT_NOT_READY: adb get-state failed: ${adb_state}"; exit 1; }
+            if [ "${adb_state}" != "device" ]; then echo "::error::ADB_TRANSPORT_NOT_READY: expected device, got: ${adb_state}"; adb devices -l || true; exit 1; fi
+            echo "ADB transport state: ${adb_state}"
+            echo "=== Wait for Package Manager command readiness (maximum 60 seconds) ==="
             package_ready=false
-            for attempt in $(seq 1 30); do service_status="$(adb shell service check package 2>&1 | tr -d '\\r')"; echo "Package Manager readiness attempt ${attempt}/30: ${service_status}"; if echo "${service_status}" | grep -q "Service package: found" && adb shell cmd package list packages >/dev/null 2>&1; then package_ready=true; break; fi; sleep 2; done
-            if [ "${package_ready}" != "true" ]; then echo "::error::Android Package Manager service did not become ready within 60 seconds."; adb shell getprop sys.boot_completed || true; adb shell service list | grep -i package || true; exit 1; fi
-            echo "=== Verify Package Manager command service ==="
-            adb shell cmd package list packages | head -n 20
+            for attempt in $(seq 1 30); do adb_state="$(adb get-state 2>&1)" || { echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; }; if [ "${adb_state}" != "device" ]; then echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; fi; package_output="$(adb shell cmd package list packages 2>&1)"; package_status=$?; echo "Package Manager attempt ${attempt}/30 (adb state: ${adb_state}, exit: ${package_status})"; if [ "${package_status}" -eq 0 ]; then package_ready=true; printf '%s\\n' "${package_output}" | head -n 20; break; else echo "Package Manager command output: ${package_output}"; fi; sleep 2; done
+            if [ "${package_ready}" != "true" ]; then echo "::error::PACKAGE_MANAGER_NOT_READY: cmd package list packages failed after 30 attempts; ADB transport remained device."; adb shell service check package 2>&1 || true; adb shell service list 2>&1 | grep -i package || true; exit 1; fi
             echo "=== Install separate-UID MediaStore fixture app ==="
             adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
             echo "=== Verify fixture installation ==="
