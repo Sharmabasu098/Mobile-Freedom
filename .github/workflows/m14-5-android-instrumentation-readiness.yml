@@ -1,0 +1,90 @@
+name: M14.5 Android PackageManager API Diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-manager-api-diagnostic:
+    name: M14.5 Isolated PackageManager API Diagnostic
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated M14.5 branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Verify Android project instrumentation configuration
+        working-directory: android
+        run: |
+          test -x ./gradlew || chmod +x ./gradlew
+          ./gradlew --version
+          grep -n -E 'testInstrumentationRunner|androidTestImplementation|namespace|minSdk|targetSdk|compileSdk' app/build.gradle.kts
+
+      - name: Run only the isolated PackageManager API diagnostic
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            set -euo pipefail
+            echo "=== ADB and emulator readiness ==="
+            adb devices -l
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            echo "=== Android API ==="
+            adb shell getprop ro.build.version.sdk
+            echo "=== Package Manager readiness ==="
+            package_ready=false
+            for attempt in $(seq 1 30); do
+              if adb shell cmd package list packages >/dev/null 2>&1; then
+                package_ready=true
+                break
+              fi
+              sleep 2
+            done
+            test "${package_ready}" = "true"
+            echo "=== Run the single selected diagnostic test ==="
+            set +e
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14FixtureProviderVisibilityDiagnosticTest
+            instrumentation_status=$?
+            set -e
+            echo "=== Diagnostic logcat evidence ==="
+            adb logcat -d -v threadtime 2>&1 | grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|am_instrument|PackageManager|system_server|FATAL EXCEPTION|in.mobilefreedom' | tail -n 800 || true
+            echo "=== Emulator and Package Manager teardown state ==="
+            adb get-state 2>&1 || true
+            adb shell getprop sys.boot_completed 2>&1 || true
+            adb shell service check package 2>&1 || true
+            if [ "${instrumentation_status}" -ne 0 ]; then
+              echo "::error::ISOLATED_DIAGNOSTIC_FAILED: Gradle connected instrumentation exit=${instrumentation_status}"
+              exit "${instrumentation_status}"
+            fi
+
+      - name: Upload isolated diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-5-package-manager-api-diagnostic-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+          if-no-files-found: warn
+          retention-days: 30
