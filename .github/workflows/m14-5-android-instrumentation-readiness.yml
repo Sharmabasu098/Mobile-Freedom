@@ -1,26 +1,16 @@
-name: M14.5 Android Instrumentation Readiness
+name: M14.5 Android PackageManager API Diagnostic
 
 on:
-  push:
-    branches:
-      - m14.5-exact-duplicate-test-first
-    paths:
-      - ".github/workflows/m14-5-android-instrumentation-readiness.yml"
-      - "android/app/src/main/java/in/mobilefreedom/toolkit/M14AndroidContentResolverReader.java"
-      - "android/app/src/androidTest/**"
-      - "android/app/build.gradle.kts"
-      - "android/settings.gradle.kts"
-      - "android/permissionfixture/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  emulator-readiness:
-    name: M14.5 Emulator and Instrumentation Setup Readiness
+  package-manager-api-diagnostic:
+    name: M14.5 Isolated PackageManager API Diagnostic
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - name: Checkout isolated M14.5 branch
         uses: actions/checkout@v4
@@ -36,13 +26,11 @@ jobs:
       - name: Verify Android project instrumentation configuration
         working-directory: android
         run: |
-          echo "=== Gradle wrapper ==="
           test -x ./gradlew || chmod +x ./gradlew
           ./gradlew --version
-          echo "=== Instrumentation runner and dependencies ==="
           grep -n -E 'testInstrumentationRunner|androidTestImplementation|namespace|minSdk|targetSdk|compileSdk' app/build.gradle.kts
 
-      - name: Boot Android emulator and verify ADB readiness
+      - name: Run only the isolated PackageManager API diagnostic
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -59,118 +47,44 @@ jobs:
           working-directory: android
           script: |
             set -euo pipefail
-            echo "=== ADB devices ==="
+            echo "=== ADB and emulator readiness ==="
             adb devices -l
-            echo "=== Emulator boot state ==="
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             echo "=== Android API ==="
             adb shell getprop ro.build.version.sdk
-            echo "=== Instrumentation runner availability ==="
-            adb shell pm list instrumentation
-            echo "=== Gradle connected test task availability ==="
-            ./gradlew --no-daemon :app:tasks --all | grep -E 'connectedDebugAndroidTest|assembleDebugAndroidTest'
-            echo "=== Build and install separate-UID MediaStore fixture app ==="
-            ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
-            echo "=== Recover ADB transport if emulator is offline (maximum 60 seconds) ==="
-            adb start-server
-            adb_ready=false; for attempt in $(seq 1 30); do adb reconnect offline >/dev/null 2>&1 || true; adb_state="$(adb get-state 2>&1)" || adb_state=""; echo "ADB transport attempt ${attempt}/30: state='${adb_state}'"; if [ "${adb_state}" = "device" ]; then adb_ready=true; break; fi; adb devices -l || true; sleep 2; done; if [ "${adb_ready}" != "true" ]; then echo "::error::ADB_TRANSPORT_NOT_READY: emulator did not reach device state after 30 reconnect attempts."; adb devices -l || true; exit 1; fi
-            echo "ADB transport state verified: device"
-            echo "=== Wait for Package Manager command readiness (maximum 60 seconds) ==="
-            package_ready=false; for attempt in $(seq 1 30); do adb_state="$(adb get-state 2>&1)" || { echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; }; if [ "${adb_state}" != "device" ]; then echo "::error::ADB_TRANSPORT_NOT_READY during Package Manager check: ${adb_state}"; adb devices -l || true; exit 1; fi; package_output="$(adb shell cmd package list packages 2>&1)"; package_status=$?; echo "Package Manager attempt ${attempt}/30 (adb state: ${adb_state}, exit: ${package_status})"; if [ "${package_status}" -eq 0 ]; then package_ready=true; printf '%s\\n' "${package_output}" | head -n 20; break; else echo "Package Manager command output: ${package_output}"; fi; sleep 2; done; if [ "${package_ready}" != "true" ]; then echo "::error::PACKAGE_MANAGER_NOT_READY: cmd package list packages failed after 30 attempts; ADB transport remained device."; adb shell service check package 2>&1 || true; adb shell service list 2>&1 | grep -i package || true; exit 1; fi
-            echo "=== Installation preflight: ADB, boot, and Package Manager immediately before fixture install ==="
-            adb devices -l
-            adb get-state 2>&1
-            adb shell getprop sys.boot_completed 2>&1
-            adb shell service check package 2>&1
-            adb shell cmd package list packages 2>&1 | head -n 20
-            echo "=== Install fixture APK and preserve exact output plus exit code ==="
-            if install_output="$(adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk 2>&1)"; then install_status=0; else install_status=$?; fi; printf 'adb install exit code: %s\\n' "${install_status}"; printf 'adb install output:\\n%s\\n' "${install_output}"; if [ "${install_status}" -ne 0 ]; then echo "=== Immediate failure diagnostics: ADB and emulator boot ==="; adb devices -l 2>&1 || true; adb get-state 2>&1 || true; adb shell getprop sys.boot_completed 2>&1 || true; adb shell getprop init.svc.bootanim 2>&1 || true; echo "=== Immediate failure diagnostics: Package Manager service ==="; adb shell service check package 2>&1 || true; adb shell service list 2>&1 | grep -i package || true; adb shell cmd package list packages 2>&1 | head -n 40 || true; echo "=== Immediate failure diagnostics: system_server and Package Manager logcat ==="; adb logcat -d -v threadtime -t 2500 2>&1 | grep -Ei 'system_server|PackageManager|PackageInstaller|installd|FATAL EXCEPTION|Fatal signal|has died|Watchdog|Broken pipe' | tail -n 500 || true; exit "${install_status}"; fi
-            echo "=== Verify fixture package registration ==="
-            package_listing="$(adb shell pm list packages in.mobilefreedom.permissionfixture 2>&1)" && { printf '%s\\n' "${package_listing}"; echo "${package_listing}" | grep -Fq "package:in.mobilefreedom.permissionfixture"; } || { echo "::error::FIXTURE_PACKAGE_NOT_REGISTERED_OR_QUERY_FAILED: ${package_listing}"; exit 1; }
-            echo "=== Verify fixture APK path ==="
-            fixture_path="$(adb shell pm path in.mobilefreedom.permissionfixture 2>&1)" && { printf 'Fixture pm path output: %s\\n' "${fixture_path}"; echo "${fixture_path}" | grep -Fq "package:/data/app/"; } || { echo "::error::FIXTURE_PM_PATH_EMPTY_INVALID_OR_QUERY_FAILED: ${fixture_path}"; exit 1; }
-            echo "=== Verify installed fixture provider registration from Package Manager ==="
-            adb shell dumpsys package in.mobilefreedom.permissionfixture | grep -F "in.mobilefreedom.permissionfixture.media"
-            echo "=== Build instrumentation APK before inspecting merged manifest ==="
-            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:assembleDebugAndroidTest
-            echo "=== Capture complete merged instrumentation manifest ==="
-            merged_manifest="app/build/intermediates/merged_manifest/debugAndroidTest/mergeDebugAndroidTestManifest/AndroidManifest.xml"; test -s "${merged_manifest}"; cat "${merged_manifest}"
-            echo "=== Capture built instrumentation APK identity ==="
-            find app/build/outputs -type f -name '*.apk' -print
-            echo "=== Capture installed target and fixture package identities ==="
-            adb shell pm list instrumentation; adb shell pm path in.mobilefreedom.toolkit; adb shell pm path in.mobilefreedom.toolkit.test; adb shell pm path in.mobilefreedom.permissionfixture; adb shell dumpsys package in.mobilefreedom.permissionfixture
-            echo "=== Install target and test APK explicitly for Package Manager query-state inspection ==="
-            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:installDebug
-            echo "=== Discover and install instrumentation APK in one shell invocation ==="
-            test_apk="$(find app/build/outputs/apk/androidTest -type f -name '*androidTest*.apk' -print -quit)"; test -n "${test_apk}" || { echo "::error::INSTRUMENTATION_APK_NOT_FOUND"; exit 1; }; echo "Instrumentation APK: ${test_apk}"; ls -l "${test_apk}"; aapt_path="$(find "${ANDROID_HOME}/build-tools" -type f -name aapt | sort | tail -n 1)"; "${aapt_path}" dump badging "${test_apk}" | head -n 8; adb install -r "${test_apk}"
-            echo "=== Installed instrumentation package identity and declared visibility state ==="
-            adb shell pm list packages -U in.mobilefreedom.toolkit
-            adb shell pm list packages -U in.mobilefreedom.toolkit.test
-            adb shell pm list packages -U in.mobilefreedom.permissionfixture
-            adb shell dumpsys package in.mobilefreedom.toolkit.test
-            echo "=== Fixture package registration and provider metadata ==="
-            adb shell dumpsys package in.mobilefreedom.permissionfixture
-            echo "=== Package Manager baseline immediately before instrumentation ==="
-            adb get-state 2>&1 || true
-            adb shell getprop sys.boot_completed 2>&1 || true
-            adb shell service check package 2>&1 || true
-            adb shell cmd package list packages 2>&1 | head -n 30 || true
-            adb shell pm list instrumentation 2>&1 || true
-            echo "=== Instrumentation startup: launch connected test task ==="
+            echo "=== Package Manager readiness ==="
+            package_ready=false
+            for attempt in $(seq 1 30); do
+              if adb shell cmd package list packages >/dev/null 2>&1; then
+                package_ready=true
+                break
+              fi
+              sleep 2
+            done
+            test "${package_ready}" = "true"
+            echo "=== Run the single selected diagnostic test ==="
             set +e
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14FixtureProviderVisibilityDiagnosticTest
             instrumentation_status=$?
             set -e
-            echo "=== Instrumentation task exit: ${instrumentation_status} ==="
-            echo "=== Instrumentation teardown: Package Manager and emulator state ==="
+            echo "=== Diagnostic logcat evidence ==="
+            adb logcat -d -v threadtime 2>&1 | grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|am_instrument|PackageManager|system_server|FATAL EXCEPTION|in.mobilefreedom' | tail -n 800 || true
+            echo "=== Emulator and Package Manager teardown state ==="
             adb get-state 2>&1 || true
             adb shell getprop sys.boot_completed 2>&1 || true
             adb shell service check package 2>&1 || true
-            adb shell cmd package list packages 2>&1 | head -n 30 || true
-            adb shell dumpsys activity processes 2>&1 | grep -E 'in.mobilefreedom|Instrumentation|instrumentation' || true
-            echo "=== Instrumentation startup/runtime/teardown logcat evidence ==="
-            adb logcat -d -v threadtime 2>&1 | grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|Instrumentation|am_instrument|PackageManager|PackageManagerService|system_server|FATAL EXCEPTION|Process .* has died|in.mobilefreedom' | tail -n 1200 || true
             if [ "${instrumentation_status}" -ne 0 ]; then
-              echo "::error::INSTRUMENTATION_TASK_FAILED: exit=${instrumentation_status}; see separated startup and teardown evidence above."
+              echo "::error::ISOLATED_DIAGNOSTIC_FAILED: Gradle connected instrumentation exit=${instrumentation_status}"
               exit "${instrumentation_status}"
             fi
 
-      - name: Capture readiness diagnostics
-        if: always()
-        timeout-minutes: 3
-        run: |
-          set +e
-          mkdir -p m14-5-readiness-diagnostics
-          {
-            echo "=== ADB devices ==="
-            adb devices -l
-            echo "=== Emulator boot state ==="
-            adb shell getprop sys.boot_completed
-            echo "=== Guest memory ==="
-            adb shell dumpsys meminfo
-            echo "=== Host memory ==="
-            vm_stat
-            echo "=== Host disk ==="
-            df -h
-          } > m14-5-readiness-diagnostics/readiness.log 2>&1
-          cat m14-5-readiness-diagnostics/readiness.log
-
-      - name: Upload M14.5 Android instrumentation XML and HTML reports
+      - name: Upload isolated diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m14-5-android-instrumentation-reports-${{ github.run_number }}
+          name: m14-5-package-manager-api-diagnostic-${{ github.run_number }}
           path: |
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Upload readiness diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: m14-5-emulator-readiness-${{ github.run_number }}
-          path: m14-5-readiness-diagnostics/
           if-no-files-found: warn
           retention-days: 30
