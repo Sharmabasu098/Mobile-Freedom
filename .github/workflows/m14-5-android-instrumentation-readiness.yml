@@ -10,7 +10,7 @@ jobs:
   fixture-registration-visibility:
     name: M14.5 Isolated Fixture Registration and Visibility Diagnostic
     runs-on: macos-15-intel
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout isolated M14.5 branch
         uses: actions/checkout@v4
