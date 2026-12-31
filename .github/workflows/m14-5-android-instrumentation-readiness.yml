@@ -99,6 +99,16 @@ jobs:
             test_apk="$(find app/build/outputs/apk/androidTest -type f -name '*androidTest*.apk' | head -n 1)"; test -n "${test_apk}"; echo "Instrumentation APK: ${test_apk}"; ls -l "${test_apk}"; aapt_path="$(find "${ANDROID_HOME}/build-tools" -type f -name aapt | sort | tail -n 1)"; "${aapt_path}" dump badging "${test_apk}" | head -n 8
             echo "=== Capture installed target and fixture package identities ==="
             adb shell pm list instrumentation; adb shell pm path in.mobilefreedom.toolkit; adb shell pm path in.mobilefreedom.toolkit.test; adb shell pm path in.mobilefreedom.permissionfixture; adb shell dumpsys package in.mobilefreedom.permissionfixture
+            echo "=== Install target and test APK explicitly for Package Manager query-state inspection ==="
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:installDebug
+            adb install -r "${test_apk}"
+            echo "=== Installed instrumentation package identity and declared visibility state ==="
+            adb shell pm list packages -U in.mobilefreedom.toolkit
+            adb shell pm list packages -U in.mobilefreedom.toolkit.test
+            adb shell pm list packages -U in.mobilefreedom.permissionfixture
+            adb shell dumpsys package in.mobilefreedom.toolkit.test
+            echo "=== Fixture package registration and provider metadata ==="
+            adb shell dumpsys package in.mobilefreedom.permissionfixture
             echo "=== Package Manager baseline immediately before instrumentation ==="
             adb get-state 2>&1 || true
             adb shell getprop sys.boot_completed 2>&1 || true
