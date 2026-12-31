@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MobileFreedomAndroid"
-include(":app")
+include(":app", ":permissionfixture")
