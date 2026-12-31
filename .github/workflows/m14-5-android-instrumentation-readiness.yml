@@ -55,9 +55,8 @@ jobs:
             echo "=== Build only the test fixture APK ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
             echo "=== Locate and install fixture APK ==="
-            fixture_apk="permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
-            test -s "$fixture_apk"
-            adb install -r "$fixture_apk"
+            test -s permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
+            adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
             echo "=== Verify fixture package and provider registration ==="
             adb shell pm path in.mobilefreedom.permissionfixture
             adb shell dumpsys package in.mobilefreedom.permissionfixture | grep -E 'Package \[|userId=|in.mobilefreedom.permissionfixture.media|MediaStoreFixtureProvider'
