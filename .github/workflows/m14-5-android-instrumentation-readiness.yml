@@ -96,12 +96,13 @@ jobs:
             echo "=== Capture complete merged instrumentation manifest ==="
             merged_manifest="app/build/intermediates/merged_manifest/debugAndroidTest/mergeDebugAndroidTestManifest/AndroidManifest.xml"; test -s "${merged_manifest}"; cat "${merged_manifest}"
             echo "=== Capture built instrumentation APK identity ==="
-            test_apk="$(find app/build/outputs/apk/androidTest -type f -name '*androidTest*.apk' | head -n 1)"; test -n "${test_apk}"; echo "Instrumentation APK: ${test_apk}"; ls -l "${test_apk}"; aapt_path="$(find "${ANDROID_HOME}/build-tools" -type f -name aapt | sort | tail -n 1)"; "${aapt_path}" dump badging "${test_apk}" | head -n 8
+            find app/build/outputs -type f -name '*.apk' -print
             echo "=== Capture installed target and fixture package identities ==="
             adb shell pm list instrumentation; adb shell pm path in.mobilefreedom.toolkit; adb shell pm path in.mobilefreedom.toolkit.test; adb shell pm path in.mobilefreedom.permissionfixture; adb shell dumpsys package in.mobilefreedom.permissionfixture
             echo "=== Install target and test APK explicitly for Package Manager query-state inspection ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :app:installDebug
-            adb install -r "${test_apk}"
+            echo "=== Discover and install instrumentation APK in one shell invocation ==="
+            test_apk="$(find app/build/outputs/apk/androidTest -type f -name '*androidTest*.apk' -print -quit)"; test -n "${test_apk}" || { echo "::error::INSTRUMENTATION_APK_NOT_FOUND"; exit 1; }; echo "Instrumentation APK: ${test_apk}"; ls -l "${test_apk}"; aapt_path="$(find "${ANDROID_HOME}/build-tools" -type f -name aapt | sort | tail -n 1)"; "${aapt_path}" dump badging "${test_apk}" | head -n 8; adb install -r "${test_apk}"
             echo "=== Installed instrumentation package identity and declared visibility state ==="
             adb shell pm list packages -U in.mobilefreedom.toolkit
             adb shell pm list packages -U in.mobilefreedom.toolkit.test
