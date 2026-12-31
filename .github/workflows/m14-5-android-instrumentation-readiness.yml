@@ -53,10 +53,16 @@ jobs:
             adb shell getprop ro.build.version.sdk
             echo "=== Package Manager readiness ==="
             adb shell cmd package list packages
-            echo "=== Run the single selected diagnostic test ==="
-            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14FixtureProviderVisibilityDiagnosticTest; instrumentation_status=$?; echo "=== Diagnostic logcat evidence (Gradle exit: ${instrumentation_status}) ==="; adb logcat -d -v threadtime 2>&1 | grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|am_instrument|PackageManager|system_server|FATAL EXCEPTION|in.mobilefreedom' | tail -n 800 || true; echo "=== Emulator and Package Manager teardown state ==="; adb get-state 2>&1 || true; adb shell getprop sys.boot_completed 2>&1 || true; adb shell service check package 2>&1 || true; test "${instrumentation_status}" -eq 0
+            rm -rf app/build/outputs/androidTest-results app/build/reports/androidTests
+            mkdir -p app/build/outputs/androidTest-results
+            echo "=== Run only the selected diagnostic test ==="
+            set +e; ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14FixtureProviderVisibilityDiagnosticTest; gradle_status=$?; set -e; echo "Gradle exit status: ${gradle_status}"; adb logcat -d -v threadtime > app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt; grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|am_instrument|PackageManager|system_server|FATAL EXCEPTION|in.mobilefreedom' app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt | tail -n 800 || true; echo "=== Verify exact JUnit test execution and result ==="; test "${gradle_status}" -eq 0 && python3 -c 'import glob,sys,xml.etree.ElementTree as ET; fs=glob.glob("app/build/outputs/androidTest-results/**/*.xml",recursive=True); cs=[c for f in fs for c in ET.parse(f).iter("testcase") if c.get("name")=="captureIndependentPackageManagerApiResults" and c.get("classname","").endswith("M14FixtureProviderVisibilityDiagnosticTest")]; print("matching diagnostic testcases:",len(cs)); bad=[c for c in cs if any(c.find(x) is not None for x in ("failure","error","skipped"))]; print("failed/error/skipped diagnostic cases:",len(bad)); sys.exit(0 if len(cs)==1 and not bad else 1)' && python3 -c 'import sys; p="app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt"; s=open(p,errors="replace").read(); tags=["instrumentationContext.getApplicationInfo","targetContext.getApplicationInfo","instrumentationContext.resolveContentProvider","targetContext.resolveContentProvider"]; missing=[x for x in tags if x not in s]; print("API log labels found:",len(tags)-len(missing),"/",len(tags)); print("Missing labels:",missing); sys.exit(1 if missing else 0)'
+            echo "=== Emulator and Package Manager teardown state ==="
+            adb get-state 2>&1 || true
+            adb shell getprop sys.boot_completed 2>&1 || true
+            adb shell service check package 2>&1 || true
 
-      - name: Upload isolated diagnostic reports
+      - name: Upload isolated diagnostic reports and logcat
         if: always()
         uses: actions/upload-artifact@v4
         with:
