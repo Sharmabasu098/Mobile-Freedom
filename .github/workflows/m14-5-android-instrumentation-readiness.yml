@@ -1,4 +1,4 @@
-name: M14.5 Android PackageManager API Diagnostic
+name: M14.5 Fixture Registration and Visibility Diagnostic
 
 on:
   workflow_dispatch:
@@ -7,8 +7,8 @@ permissions:
   contents: read
 
 jobs:
-  package-manager-api-diagnostic:
-    name: M14.5 Isolated PackageManager API Diagnostic
+  fixture-registration-visibility:
+    name: M14.5 Isolated Fixture Registration and Visibility Diagnostic
     runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
@@ -23,14 +23,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Verify Android project instrumentation configuration
+      - name: Verify Android project configuration
         working-directory: android
         run: |
           test -x ./gradlew || chmod +x ./gradlew
           ./gradlew --version
           grep -n -E 'testInstrumentationRunner|androidTestImplementation|namespace|minSdk|targetSdk|compileSdk' app/build.gradle.kts
 
-      - name: Run only the isolated PackageManager API diagnostic
+      - name: Install fixture and run only registration visibility diagnostic
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -46,27 +46,33 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           working-directory: android
           script: |
-            echo "=== ADB and emulator readiness ==="
+            echo "=== Emulator readiness ==="
             adb devices -l
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-            echo "=== Android API ==="
             adb shell getprop ro.build.version.sdk
-            echo "=== Package Manager readiness ==="
-            adb shell cmd package list packages
             rm -rf app/build/outputs/androidTest-results app/build/reports/androidTests
             mkdir -p app/build/outputs/androidTest-results
-            echo "=== Run only the selected diagnostic test ==="
-            set +e; ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14FixtureProviderVisibilityDiagnosticTest; gradle_status=$?; set -e; echo "Gradle exit status: ${gradle_status}"; adb logcat -d -v threadtime > app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt; grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|am_instrument|PackageManager|system_server|FATAL EXCEPTION|in.mobilefreedom' app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt | tail -n 800 || true; echo "=== Verify exact JUnit test execution and result ==="; test "${gradle_status}" -eq 0 && python3 -c 'import glob,sys,xml.etree.ElementTree as ET; fs=glob.glob("app/build/outputs/androidTest-results/**/*.xml",recursive=True); cs=[c for f in fs for c in ET.parse(f).iter("testcase") if c.get("name")=="captureIndependentPackageManagerApiResults" and c.get("classname","").endswith("M14FixtureProviderVisibilityDiagnosticTest")]; print("matching diagnostic testcases:",len(cs)); bad=[c for c in cs if any(c.find(x) is not None for x in ("failure","error","skipped"))]; print("failed/error/skipped diagnostic cases:",len(bad)); sys.exit(0 if len(cs)==1 and not bad else 1)' && python3 -c 'import sys; p="app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt"; s=open(p,errors="replace").read(); tags=["instrumentationContext.getApplicationInfo","targetContext.getApplicationInfo","instrumentationContext.resolveContentProvider","targetContext.resolveContentProvider"]; missing=[x for x in tags if x not in s]; print("API log labels found:",len(tags)-len(missing),"/",len(tags)); print("Missing labels:",missing); sys.exit(1 if missing else 0)'
+            echo "=== Build only the test fixture APK ==="
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
+            echo "=== Locate and install fixture APK ==="
+            fixture_apk="permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
+            test -s "$fixture_apk"
+            adb install -r "$fixture_apk"
+            echo "=== Verify fixture package and provider registration ==="
+            adb shell pm path in.mobilefreedom.permissionfixture
+            adb shell dumpsys package in.mobilefreedom.permissionfixture | grep -E 'Package \[|userId=|in.mobilefreedom.permissionfixture.media|MediaStoreFixtureProvider'
+            echo "=== Run only the fixture visibility diagnostic ==="
+            set +e; ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=in.mobilefreedom.toolkit.M14FixtureProviderVisibilityDiagnosticTest; gradle_status=$?; set -e; echo "Gradle exit status: ${gradle_status}"; adb logcat -d -v threadtime > app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt; grep -E 'M14_PROVIDER_DIAG|AndroidJUnitRunner|am_instrument|PackageManager|system_server|FATAL EXCEPTION|in.mobilefreedom' app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt | tail -n 800 || true; echo "=== Verify exact JUnit test execution and all four API logs ==="; test "${gradle_status}" -eq 0 && python3 -c 'import glob,sys,xml.etree.ElementTree as ET; fs=glob.glob("app/build/outputs/androidTest-results/**/*.xml",recursive=True); cs=[c for f in fs for c in ET.parse(f).iter("testcase") if c.get("name")=="captureFixtureVisibilityFromBothContexts" and c.get("classname","").endswith("M14FixtureProviderVisibilityDiagnosticTest")]; print("matching diagnostic testcases:",len(cs)); bad=[c for c in cs if any(c.find(x) is not None for x in ("failure","error","skipped"))]; print("failed/error/skipped diagnostic cases:",len(bad)); sys.exit(0 if len(cs)==1 and not bad else 1)' && python3 -c 'import sys; p="app/build/outputs/androidTest-results/m14-provider-diagnostic-logcat.txt"; s=open(p,errors="replace").read(); tags=["instrumentationContext.fixture.getApplicationInfo","targetContext.fixture.getApplicationInfo","instrumentationContext.resolveContentProvider","targetContext.resolveContentProvider"]; missing=[x for x in tags if x not in s]; print("API log labels found:",len(tags)-len(missing),"/",len(tags)); print("Missing labels:",missing); sys.exit(1 if missing else 0)'
             echo "=== Emulator and Package Manager teardown state ==="
             adb get-state 2>&1 || true
             adb shell getprop sys.boot_completed 2>&1 || true
             adb shell service check package 2>&1 || true
 
-      - name: Upload isolated diagnostic reports and logcat
+      - name: Upload isolated fixture visibility evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m14-5-package-manager-api-diagnostic-${{ github.run_number }}
+          name: m14-5-fixture-visibility-diagnostic-${{ github.run_number }}
           path: |
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/

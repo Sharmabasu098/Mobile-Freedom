@@ -13,38 +13,35 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * M14.5 isolated PackageManager API diagnostic.
- * Performs no fixture setup, permission changes, or media operations.
+ * M14.5 fixture registration and PackageManager visibility diagnostic.
+ * The workflow installs the fixture APK before this test. This test performs
+ * package/provider metadata lookups only; it does not create media or change permissions.
  */
 @RunWith(AndroidJUnit4.class)
 public final class M14FixtureProviderVisibilityDiagnosticTest {
+    private static final String FIXTURE_PACKAGE = "in.mobilefreedom.permissionfixture";
     private static final String AUTHORITY = "in.mobilefreedom.permissionfixture.media";
     private static final String TAG = "M14_PROVIDER_DIAG";
 
     @Test
-    public void captureIndependentPackageManagerApiResults() {
+    public void captureFixtureVisibilityFromBothContexts() {
         Context instrumentation = InstrumentationRegistry.getInstrumentation().getContext();
         Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        logApplicationInfo("instrumentationContext.getApplicationInfo",
-                instrumentation, instrumentation.getPackageName());
-        logApplicationInfo("targetContext.getApplicationInfo",
-                target, target.getPackageName());
-
-        logProviderResolution("instrumentationContext.resolveContentProvider",
-                instrumentation, AUTHORITY);
-        logProviderResolution("targetContext.resolveContentProvider",
-                target, AUTHORITY);
+        logApplicationInfo("instrumentationContext.fixture.getApplicationInfo", instrumentation);
+        logApplicationInfo("targetContext.fixture.getApplicationInfo", target);
+        logProviderResolution("instrumentationContext.resolveContentProvider", instrumentation);
+        logProviderResolution("targetContext.resolveContentProvider", target);
     }
 
-    private static void logApplicationInfo(String label, Context context, String packageName) {
+    private static void logApplicationInfo(String label, Context context) {
         try {
-            ApplicationInfo info = context.getPackageManager().getApplicationInfo(packageName, 0);
+            ApplicationInfo info = context.getPackageManager().getApplicationInfo(FIXTURE_PACKAGE, 0);
             if (info == null) {
-                Log.i(TAG, label + " status=NULL package=" + packageName);
+                Log.i(TAG, label + " status=NULL package=" + FIXTURE_PACKAGE);
                 return;
             }
-            Log.i(TAG, label + " status=SUCCESS package=" + packageName
+            Log.i(TAG, label + " status=SUCCESS package=" + FIXTURE_PACKAGE
                     + " uid=" + info.uid + " sourceDir=" + info.sourceDir
                     + " enabled=" + info.enabled);
         } catch (PackageManager.NameNotFoundException exception) {
@@ -56,18 +53,18 @@ public final class M14FixtureProviderVisibilityDiagnosticTest {
         }
     }
 
-    private static void logProviderResolution(String label, Context context, String authority) {
+    private static void logProviderResolution(String label, Context context) {
         try {
-            ProviderInfo provider = context.getPackageManager().resolveContentProvider(authority, 0);
+            ProviderInfo provider = context.getPackageManager().resolveContentProvider(AUTHORITY, 0);
             if (provider == null) {
-                Log.i(TAG, label + " status=NULL authority=" + authority);
+                Log.i(TAG, label + " status=NULL authority=" + AUTHORITY);
                 return;
             }
-            Log.i(TAG, label + " status=SUCCESS authority=" + authority
+            Log.i(TAG, label + " status=SUCCESS authority=" + AUTHORITY
                     + " package=" + provider.packageName + " name=" + provider.name
                     + " exported=" + provider.exported + " enabled=" + provider.enabled);
         } catch (RuntimeException exception) {
-            Log.i(TAG, label + " status=EXCEPTION authority=" + authority
+            Log.i(TAG, label + " status=EXCEPTION authority=" + AUTHORITY
                     + " type=" + exception.getClass().getName()
                     + " message=" + exception.getMessage());
         }
