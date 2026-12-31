@@ -87,3 +87,11 @@ Classification: **separate Emulator/Graphics diagnostic failure during the instr
 - No merge is authorized.
 - M14.5 and M14 remain IN PROGRESS.
 
+
+## 6. JUnit artifact clarification (Run #32)
+
+The uploaded Android JUnit XML was separately downloaded and inspected. It reports 16 test methods total: 9 existing M14.5 Android adapter/detector tests passed, and 7 methods in `M14MediaStorePermissionLifecycleInstrumentedTest` failed. All 7 failures occurred in the shared cleanup/setup path at `fixtureResolver()`, with the assertion that the fixture provider was not visible to the instrumentation APK (`in.mobilefreedom.toolkit.test`). The failure happened before the MP permission-lifecycle assertions could execute.
+
+This is **not valid RED or GREEN evidence for MP-01–MP-06**, and no permission behavior conclusion can be drawn from those six MP method failures. It also means the prior workflow run did in fact include the MP test class despite the intended boundary. This evidence addendum records that fact transparently; it does not authorize continuing provider-resolution work or rerunning MP tests.
+
+The 9 existing M14.5 Android adapter/detector tests in this same run are reported PASS, but this run is not being used to replace the preserved earlier baseline or to claim a new overall milestone PASS.
