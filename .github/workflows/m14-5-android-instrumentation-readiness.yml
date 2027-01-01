@@ -54,9 +54,13 @@ jobs:
             mkdir -p app/build/outputs/androidTest-results
             echo "=== Build only the test fixture APK ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
+            echo "=== Package Manager readiness preflight ==="
+            adb shell service check package | tee app/build/outputs/androidTest-results/package-service-before-install.txt
+            adb shell cmd package list packages >/dev/null
+            adb shell dumpsys -t 10 package | head -n 80 > app/build/outputs/androidTest-results/package-manager-before-install.txt
             echo "=== Locate and install fixture APK ==="
             test -s permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
-            adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk
+            if adb install -r permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk; then echo "FIXTURE_INSTALL_STATUS=SUCCESS"; else install_status=$?; echo "FIXTURE_INSTALL_STATUS=FAIL exit=$install_status"; adb devices -l > app/build/outputs/androidTest-results/adb-devices-on-install-failure.txt 2>&1 || true; adb shell getprop > app/build/outputs/androidTest-results/emulator-properties-on-install-failure.txt 2>&1 || true; adb shell service check package > app/build/outputs/androidTest-results/package-service-on-install-failure.txt 2>&1 || true; adb shell ps -A > app/build/outputs/androidTest-results/processes-on-install-failure.txt 2>&1 || true; adb shell dumpsys -t 20 package > app/build/outputs/androidTest-results/package-manager-dump-on-install-failure.txt 2>&1 || true; adb shell dumpsys -t 20 activity > app/build/outputs/androidTest-results/activity-manager-dump-on-install-failure.txt 2>&1 || true; adb logcat -b all -d -v threadtime > app/build/outputs/androidTest-results/full-logcat-on-install-failure.txt 2>&1 || true; exit "$install_status"; fi
             echo "=== Verify fixture package and provider registration ==="
             adb shell pm path in.mobilefreedom.permissionfixture
             adb shell dumpsys package in.mobilefreedom.permissionfixture | grep -E 'Package \[|userId=|in.mobilefreedom.permissionfixture.media|MediaStoreFixtureProvider'
