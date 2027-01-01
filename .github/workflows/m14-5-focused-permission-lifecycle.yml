@@ -64,7 +64,10 @@ jobs:
             adb install -r "permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
             adb shell pm path in.mobilefreedom.permissionfixture
 
-            echo "=== Run approved lifecycle methods through deterministic Python harness ==="\n            python3 ../.github/scripts/m14_5_run_lifecycle.py\n\n            echo "=== Capture emulator teardown state ==="
+            echo "=== Run approved lifecycle methods through deterministic Python harness ==="
+            python3 ../.github/scripts/m14_5_run_lifecycle.py
+
+            echo "=== Capture emulator teardown state ==="
             adb get-state 2>&1 || true
             adb shell getprop sys.boot_completed 2>&1 || true
             adb shell service check package 2>&1 || true
