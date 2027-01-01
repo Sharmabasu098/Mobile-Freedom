@@ -82,5 +82,6 @@ jobs:
             android/app/build/outputs/androidTest-results/
             android/app/build/reports/androidTests/
             android/permissionfixture/build/outputs/apk/
+            android/m14-5-lifecycle-evidence/
           if-no-files-found: warn
           retention-days: 30
