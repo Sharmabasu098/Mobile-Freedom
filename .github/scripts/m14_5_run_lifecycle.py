@@ -27,6 +27,9 @@ EVIDENCE.mkdir(parents=True)
 overall_ok = True
 for case_id, method in CASES:
     print(f"=== Running {case_id}: {method} ===", flush=True)
+    for stale in (ROOT / "app/build/outputs/androidTest-results/connected", ROOT / "app/build/reports/androidTests/connected"):
+        if stale.exists():
+            shutil.rmtree(stale)
     command = [
         "./gradlew", "--no-daemon", "--no-parallel", "--max-workers=1",
         ":app:connectedDebugAndroidTest",
