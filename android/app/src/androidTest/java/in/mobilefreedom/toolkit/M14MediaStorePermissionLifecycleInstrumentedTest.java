@@ -151,7 +151,6 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
         return outcome;
     }
 
-
     @Test public void diagnostic_captureInstrumentationIdentityAndFixtureResolution() {
         Context instrumentationContext = InstrumentationRegistry.getInstrumentation().getContext();
         PackageManager pm = instrumentationContext.getPackageManager();
@@ -205,7 +204,7 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
     @Test public void MP05_imageAndVideoPermissionsAreIndependent() {
         grant(IMAGE_PERMISSION);
         assertReadable(imageUri, "mp01_image.jpg", "image/jpeg");
-        assertNotReadable(videoUri, "mp05_video.mp4", "video/mp4");
+        assertPermissionDenied(videoUri, "mp05_video.mp4", "video/mp4");
         grant(VIDEO_PERMISSION);
         assertReadable(videoUri, "mp05_video.mp4", "video/mp4");
     }
@@ -214,7 +213,7 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
         grant(IMAGE_PERMISSION);
         M14ItemScanOutcome firstGrant = assertReadable(imageUri, "mp01_image.jpg", "image/jpeg");
         revoke(IMAGE_PERMISSION);
-        assertNotReadable(imageUri, "mp01_image.jpg", "image/jpeg");
+        assertPermissionDenied(imageUri, "mp01_image.jpg", "image/jpeg");
         grant(IMAGE_PERMISSION);
         M14ItemScanOutcome regrant = assertReadable(imageUri, "mp01_image.jpg", "image/jpeg");
         assertEquals("same fixture content must produce the same digest after re-grant",
