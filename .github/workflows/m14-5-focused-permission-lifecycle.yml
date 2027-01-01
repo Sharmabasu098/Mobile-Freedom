@@ -64,58 +64,85 @@ jobs:
             adb install -r "permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
             adb shell pm path in.mobilefreedom.permissionfixture
 
-            echo "=== Run exactly MP-01, MP-02, MP-03, MP-05 and MP-06 ==="
-            rm -rf app/build/outputs/androidTest-results app/build/reports/androidTests
-            mkdir -p app/build/outputs/androidTest-results
+            echo "=== Run each approved lifecycle method as an isolated instrumentation invocation ==="
+            rm -rf app/build/outputs/androidTest-results app/build/reports/androidTests m14-5-lifecycle-evidence
+            mkdir -p app/build/outputs/androidTest-results m14-5-lifecycle-evidence
             test_class="in.mobilefreedom.toolkit.M14MediaStorePermissionLifecycleInstrumentedTest"
-            selected_cases="$test_class#MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo,$test_class#MP02_grantImagesPermissionAllowsImageReadOnly,$test_class#MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess,$test_class#MP05_imageAndVideoPermissionsAreIndependent,$test_class#MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure"
-            set +e
-            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selected_cases"
-            gradle_status=$?
-            set -e
+            overall_status=0
 
-            echo "Gradle exit status: $gradle_status"
-            adb logcat -d -v threadtime > app/build/outputs/androidTest-results/m14-5-permission-lifecycle-logcat.txt || true
+            while IFS='|' read -r case_id method; do
+              echo "=== Running $case_id: $method ==="
+              set +e
+              ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$test_class#$method"
+              gradle_status=$?
+              set -e
+              echo "$case_id Gradle exit status: $gradle_status"
+              if [ "$gradle_status" -ne 0 ]; then overall_status=1; fi
 
-            echo "=== Validate exact selected test execution ==="
-            python3 - "$gradle_status" <<'PY'
+              mkdir -p "m14-5-lifecycle-evidence/$case_id"
+              if [ -d app/build/outputs/androidTest-results/connected ]; then
+                cp -R app/build/outputs/androidTest-results/connected "m14-5-lifecycle-evidence/$case_id/results"
+              fi
+              if [ -d app/build/reports/androidTests/connected ]; then
+                cp -R app/build/reports/androidTests/connected "m14-5-lifecycle-evidence/$case_id/reports"
+              fi
+            done <<'CASES'
+            MP01|MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo
+            MP02|MP02_grantImagesPermissionAllowsImageReadOnly
+            MP03|MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess
+            MP05|MP05_imageAndVideoPermissionsAreIndependent
+            MP06|MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure
+            CASES
+
+            adb logcat -d -v threadtime > m14-5-lifecycle-evidence/lifecycle-logcat.txt || true
+
+            echo "=== Validate each invocation ran exactly its one approved method ==="
+            python3 - "$overall_status" <<'PY'
             import glob
             import sys
             import xml.etree.ElementTree as ET
 
-            gradle_status = int(sys.argv[1])
+            overall_status = int(sys.argv[1])
             expected = {
-                "MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo",
-                "MP02_grantImagesPermissionAllowsImageReadOnly",
-                "MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess",
-                "MP05_imageAndVideoPermissionsAreIndependent",
-                "MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure",
+                "MP01": "MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo",
+                "MP02": "MP02_grantImagesPermissionAllowsImageReadOnly",
+                "MP03": "MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess",
+                "MP05": "MP05_imageAndVideoPermissionsAreIndependent",
+                "MP06": "MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure",
             }
-            files = glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True)
-            cases = []
-            for path in files:
-                try:
-                    root = ET.parse(path).getroot()
-                except ET.ParseError:
+            class_name = "in.mobilefreedom.toolkit.M14MediaStorePermissionLifecycleInstrumentedTest"
+            observed = {}
+            unexpected = []
+            failures = []
+            skipped = []
+            for case_id in expected:
+                paths = glob.glob(f"m14-5-lifecycle-evidence/{case_id}/results/**/*.xml", recursive=True)
+                cases = []
+                for path in paths:
+                    try:
+                        cases.extend(ET.parse(path).getroot().iter("testcase"))
+                    except ET.ParseError:
+                        pass
+                print(case_id, "reported:", [(c.get("classname"), c.get("name")) for c in cases])
+                if len(cases) != 1:
+                    unexpected.append(f"{case_id}: expected exactly one testcase, got {len(cases)}")
                     continue
-                for case in root.iter("testcase"):
-                    if case.get("classname", "").endswith("M14MediaStorePermissionLifecycleInstrumentedTest"):
-                        cases.append(case)
+                case = cases[0]
+                if case.get("classname") != class_name or case.get("name") != expected[case_id]:
+                    unexpected.append(f"{case_id}: unexpected testcase {case.get('classname')}#{case.get('name')}")
+                    continue
+                observed[case_id] = case.get("name")
+                if case.find("failure") is not None or case.find("error") is not None:
+                    failures.append(case_id)
+                if case.find("skipped") is not None:
+                    skipped.append(case_id)
 
-            names = [case.get("name", "") for case in cases]
-            print("Lifecycle testcases reported:", names)
-            failures = [case.get("name") for case in cases
-                        if any(case.find(tag) is not None for tag in ("failure", "error"))]
-            skipped = [case.get("name") for case in cases if case.find("skipped") is not None]
-            missing = sorted(expected - set(names))
-            unexpected = sorted(set(names) - expected)
-            print("Missing:", missing)
-            print("Unexpected:", unexpected)
+            missing = sorted(set(expected) - set(observed))
+            print("Missing invocations:", missing)
+            print("Unexpected testcases:", unexpected)
             print("Failures/errors:", failures)
             print("Skipped:", skipped)
-
-            ok = (gradle_status == 0 and len(cases) == 5
-                  and set(names) == expected and not failures and not skipped)
+            ok = overall_status == 0 and not missing and not unexpected and not failures and not skipped
             sys.exit(0 if ok else 1)
             PY
 
@@ -123,7 +150,7 @@ jobs:
             adb get-state 2>&1 || true
             adb shell getprop sys.boot_completed 2>&1 || true
             adb shell service check package 2>&1 || true
-            test "$gradle_status" -eq 0
+            test "$overall_status" -eq 0
 
       - name: Upload focused lifecycle evidence
         if: always()
