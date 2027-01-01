@@ -151,17 +151,6 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
         return outcome;
     }
 
-    private M14ItemScanOutcome assertNotReadable(
-            String contentUri, String displayName, String mimeType) {
-        M14ItemScanOutcome outcome = scan(contentUri, displayName, mimeType);
-        assertTrue("item without matching grant must not be hashed; observed=" + outcome.getStatus(),
-                outcome.getStatus() == M14ItemScanOutcome.Status.PERMISSION_DENIED
-                        || outcome.getStatus() == M14ItemScanOutcome.Status.ITEM_UNAVAILABLE);
-        assertNull("unreadable outcome must not expose a partial digest", outcome.getSha256());
-        assertFalse("unreadable item must not appear in a duplicate group",
-                outcome.getStatus() == M14ItemScanOutcome.Status.SUCCESS);
-        return outcome;
-    }
 
     @Test public void diagnostic_captureInstrumentationIdentityAndFixtureResolution() {
         Context instrumentationContext = InstrumentationRegistry.getInstrumentation().getContext();
@@ -197,14 +186,14 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
     @Test public void MP02_grantImagesPermissionAllowsImageReadOnly() {
         grant(IMAGE_PERMISSION);
         assertReadable(imageUri, "mp01_image.jpg", "image/jpeg");
-        assertNotReadable(videoUri, "mp05_video.mp4", "video/mp4");
+        assertPermissionDenied(videoUri, "mp05_video.mp4", "video/mp4");
     }
 
     @Test public void MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess() {
         grant(IMAGE_PERMISSION);
         assertReadable(imageUri, "mp01_image.jpg", "image/jpeg");
         revoke(IMAGE_PERMISSION);
-        assertNotReadable(imageUri, "mp01_image.jpg", "image/jpeg");
+        assertPermissionDenied(imageUri, "mp01_image.jpg", "image/jpeg");
     }
 
     @Ignore("BLOCKED: requires a real Android 14 system photo-selection dialog harness; granting READ_MEDIA_VISUAL_USER_SELECTED alone does not create a selected-URI allowlist.")
