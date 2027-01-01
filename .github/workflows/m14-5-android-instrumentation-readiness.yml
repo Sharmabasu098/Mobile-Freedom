@@ -53,7 +53,10 @@ jobs:
             rm -rf app/build/outputs/androidTest-results app/build/reports/androidTests
             mkdir -p app/build/outputs/androidTest-results
             echo "=== Build only the test fixture APK ==="
-            ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug :app:processDebugMainManifest :app:processDebugAndroidTestManifest
+            echo "=== Capture merged debug and androidTest manifests ==="
+            python3 -c 'import pathlib,shutil,sys; root=pathlib.Path("app/build"); out=root/"outputs/androidTest-results/manifest-evidence"; out.mkdir(parents=True,exist_ok=True); files=list((root/"intermediates").rglob("AndroidManifest.xml")); print("Merged manifest candidates:",*[str(p) for p in files],sep="\\n"); specs=[("debug-merged-AndroidManifest.xml","processDebugMainManifest"),("debugAndroidTest-merged-AndroidManifest.xml","processDebugAndroidTestManifest")]; missing=[]; [(shutil.copy2(next((p for p in files if task in str(p)),None),out/name) if any(task in str(p) for p in files) else missing.append(task)) for name,task in specs]; reports=list((root/"outputs/logs").glob("*manifest*")) if (root/"outputs/logs").exists() else []; [(shutil.copy2(p,out/p.name)) for p in reports]; print("Manifest merger reports:",*[str(p) for p in reports],sep="\\n"); print("Missing merged manifest tasks:",missing); sys.exit(1 if missing else 0)'
+            grep -n -E 'in.mobilefreedom.permissionfixture|in.mobilefreedom.permissionfixture.media' app/build/outputs/androidTest-results/manifest-evidence/debug-merged-AndroidManifest.xml app/build/outputs/androidTest-results/manifest-evidence/debugAndroidTest-merged-AndroidManifest.xml || true
             echo "=== Package Manager readiness preflight ==="
             adb shell service check package | tee app/build/outputs/androidTest-results/package-service-before-install.txt
             adb shell cmd package list packages >/dev/null
