@@ -74,44 +74,44 @@ jobs:
 
             echo "=== Validate exact selected test execution ==="
             python3 - "$gradle_status" <<'PY'
-          import glob
-          import sys
-          import xml.etree.ElementTree as ET
+            import glob
+            import sys
+            import xml.etree.ElementTree as ET
 
-          gradle_status = int(sys.argv[1])
-          expected = {
-              "MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo",
-              "MP02_grantImagesPermissionAllowsImageReadOnly",
-              "MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess",
-              "MP05_imageAndVideoPermissionsAreIndependent",
-              "MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure",
-          }
-          files = glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True)
-          cases = []
-          for path in files:
-              try:
-                  root = ET.parse(path).getroot()
-              except ET.ParseError:
-                  continue
-              for case in root.iter("testcase"):
-                  if case.get("classname", "").endswith("M14MediaStorePermissionLifecycleInstrumentedTest"):
-                      cases.append(case)
+            gradle_status = int(sys.argv[1])
+            expected = {
+                "MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo",
+                "MP02_grantImagesPermissionAllowsImageReadOnly",
+                "MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess",
+                "MP05_imageAndVideoPermissionsAreIndependent",
+                "MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure",
+            }
+            files = glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True)
+            cases = []
+            for path in files:
+                try:
+                    root = ET.parse(path).getroot()
+                except ET.ParseError:
+                    continue
+                for case in root.iter("testcase"):
+                    if case.get("classname", "").endswith("M14MediaStorePermissionLifecycleInstrumentedTest"):
+                        cases.append(case)
 
-          names = [case.get("name", "") for case in cases]
-          print("Lifecycle testcases reported:", names)
-          failures = [case.get("name") for case in cases
-                      if any(case.find(tag) is not None for tag in ("failure", "error"))]
-          skipped = [case.get("name") for case in cases if case.find("skipped") is not None]
-          missing = sorted(expected - set(names))
-          unexpected = sorted(set(names) - expected)
-          print("Missing:", missing)
-          print("Unexpected:", unexpected)
-          print("Failures/errors:", failures)
-          print("Skipped:", skipped)
+            names = [case.get("name", "") for case in cases]
+            print("Lifecycle testcases reported:", names)
+            failures = [case.get("name") for case in cases
+                        if any(case.find(tag) is not None for tag in ("failure", "error"))]
+            skipped = [case.get("name") for case in cases if case.find("skipped") is not None]
+            missing = sorted(expected - set(names))
+            unexpected = sorted(set(names) - expected)
+            print("Missing:", missing)
+            print("Unexpected:", unexpected)
+            print("Failures/errors:", failures)
+            print("Skipped:", skipped)
 
-          ok = (gradle_status == 0 and len(cases) == 5
-                and set(names) == expected and not failures and not skipped)
-          sys.exit(0 if ok else 1)
+            ok = (gradle_status == 0 and len(cases) == 5
+                  and set(names) == expected and not failures and not skipped)
+            sys.exit(0 if ok else 1)
             PY
 
             echo "=== Capture emulator teardown state ==="
