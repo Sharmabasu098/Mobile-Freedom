@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -112,22 +113,43 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
         }
     }
 
-    private boolean canOpen(String value) {
+    private enum ReadResult {
+        READABLE,
+        PERMISSION_DENIED,
+        ITEM_UNAVAILABLE,
+        IO_FAILURE
+    }
+
+    private ReadResult readResult(String value) {
         try (InputStream stream = targetResolver.openInputStream(Uri.parse(value))) {
-            return stream != null && stream.read() >= 0;
-        } catch (Exception deniedOrMissing) {
-            return false;
+            if (stream == null) return ReadResult.ITEM_UNAVAILABLE;
+            return stream.read() >= 0 ? ReadResult.READABLE : ReadResult.ITEM_UNAVAILABLE;
+        } catch (SecurityException denied) {
+            return ReadResult.PERMISSION_DENIED;
+        } catch (java.io.FileNotFoundException missing) {
+            return ReadResult.ITEM_UNAVAILABLE;
+        } catch (java.io.IOException failure) {
+            return ReadResult.IO_FAILURE;
+        } catch (RuntimeException failure) {
+            return ReadResult.IO_FAILURE;
         }
     }
 
     private void assertReadable(String value) {
-        assertTrue("target app should be able to read non-owned MediaStore item: " + value,
-                canOpen(value));
+        assertEquals("target app should read non-owned MediaStore item: " + value,
+                ReadResult.READABLE, readResult(value));
+    }
+
+    private void assertPermissionDenied(String value) {
+        assertEquals("target app should receive an explicit permission denial for: " + value,
+                ReadResult.PERMISSION_DENIED, readResult(value));
     }
 
     private void assertNotReadable(String value) {
-        assertFalse("target app must not read non-owned MediaStore item without matching grant: " + value,
-                canOpen(value));
+        ReadResult result = readResult(value);
+        assertTrue("target app must not read item without matching grant; observed=" + result
+                        + ", uri=" + value,
+                result == ReadResult.PERMISSION_DENIED || result == ReadResult.ITEM_UNAVAILABLE);
     }
 
     @Test public void diagnostic_captureInstrumentationIdentityAndFixtureResolution() {
@@ -157,8 +179,8 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
     @Test public void MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo() {
         assertEquals(PackageManager.PERMISSION_DENIED, targetContext.checkSelfPermission(IMAGE_PERMISSION));
         assertEquals(PackageManager.PERMISSION_DENIED, targetContext.checkSelfPermission(VIDEO_PERMISSION));
-        assertNotReadable(imageUri);
-        assertNotReadable(videoUri);
+        assertPermissionDenied(imageUri);
+        assertPermissionDenied(videoUri);
     }
 
     @Test public void MP02_grantImagesPermissionAllowsImageReadOnly() {
@@ -174,16 +196,10 @@ public final class M14MediaStorePermissionLifecycleInstrumentedTest {
         assertNotReadable(imageUri);
     }
 
+    @Ignore("BLOCKED: requires a real Android 14 system photo-selection dialog harness; UiAutomation permission grant does not create a selected-URI allowlist.")
     @Test public void MP04_android14SelectedPhotoPermissionIsGrantedAndSelectedScopeIsEnforced() {
         assertEquals("MP-04 requires Android 14/API 34+", 34, Build.VERSION.SDK_INT);
-        grant(SELECTED_PERMISSION);
-        // The two fixture images are distinct non-owned rows. A real selected-photo
-        // URI allowlist must make exactly the user-selected item readable.
-        // Granting the runtime permission alone is not treated as proof of selection.
-        boolean firstReadable = canOpen(imageUri);
-        boolean secondReadable = canOpen(secondImageUri);
-        assertNotEquals("Android 14 selected-photo scope must distinguish selected and unselected rows",
-                firstReadable, secondReadable);
+        fail("MP-04 is intentionally not executable until the real user-selection harness is implemented.");
     }
 
     @Test public void MP05_imageAndVideoPermissionsAreIndependent() {

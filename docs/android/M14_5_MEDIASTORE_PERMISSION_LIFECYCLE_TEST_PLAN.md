@@ -12,7 +12,7 @@ Branch: m14.5-exact-duplicate-test-first
 - Existing 9/9 Android instrumentation tests use the controlled M14 test provider. They do not verify MediaStore runtime permission policy.
 - M14AndroidContentResolverReader opens content URIs through ContentResolver and preserves SecurityException / FileNotFoundException.
 
-## Acceptance test cases to add before implementation
+## Acceptance test cases and execution readiness
 
 ### MP-01 — No media permission
 On API 34, with READ_MEDIA_IMAGES and READ_MEDIA_VIDEO denied, verify that the app cannot enumerate/read a non-owned seeded MediaStore image/video URI. A denied read must produce a PERMISSION_DENIED outcome and no SHA-256 digest.
@@ -23,8 +23,8 @@ Grant READ_MEDIA_IMAGES to the target app using the Android runtime permission m
 ### MP-03 — Permission revocation
 After MP-02, revoke READ_MEDIA_IMAGES using the supported Android test permission mechanism. Re-open the same non-owned URI and verify access is denied, the item outcome is PERMISSION_DENIED, and no digest is returned.
 
-### MP-04 — Android 14 selected/partial image access
-On API 34, grant READ_MEDIA_VISUAL_USER_SELECTED with a controlled selected set. Verify selected image URI succeeds and a non-selected image URI is denied/unavailable according to the platform's actual behavior. Do not infer a denial type without recording the observed exception/result.
+### MP-04 — Android 14 selected/partial image access (BLOCKED / NOT EXECUTABLE)
+Do not treat UiAutomation.grantRuntimePermission(READ_MEDIA_VISUAL_USER_SELECTED) as a user selection: it does not establish the system-managed selected-URI allowlist. A real Android 14 system permission/photo-selection dialog harness is required. Until implemented and reviewed, MP-04 is explicitly ignored/skipped and cannot be counted as PASS. Capture selected URI state and actual read outcome for both selected and unselected test-owned images.
 
 ### MP-05 — Video permission separation
 Grant image access only. Verify a non-owned video URI is not treated as readable merely because image permission exists. Then grant READ_MEDIA_VIDEO and verify access according to the platform result.
@@ -42,6 +42,10 @@ Re-grant image permission after MP-03 and verify the same eligible URI becomes r
 - Keep M14.1–M14.4 and the existing 24 unit/contract baseline untouched.
 - Keep existing 9 Android tests unchanged unless an observed shared fixture conflict requires a narrowly scoped test-only fix.
 - No merge. M14.5 and M14 remain IN PROGRESS until the full acceptance review.
+
+## Test-only debug permission declarations
+
+The proposed `android/app/src/debug/AndroidManifest.xml` contains READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, and READ_MEDIA_VISUAL_USER_SELECTED plus fixture package/provider queries. These declarations are debug-build-only; the main/release manifest is unchanged. They permit exercising permission declarations in the isolated debug acceptance harness and do not establish production permission policy.
 
 ## Important platform limitation
 
