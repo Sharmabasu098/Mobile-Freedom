@@ -1,0 +1,139 @@
+name: M14.5 Focused MediaStore Permission Lifecycle Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Branch containing the M14.5 lifecycle test implementation'
+        required: true
+        default: 'm14.5-exact-duplicate-test-first'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  focused-permission-lifecycle:
+    name: MP-01 MP-02 MP-03 MP-05 MP-06 (API 34)
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout isolated M14.5 branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Verify emulator and Gradle environment
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --version
+
+      - name: Install fixture and run only approved lifecycle cases
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072
+          heap-size: 512
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          working-directory: android
+          script: |
+            set -euo pipefail
+            echo "=== Emulator readiness ==="
+            adb devices -l
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "34"
+
+            echo "=== Build and install the separate-UID fixture APK ==="
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
+            fixture_apk="permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
+            test -s "$fixture_apk"
+            adb install -r "$fixture_apk"
+            adb shell pm path in.mobilefreedom.permissionfixture
+
+            echo "=== Run exactly MP-01, MP-02, MP-03, MP-05 and MP-06 ==="
+            rm -rf app/build/outputs/androidTest-results app/build/reports/androidTests
+            mkdir -p app/build/outputs/androidTest-results
+            test_class="in.mobilefreedom.toolkit.M14MediaStorePermissionLifecycleInstrumentedTest"
+            selected_cases="$test_class#MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo,$test_class#MP02_grantImagesPermissionAllowsImageReadOnly,$test_class#MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess,$test_class#MP05_imageAndVideoPermissionsAreIndependent,$test_class#MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure"
+            set +e
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selected_cases"
+            gradle_status=$?
+            set -e
+
+            echo "Gradle exit status: $gradle_status"
+            adb logcat -d -v threadtime > app/build/outputs/androidTest-results/m14-5-permission-lifecycle-logcat.txt || true
+
+            echo "=== Validate exact selected test execution ==="
+            python3 - "$gradle_status" <<'PY'
+            import glob
+            import sys
+            import xml.etree.ElementTree as ET
+
+            gradle_status = int(sys.argv[1])
+            expected = {
+                "MP01_noMediaPermissionCannotReadNonOwnedImageOrVideo",
+                "MP02_grantImagesPermissionAllowsImageReadOnly",
+                "MP03_revokingImagesPermissionRemovesPreviouslyGrantedImageAccess",
+                "MP05_imageAndVideoPermissionsAreIndependent",
+                "MP06_regrantAfterRevocationRestoresImageAccessWithoutStaleFailure",
+            }
+            files = glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True)
+            cases = []
+            for path in files:
+                try:
+                    root = ET.parse(path).getroot()
+                except ET.ParseError:
+                    continue
+                for case in root.iter("testcase"):
+                    if case.get("classname", "").endswith("M14MediaStorePermissionLifecycleInstrumentedTest"):
+                        cases.append(case)
+
+            names = [case.get("name", "") for case in cases]
+            print("Lifecycle testcases reported:", names)
+            failures = [case.get("name") for case in cases
+                        if any(case.find(tag) is not None for tag in ("failure", "error"))]
+            skipped = [case.get("name") for case in cases if case.find("skipped") is not None]
+            missing = sorted(expected - set(names))
+            unexpected = sorted(set(names) - expected)
+            print("Missing:", missing)
+            print("Unexpected:", unexpected)
+            print("Failures/errors:", failures)
+            print("Skipped:", skipped)
+
+            ok = (gradle_status == 0 and len(cases) == 5
+                  and set(names) == expected and not failures and not skipped)
+            sys.exit(0 if ok else 1)
+            PY
+
+            echo "=== Capture emulator teardown state ==="
+            adb get-state 2>&1 || true
+            adb shell getprop sys.boot_completed 2>&1 || true
+            adb shell service check package 2>&1 || true
+            test "$gradle_status" -eq 0
+
+      - name: Upload focused lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m14-5-focused-permission-lifecycle-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/androidTests/
+            android/permissionfixture/build/outputs/apk/
+          if-no-files-found: warn
+          retention-days: 30
