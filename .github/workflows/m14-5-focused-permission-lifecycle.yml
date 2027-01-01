@@ -54,9 +54,8 @@ jobs:
 
             echo "=== Build and install the separate-UID fixture APK ==="
             ./gradlew --no-daemon --no-parallel --max-workers=1 :permissionfixture:assembleDebug
-            fixture_apk="permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
-            test -s "$fixture_apk"
-            adb install -r "$fixture_apk"
+            test -s "permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
+            adb install -r "permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
             adb shell pm path in.mobilefreedom.permissionfixture
 
             echo "=== Run exactly MP-01, MP-02, MP-03, MP-05 and MP-06 ==="
