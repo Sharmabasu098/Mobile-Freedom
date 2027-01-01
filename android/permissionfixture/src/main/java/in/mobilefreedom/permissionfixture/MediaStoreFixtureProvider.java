@@ -84,8 +84,7 @@ public final class MediaStoreFixtureProvider extends ContentProvider {
                 Set<String> remaining = new HashSet<>(owned);
                 for (String value : owned) {
                     Uri item = Uri.parse(value);
-                    getContext().getContentResolver().delete(item, null, null);
-                    deleted++;
+                    deleted += getContext().getContentResolver().delete(item, null, null);
                     remaining.remove(value);
                 }
                 if (!getContext().getSharedPreferences(PREFS, 0).edit()
