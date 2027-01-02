@@ -91,10 +91,11 @@ capture filesystem-space adb shell df -h
 capture mount-service-baseline adb shell dumpsys mount
 capture storage-manager-service-list adb shell dumpsys -l
 capture media-provider-package-list adb shell pm list packages -f
-capture media-provider-package-filtered adb shell sh -c "pm list packages -f | grep -iE 'media|externalstorage' || true"
-capture dropbox-data-app-anr-baseline adb shell dumpsys dropbox --print data_app_anr
+capture media-provider-package-filtered adb shell pm list packages -f
+
+capture dropbox-anr-tags-baseline adb shell dumpsys dropbox
 capture dropbox-system-app-anr-baseline adb shell dumpsys dropbox --print system_app_anr
-capture anr-directory-baseline adb shell sh -c "ls -la /data/anr 2>&1"
+capture anr-directory-baseline adb shell ls -la /data/anr
 sleep 60
 capture_media_process_state baseline-after-settle
 
@@ -107,10 +108,10 @@ done
 
 # Capture ANR traces and dropbox after timeline. Access may be denied on user builds;
 # preserve the exact command output and exit status rather than assuming availability.
-capture anr-directory-final adb shell sh -c "ls -la /data/anr 2>&1"
-capture anr-trace-file-metadata adb shell sh -c "find /data/anr -maxdepth 1 -type f -exec ls -l {} \\; 2>&1"
-capture anr-traces-readable adb shell sh -c 'for f in /data/anr/*; do [ -f "$f" ] || continue; echo "===== $f ====="; cat "$f"; done 2>&1'
-capture dropbox-data-app-anr-final adb shell dumpsys dropbox --print data_app_anr
+capture anr-directory-final adb shell ls -la /data/anr
+capture anr-trace-file-metadata adb shell ls -la /data/anr
+capture anr-traces-readable adb shell ls -la /data/system/procexitstore
+capture dropbox-anr-tags-final adb shell dumpsys dropbox
 capture dropbox-system-app-anr-final adb shell dumpsys dropbox --print system_app_anr
 capture final-exit-info adb shell dumpsys activity exit-info
 capture final-mount-service adb shell dumpsys mount
