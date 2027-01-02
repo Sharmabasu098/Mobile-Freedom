@@ -53,7 +53,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: |
             set +e
-            OUT="$GITHUB_WORKSPACE/m14-5-emulator-diagnostics"
+            WORKSPACE_ROOT="${GITHUB_WORKSPACE:-$PWD}"
+            OUT="$WORKSPACE_ROOT/m14-5-emulator-diagnostics"
             mkdir -p "$OUT"
 
             capture() {
