@@ -53,9 +53,16 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: |
             set +e
-            WORKSPACE_ROOT="${GITHUB_WORKSPACE:-$PWD}"
-            OUT="$WORKSPACE_ROOT/m14-5-emulator-diagnostics"
-            mkdir -p "$OUT"
+            echo "runner_temp=${RUNNER_TEMP:-unset}"
+            echo "github_workspace=${GITHUB_WORKSPACE:-unset}"
+            echo "pwd=$PWD"
+            if [ -z "${RUNNER_TEMP:-}" ] || [ -z "${GITHUB_WORKSPACE:-}" ]; then
+              echo "Required GitHub runner path environment is missing" >&2
+              exit 1
+            fi
+            OUT="$RUNNER_TEMP/m14-5-emulator-diagnostics"
+            mkdir -pv "$OUT"
+            test -d "$OUT" || { echo "Diagnostics output directory was not created: $OUT" >&2; exit 1; }
 
             capture() {
               name="$1"
@@ -134,6 +141,14 @@ jobs:
               echo "manifest_modified=false"
               echo "MP04_executed=false"
             } > "$OUT/scope-and-safety.txt"
+
+      - name: Stage emulator diagnostics evidence
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/m14-5-emulator-diagnostics"
+          if [ -d "$RUNNER_TEMP/m14-5-emulator-diagnostics" ]; then
+            cp -R "$RUNNER_TEMP/m14-5-emulator-diagnostics/." "$GITHUB_WORKSPACE/m14-5-emulator-diagnostics/"
+          fi
 
       - name: Upload emulator diagnostics evidence
         if: always()
