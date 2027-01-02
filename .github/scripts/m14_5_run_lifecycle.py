@@ -24,9 +24,41 @@ for path in (ROOT / "app/build/outputs/androidTest-results", ROOT / "app/build/r
         shutil.rmtree(path)
 EVIDENCE.mkdir(parents=True)
 
+# Preserve the actual AGP merged-manifest output before any instrumentation run.
+manifest_dir = EVIDENCE / "manifest-audit"
+manifest_dir.mkdir(parents=True)
+manifest_index = manifest_dir / "candidates.txt"
+with manifest_index.open("w") as index:
+    candidates = sorted((ROOT / "app/build/intermediates").rglob("AndroidManifest.xml"))
+    for number, source in enumerate(candidates, start=1):
+        relative = source.relative_to(ROOT / "app/build/intermediates")
+        destination = manifest_dir / f"{number:03d}" / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        content = source.read_text(errors="replace")
+        permissions = [line.strip() for line in content.splitlines()
+                       if "uses-permission" in line or "READ_MEDIA_" in line]
+        index.write(f"{source}: {permissions}\\n")
+if not candidates:
+    manifest_index.write_text("No AndroidManifest.xml candidates found under app/build/intermediates.\\n")
+
+def capture_device_evidence(case_dir):
+    commands = {
+        "logcat.txt": ["adb", "logcat", "-d", "-v", "threadtime"],
+        "activity-exit-info.txt": ["adb", "shell", "dumpsys", "activity", "exit-info", "in.mobilefreedom.toolkit"],
+        "package-dump.txt": ["adb", "shell", "dumpsys", "package", "in.mobilefreedom.toolkit"],
+        "appops.txt": ["adb", "shell", "cmd", "appops", "get", "in.mobilefreedom.toolkit"],
+        "adb-state.txt": ["adb", "get-state"],
+    }
+    for filename, command in commands.items():
+        with (case_dir / filename).open("w") as output:
+            subprocess.run(command, stdout=output, stderr=subprocess.STDOUT, check=False)
+
 overall_ok = True
 for case_id, method in CASES:
     print(f"=== Running {case_id}: {method} ===", flush=True)
+    subprocess.run(["adb", "logcat", "-c"], stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, check=False)
     for stale in (ROOT / "app/build/outputs/androidTest-results/connected", ROOT / "app/build/reports/androidTests/connected"):
         if stale.exists():
             shutil.rmtree(stale)
@@ -38,6 +70,7 @@ for case_id, method in CASES:
     completed = subprocess.run(command, cwd=ROOT)
     case_dir = EVIDENCE / case_id
     case_dir.mkdir()
+    capture_device_evidence(case_dir)
     for source, name in ((RESULTS, "results"), (REPORTS, "reports")):
         if source.exists():
             shutil.copytree(source, case_dir / name)
@@ -59,10 +92,6 @@ for case_id, method in CASES:
     if not exact:
         overall_ok = False
         print(f"ERROR: {case_id} did not produce exactly one clean expected testcase.", flush=True)
-
-log_path = EVIDENCE / "lifecycle-logcat.txt"
-with log_path.open("w") as output:
-    subprocess.run(["adb", "logcat", "-d", "-v", "threadtime"], stdout=output, stderr=subprocess.STDOUT, check=False)
 
 print("=== Final exact-selection summary ===", flush=True)
 print(f"Approved cases: {len(CASES)}; overall_ok={overall_ok}", flush=True)
