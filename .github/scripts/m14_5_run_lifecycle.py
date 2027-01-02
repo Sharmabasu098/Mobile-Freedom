@@ -38,9 +38,9 @@ with manifest_index.open("w") as index:
         content = source.read_text(errors="replace")
         permissions = [line.strip() for line in content.splitlines()
                        if "uses-permission" in line or "READ_MEDIA_" in line]
-        index.write(f"{source}: {permissions}\\n")
+        index.write(f"{source}: {permissions}\n")
 if not candidates:
-    manifest_index.write_text("No AndroidManifest.xml candidates found under app/build/intermediates.\\n")
+    manifest_index.write_text("No AndroidManifest.xml candidates found under app/build/intermediates.\n")
 
 def capture_device_evidence(case_dir):
     commands = {
