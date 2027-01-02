@@ -64,14 +64,22 @@ jobs:
             adb install -r "permissionfixture/build/outputs/apk/debug/permissionfixture-debug.apk"
             adb shell pm path in.mobilefreedom.permissionfixture
 
-            echo "=== Run approved lifecycle methods through deterministic Python harness ==="
+            echo "=== Build app merged manifest for read-only permission audit ==="
+            ./gradlew --no-daemon --no-parallel --max-workers=1 :app:processDebugMainManifest
+
+            echo "=== Run approved lifecycle methods with per-test diagnostics ==="
             python3 ../.github/scripts/m14_5_run_lifecycle.py
 
             echo "=== Capture emulator teardown state ==="
             adb get-state 2>&1 || true
             adb shell getprop sys.boot_completed 2>&1 || true
             adb shell service check package 2>&1 || true
-            test -s m14-5-lifecycle-evidence/lifecycle-logcat.txt
+            test -s m14-5-lifecycle-evidence/manifest-audit/candidates.txt
+            test -s m14-5-lifecycle-evidence/MP01/logcat.txt
+            test -s m14-5-lifecycle-evidence/MP02/logcat.txt
+            test -s m14-5-lifecycle-evidence/MP03/logcat.txt
+            test -s m14-5-lifecycle-evidence/MP05/logcat.txt
+            test -s m14-5-lifecycle-evidence/MP06/logcat.txt
 
       - name: Upload focused lifecycle evidence
         if: always()
